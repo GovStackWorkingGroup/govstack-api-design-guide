@@ -4,7 +4,7 @@ import { isObject, toRegExp } from './lib/util.js';
  * s16-eventField — inspect a named property of a CloudEvents envelope schema
  * and assert its *pinned literal value(s)* satisfy / violate a pattern.
  *
- * Drives the §16 event-type (16.3) and stable-source (16.4) checks. The event
+ * Drives the §16.2 event-type and stable-source checks. The event
  * `type` and `source` are ordinarily pinned on the envelope schema via `const`,
  * `enum`, `default`, `example` or `examples`; this function locates the named
  * property (merging one level of top-level `allOf`, the same limitation as

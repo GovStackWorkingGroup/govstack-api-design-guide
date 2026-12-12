@@ -3,7 +3,7 @@ import { isObject } from './lib/util.js';
 const HTTP_METHODS = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace'];
 
 /**
- * duplicateOperationDescriptions — STRICT-ONLY heuristic proxy for guide 4.4
+ * duplicateOperationDescriptions — STRICT-ONLY heuristic proxy for guide 4.1
  * ("operation `description` MUST describe what the operation actually
  * does"). Flags operation `description` strings that are byte-identical
  * (after trimming) across two or more distinct operations: a strong signal

@@ -24,6 +24,7 @@ jobs:
         run: |
           python3 tools/test_anchors.py
           python3 tools/test_build_rules_index.py
+          python3 tools/test_check_links.py
 
   linter-tests:
     runs-on: ubuntu-latest

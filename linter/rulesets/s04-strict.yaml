@@ -1,5 +1,9 @@
 # STRICT-only rules for §4 — ships only via ../strict.yaml (opt-in).
 #
+# Guide version 0.4.0-draft. Check names keep their 0.3.0 rule numbers. The
+# message prefix and documentationUrl name what each check reports against.
+#   core rules: 4.1 (govstack-4.4).
+#
 # 4.4 [R] — STRICT-ONLY heuristic proxy, severity warn per strict-only policy.
 # Flags operation descriptions that are byte-identical across >=2 distinct
 # operations: a strong copy-paste signal (the guide cites this exact audit
@@ -10,10 +14,11 @@ functionsDir: "../functions"
 functions:
   - s04-duplicateDescriptions
 rules:
+  # Reports against rule 4.1 [M]. The check keeps its 4.4 name: that content is part of rule 4.1.
   govstack-4.4:
-    description: "operation descriptions must not be copy-pasted verbatim across operations (guide 4.4, [R], strict proxy)."
-    message: "[4.4][R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-a/4-documentation-requirements.md#44-accurate-operation-descriptions
+    description: "operation descriptions must not be copy-pasted verbatim across operations (guide 4.1, [M], strict proxy)."
+    message: "[4.1][M] {{error}}"
+    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-a/4-documentation-requirements.md#41-useful-schema-descriptions
     severity: warn
     formats: [oas3_1, aas3]
     given: $

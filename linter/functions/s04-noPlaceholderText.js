@@ -1,6 +1,6 @@
 import { isObject } from './lib/util.js';
 
-// guide 4.3: "TBD", "Lorem ipsum", and the literal placeholder list "a, b, c"
+// chapter 4 good practice: "TBD", "Lorem ipsum", and the literal placeholder list "a, b, c"
 // are the three mechanically-scannable forms of placeholder text. Cross-BB
 // name leakage and placeholder test-plan steps are NOT scanned: they need an
 // external list of BB names / test-plan conventions this function doesn't have.
@@ -11,7 +11,7 @@ const DEFAULT_PATTERNS = [
 ];
 
 /**
- * noPlaceholderText — guide 4.3 (proxy): recursively scans every string value
+ * noPlaceholderText — chapter 4 good practice (proxy): recursively scans every string value
  * in the given node for placeholder text (TBD / Lorem ipsum / "a, b, c").
  * Does NOT check for content copy-pasted from another BB with that BB's name
  * still present, or test plans with literal placeholder steps - both need
@@ -38,7 +38,7 @@ export default function noPlaceholderText(targetVal, options, context) {
       for (const { name, regex } of DEFAULT_PATTERNS) {
         if (regex.test(node)) {
           results.push({
-            message: `placeholder text (${name}) found: remove or replace with real content`,
+            message: `placeholder text (${name}) found: it should be removed or replaced with real content (chapter 4 good practice)`,
             path: [...base, ...path],
           });
         }

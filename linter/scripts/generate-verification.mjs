@@ -10,6 +10,12 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_GUIDE_DIR = resolve(HERE, '..', '..');
 const RULE_HEADING_LINE = /^## (\d+\.\d+) .+ <a href="#([^"]+)" id="\2"><\/a>[ \t]*$/;
 const NUMBERED_H2_LINE = /^## \d+\.\d+ /;
+// A heading at level three or deeper that carries an explicit anchor is a
+// linkable item such as a good-practice item or a repository convention. It
+// belongs under an unnumbered H2; directly under a numbered rule it would be
+// read as part of that rule, so it is rejected.
+const ANCHORED_SUBHEADING_LINE = /^#{3,6} .+ <a href="#([^"]+)" id="\1"><\/a>[ \t]*$/;
+const PROFILE_DIR = 'profile-events';
 const VISIBLE_CLASS_LINE = /^\*\*\[(M\+R|M|R)\]\*\*[ \t]+/;
 const CLASS_COMMENT_LINE = /^<!-- rule-class: (M\+R|M|R) -->[ \t]*$/;
 const VALID_CLASSES = new Set(['M', 'R', 'M+R', 'informative']);
@@ -49,9 +55,19 @@ function linesOutsideFences(source) {
   return lines;
 }
 
-function topLevelHeadings(source, sourceName) {
+function sectionHeadings(source, sourceName) {
   const headings = [];
   for (const line of linesOutsideFences(source)) {
+    if (ANCHORED_SUBHEADING_LINE.test(line.text)) {
+      const enclosingRule = headings.at(-1)?.id;
+      if (enclosingRule) {
+        throw new Error(
+          `anchored sub-heading under rule ${enclosingRule} in ${sourceName}: ${line.text}. `
+            + 'Remove the anchor or move the section under an unnumbered H2.',
+        );
+      }
+      continue;
+    }
     if (!line.text.startsWith('## ')) continue;
     const rule = line.text.match(RULE_HEADING_LINE);
     if (!rule && NUMBERED_H2_LINE.test(line.text)) {
@@ -108,31 +124,50 @@ function detailRejection(detail) {
   return DETAIL_RULES.find(([pattern]) => pattern.test(detail.trim()))?.[1] ?? null;
 }
 
+function validateReaderFields(entry, id) {
+  if (!Object.hasOwn(STATUS_SUMMARIES, entry.status)) {
+    throw new Error(`unknown coverage status ${JSON.stringify(entry.status)} for rule ${id}`);
+  }
+  if (typeof entry.note !== 'string' || entry.note.length === 0) {
+    throw new Error(`coverage entry ${id} must have a non-empty note`);
+  }
+  if (typeof entry.detail !== 'string' || entry.detail.trim().length === 0) {
+    throw new Error(`coverage entry ${id} must have a non-empty detail`);
+  }
+  const rejection = detailRejection(entry.detail);
+  if (rejection) throw new Error(`coverage entry ${id} detail ${rejection}`);
+}
+
+function optionalSection(document, key) {
+  const section = document[key] ?? [];
+  if (!Array.isArray(section)) throw new Error(`coverage manifest ${key} must be an array`);
+  return section;
+}
+
+// Returns the numbered rules (core and draft profile) keyed by id. Repository
+// conventions are validated against the same reader-text rules but render no
+// verification block; advisory checks carry no reader text at all.
 export function parseCoverage(source) {
   const document = YAML.parse(source);
   if (!document || !Array.isArray(document.rules)) {
     throw new Error('coverage manifest must contain a rules array');
   }
 
+  for (const entry of optionalSection(document, 'conventions')) {
+    const id = String(entry?.id ?? '');
+    if (!id) throw new Error('coverage convention is missing an id');
+    validateReaderFields(entry, id);
+  }
+
   const coverage = new Map();
-  for (const entry of document.rules) {
+  for (const entry of [...document.rules, ...optionalSection(document, 'profile_rules')]) {
     const id = String(entry?.id ?? '');
     if (!id) throw new Error('coverage entry is missing an id');
     if (coverage.has(id)) throw new Error(`duplicate coverage entry for rule ${id}`);
     if (!VALID_CLASSES.has(entry.class)) {
       throw new Error(`unknown coverage class ${JSON.stringify(entry.class)} for rule ${id}`);
     }
-    if (!Object.hasOwn(STATUS_SUMMARIES, entry.status)) {
-      throw new Error(`unknown coverage status ${JSON.stringify(entry.status)} for rule ${id}`);
-    }
-    if (typeof entry.note !== 'string' || entry.note.length === 0) {
-      throw new Error(`coverage entry ${id} must have a non-empty note`);
-    }
-    if (typeof entry.detail !== 'string' || entry.detail.trim().length === 0) {
-      throw new Error(`coverage entry ${id} must have a non-empty detail`);
-    }
-    const rejection = detailRejection(entry.detail);
-    if (rejection) throw new Error(`coverage entry ${id} detail ${rejection}`);
+    validateReaderFields(entry, id);
     coverage.set(id, { ...entry, id });
   }
   return coverage;
@@ -186,7 +221,7 @@ function transformRuleSection(section, id, entry, sourceName, trailingNewlines) 
 
 function transformGuideFileWithIds(source, coverage, sourceName) {
   const cleaned = removeGeneratedVerificationBlocks(source, sourceName);
-  const headings = topLevelHeadings(cleaned, sourceName);
+  const headings = sectionHeadings(cleaned, sourceName);
   const ids = [];
   const seen = new Set();
   let result = cleaned;
@@ -240,18 +275,22 @@ export function transformGuideFiles(files, coverage) {
   return transformed;
 }
 
+// Rule pages are the chapter pages under part-a to part-e and the draft
+// profile pages under profile-events/. The profile README is an index of the
+// profile, not a rule page.
 async function readGuideFiles(guideDir) {
   const files = new Map();
   const entries = await readdir(guideDir, { withFileTypes: true });
-  const partDirs = entries
-    .filter((entry) => entry.isDirectory() && /^part-[a-e]$/.test(entry.name))
+  const ruleDirs = entries
+    .filter((entry) => entry.isDirectory() && (/^part-[a-e]$/.test(entry.name) || entry.name === PROFILE_DIR))
     .map((entry) => entry.name)
     .sort();
 
-  for (const partDir of partDirs) {
-    const directory = join(guideDir, partDir);
+  for (const ruleDir of ruleDirs) {
+    const directory = join(guideDir, ruleDir);
     const names = (await readdir(directory, { withFileTypes: true }))
       .filter((entry) => entry.isFile() && entry.name.endsWith('.md'))
+      .filter((entry) => !(ruleDir === PROFILE_DIR && entry.name === 'README.md'))
       .map((entry) => entry.name)
       .sort();
     for (const name of names) {

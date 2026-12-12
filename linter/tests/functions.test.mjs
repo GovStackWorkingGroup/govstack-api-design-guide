@@ -217,7 +217,7 @@ test('rateLimitHeaders: 429 declares Retry-After; RateLimit is optional; legacy 
   assert.equal(count(rateLimitHeaders({ '200': {}, '429': { headers: { 'Retry-After': {} } } }, {})), 0);
   assert.deepEqual(
     rateLimitHeaders({ '200': {}, '429': {} }, {}, { path: ['r'] }),
-    [{ message: '429 response must declare a "Retry-After" header', path: ['r', '429'] }],
+    [{ message: '429 response should declare a "Retry-After" header (chapter 8 good practice)', path: ['r', '429'] }],
   );
   assert.equal(count(rateLimitHeaders({ '200': {} }, {})), 0);
   const legacy = { '200': { headers: { 'RateLimit-Limit': {}, RateLimit: {} } } };

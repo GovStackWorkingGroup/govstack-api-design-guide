@@ -12,8 +12,8 @@ from build_rules_index import (
     load_rule_kinds,
     parse_body,
     render_all_rules_md,
-    render_rules_by_kind_md,
     render_rules_yaml,
+    render_targets,
     rule_kinds,
 )
 
@@ -149,21 +149,21 @@ class RuleLevelTests(unittest.TestCase):
 class RuleKindTests(unittest.TestCase):
     TABLE = {"sections": {"7": ["read", "write"]}, "rules": {"7.2": ["write"]}}
 
-    def test_specification_declarations_remain_on_author_checklists(self):
+    def test_book_kinds_table(self):
         table = load_rule_kinds(Path(__file__).resolve().parents[1])
-        for rule_id in ("19.3", "19.4"):
+        self.assertEqual(set(rule_kinds("19.4", table)), {"read", "write", "events"})
+        self.assertEqual(rule_kinds("16.7", table), ["deployment"])
+        for rule_id in ("2.1", "5.1"):
             with self.subTest(rule=rule_id):
-                self.assertEqual(set(rule_kinds(rule_id, table)), {"read", "write", "events"})
-        self.assertEqual(set(rule_kinds("14.2", table)), {"read", "write", "deployment"})
-        for rule_id in ("14.4", "14.5", "19.1", "19.2"):
-            with self.subTest(rule=rule_id):
-                self.assertEqual(rule_kinds(rule_id, table), ["deployment"])
+                self.assertEqual(rule_kinds(rule_id, table), ["read", "write"])
+        self.assertNotIn("20", table["sections"])
 
     def test_every_book_rule_has_generated_verification_details(self):
         root = Path(__file__).resolve().parents[1]
-        rules, _page_infos = collect(root)
-        self.assertEqual(len(rules), 174)
-        for rule in rules:
+        (rules, _page_infos), (profile_rules, _profile_infos) = collect(root)
+        self.assertEqual(len(rules), 54)
+        self.assertEqual(len(profile_rules), 36)
+        for rule in rules + profile_rules:
             with self.subTest(rule=rule["id"]):
                 self.assertTrue(rule["verification_summary"])
                 self.assertTrue(rule["verification_detail"])
@@ -204,11 +204,10 @@ class RuleKindTests(unittest.TestCase):
             self.assertIn('  level: MUST\n', rendered)
             self.assertIn('  kinds: ["write"]\n', rendered)
             self.assertNotIn("strengths", rendered)
-            by_kind = render_rules_by_kind_md(info["rules"])
-            self.assertIn("## Read-only HTTP APIs\n\n1 rule.", by_kind)
+            all_rules = render_all_rules_md([info])
             self.assertIn(
-                "| [7.2](7-http-status-codes.md#72-created) | MUST | — | Created |",
-                by_kind,
+                "| [7.2](7-http-status-codes.md#72-created) | — | MUST | write | OpenAPI | Created |",
+                all_rules,
             )
 
     def test_collect_page_retains_verification_details_for_human_indexes(self):
@@ -243,11 +242,8 @@ class RuleKindTests(unittest.TestCase):
             self.assertIn("| [7.1](7-http-status-codes.md#71-reads) | Human review |", all_rules)
             self.assertNotIn("Class legend", all_rules)
             self.assertNotIn("| Class |", all_rules)
-            self.assertIn("`linter/coverage.yaml`", all_rules)
-            self.assertIn("coverage check", all_rules)
-            by_kind = render_rules_by_kind_md(info["rules"])
-            self.assertIn("| Rule | Level | Verification | Title |", by_kind)
-            self.assertNotIn("| Class |", by_kind)
+            self.assertIn("[§1.9](1-introduction.md#19-rule-enforcement-classes)", all_rules)
+            self.assertIn("Verification details", all_rules)
 
     def test_verification_metadata_does_not_change_rules_yaml(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -277,6 +273,243 @@ class RuleKindTests(unittest.TestCase):
             hidden = collect_page(root, page, set(), self.TABLE)["rules"]
 
             self.assertEqual(render_rules_yaml(hidden), render_rules_yaml(legacy))
+
+
+def page_text(h1, surface, *body):
+    return "\n".join(["---", 'description: "x"', "---", "", f"# {h1}", "",
+                      f"**Applies to:** {surface} surface.", "", *body]) + "\n"
+
+
+class RuleSetTests(unittest.TestCase):
+    KINDS_JSON = ('{"sections": {"7": ["read", "write"], "3": ["events"], "16": ["events"]},'
+                  ' "rules": {"16.7": ["deployment"]}}')
+
+    def make_book(self, root, extra=None):
+        """A small book: one core page with rules, one core page without
+        rules, a profile README, and two profile rule pages."""
+        files = {
+            "tools/rule-kinds.json": self.KINDS_JSON,
+            "part-b/7-http-status-codes.md": page_text(
+                "7. HTTP status codes", "OpenAPI",
+                heading("7.2", "Created"), "", "Creation **MUST** return `201`.", "",
+                heading("7.5", "Bad request"), "", "Malformed input **SHOULD** get `400`.", "",
+                '## Good practice <a href="#good-practice" id="good-practice"></a>', "",
+                "- Servers **MUST** be kind."),
+            "part-e/20-conformance-and-validation.md": page_text(
+                "20. Conformance and validation", "Universal",
+                "Prose only.", "",
+                '## Repository conventions <a href="#repository-conventions" id="repository-conventions"></a>', "",
+                '### One canonical entrypoint <a href="#one-canonical-entrypoint" id="one-canonical-entrypoint"></a>', "",
+                "A repository **MUST** have one."),
+            "profile-events/README.md": "---\ndescription: \"Profile.\"\n---\n\n# Draft profile\n\n## 3.1 Not a rule\n",
+            "profile-events/3-asyncapi-document-standards.md": page_text(
+                "3. AsyncAPI document standards", "AsyncAPI",
+                heading("3.2", "AsyncAPI required"), "", "The spec **MUST** use AsyncAPI 3.", "",
+                '## Good practice <a href="#good-practice" id="good-practice"></a>', "",
+                '### Channel notes <a href="#channel-notes" id="channel-notes"></a>', "",
+                "Channels **MUST** be named."),
+            "profile-events/16-signed-event-delivery.md": page_text(
+                "16. Signed event delivery", "Event-driven",
+                heading("16.7", "Replay detectable"), "", "Receivers **MUST** detect replay."),
+        }
+        files.update(extra or {})
+        for rel, text in files.items():
+            path = root / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+
+    def collect_book(self, extra=None):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.make_book(root, extra)
+            return collect(root)
+
+    def test_core_and_profile_are_separate_rule_sets(self):
+        (rules, page_infos), (profile_rules, profile_infos) = self.collect_book()
+        self.assertEqual([r["id"] for r in rules], ["7.2", "7.5"])
+        self.assertEqual([r["id"] for r in profile_rules], ["3.2", "16.7"])
+        self.assertEqual([i["page"] for i in page_infos],
+                         ["part-b/7-http-status-codes.md",
+                          "part-e/20-conformance-and-validation.md"])
+        self.assertEqual(page_infos[1]["rules"], [])
+        self.assertEqual([i["page"] for i in profile_infos],
+                         ["profile-events/3-asyncapi-document-standards.md",
+                          "profile-events/16-signed-event-delivery.md"])
+        self.assertEqual(profile_rules[0]["surface"], "AsyncAPI")
+        self.assertEqual(profile_rules[1]["kinds"], ["deployment"])
+
+    def test_rule_body_ends_at_an_unnumbered_anchored_heading(self):
+        (rules, _infos), (profile_rules, _profile_infos) = self.collect_book()
+        self.assertEqual(rules[1]["text"], "Malformed input **SHOULD** get `400`.")
+        self.assertEqual(rules[1]["level"], "SHOULD")
+        self.assertEqual(profile_rules[0]["text"], "The spec **MUST** use AsyncAPI 3.")
+
+    def test_anchored_subheading_inside_a_numbered_rule_is_rejected(self):
+        extra = {"part-b/7-http-status-codes.md": page_text(
+            "7. HTTP status codes", "OpenAPI",
+            heading("7.5", "Bad request"), "", "Malformed input **SHOULD** get `400`.", "",
+            '### Problem body <a href="#problem-body" id="problem-body"></a>', "",
+            "Servers **MUST** return a problem body.")}
+        with self.assertRaisesRegex(
+            BuildError,
+            r"part-b/7-http-status-codes\.md:13: .*rule 7\.5.*Remove the anchor or move",
+        ):
+            self.collect_book(extra)
+
+    def test_headings_inside_fenced_code_are_not_headings(self):
+        extra = {"part-b/7-http-status-codes.md": page_text(
+            "7. HTTP status codes", "OpenAPI",
+            heading("7.5", "Bad request"), "", "Malformed input **SHOULD** get `400`.", "",
+            "````markdown",
+            '### Problem body <a href="#problem-body" id="problem-body"></a>',
+            "```",
+            heading("7.9", "Not a rule"),
+            "````", "",
+            "Servers **MAY** add a detail.")}
+        (rules, _infos), _profile = self.collect_book(extra)
+        self.assertEqual([r["id"] for r in rules], ["7.5"])
+        self.assertTrue(rules[0]["text"].endswith("Servers **MAY** add a detail."))
+
+    def test_subheading_whose_href_differs_from_its_id_is_not_a_terminator(self):
+        extra = {"part-b/7-http-status-codes.md": page_text(
+            "7. HTTP status codes", "OpenAPI",
+            heading("7.5", "Bad request"), "", "Malformed input **SHOULD** get `400`.", "",
+            '### Odd <a href="#odd" id="other"></a>', "",
+            "Servers **MAY** add a detail.")}
+        (rules, _infos), _profile = self.collect_book(extra)
+        self.assertTrue(rules[0]["text"].endswith("Servers **MAY** add a detail."))
+
+    def test_duplicate_id_across_core_and_profile_is_rejected(self):
+        extra = {"profile-events/7-duplicate.md": page_text(
+            "7. Duplicate", "AsyncAPI", heading("7.2", "Again"), "", "It **MUST** fail.")}
+        with self.assertRaisesRegex(BuildError, "duplicate rule id '7.2'"):
+            self.collect_book(extra)
+
+    def test_profile_rule_section_must_match_page_number(self):
+        extra = {"profile-events/18-asyncapi-deprecation.md": page_text(
+            "18. Deprecation", "AsyncAPI", heading("17.1", "Misplaced"), "", "It **MUST** fail.")}
+        with self.assertRaisesRegex(BuildError, "does not match page section number 18"):
+            self.collect_book(extra)
+
+    def test_override_for_a_profile_rule_is_not_stale(self):
+        check_kind_overrides({"sections": {}, "rules": {"16.7": ["deployment"]}}, {"7.2", "16.7"})
+
+    def test_rules_yaml_lists_both_sets_with_counts(self):
+        (rules, _infos), (profile_rules, _profile_infos) = self.collect_book()
+        rendered = render_rules_yaml(rules, profile_rules)
+        header = "\n".join([
+            "guide: GovStack Cross-BB API Design Guide",
+            "version: 0.4.0-draft",
+            "rule_count: 2",
+            "profile_rule_count: 2",
+            "rules:",
+            '- id: "7.2"',
+        ])
+        self.assertIn(header, rendered)
+        self.assertIn('\nprofile_rules:\n- id: "3.2"\n', rendered)
+        self.assertLess(rendered.index('id: "7.5"'), rendered.index("profile_rules:"))
+        self.assertIn("  page: profile-events/16-signed-event-delivery.md\n", rendered)
+
+    def test_rules_yaml_with_empty_profile(self):
+        (rules, _infos), _profile = self.collect_book()
+        rendered = render_rules_yaml(rules, [])
+        self.assertIn("profile_rule_count: 0\n", rendered)
+        self.assertTrue(rendered.endswith("profile_rules: []\n"))
+
+    def test_all_rules_page_separates_the_profile(self):
+        (rules, page_infos), (profile_rules, profile_infos) = self.collect_book()
+        rendered = render_all_rules_md(page_infos, profile_infos)
+        self.assertIn("2 core rules", rendered)
+        self.assertIn("2 rules", rendered)
+        self.assertIn("(profile-events/README.md)", rendered)
+        self.assertIn("## 7. HTTP status codes\n", rendered)
+        self.assertNotIn("20. Conformance and validation", rendered)
+        core_at = rendered.index("## 7. HTTP status codes")
+        profile_at = rendered.index("## Draft profile")
+        self.assertLess(core_at, profile_at)
+        self.assertGreater(rendered.index("### 3. AsyncAPI document standards"), profile_at)
+        self.assertIn("| [16.7](profile-events/16-signed-event-delivery.md#167-replay-detectable) |",
+                      rendered)
+        self.assertNotIn(";", rendered.split("\n## ")[0])
+
+    def intro_of(self, rendered):
+        """The visible introduction: from the H1 to the first table heading."""
+        return rendered.partition("# Rules at a glance\n")[2].partition("\n## ")[0]
+
+    def test_all_rules_intro_lists_mutation_only_rules_from_the_data(self):
+        kinds = ('{"sections": {"7": ["read", "write"], "3": ["events"], "16": ["events"]},'
+                 ' "rules": {"7.2": ["write"], "16.7": ["deployment"]}}')
+        (_rules, page_infos), (_profile, profile_infos) = self.collect_book(
+            {"tools/rule-kinds.json": kinds})
+        intro = self.intro_of(render_all_rules_md(page_infos, profile_infos))
+        self.assertIn("One core rule applies only to HTTP APIs with mutations: [7.2](", intro)
+        self.assertIn("[7.2](part-b/7-http-status-codes.md#72-created)", intro)
+        self.assertNotIn("[7.5]", intro)
+        self.assertNotIn("in addition to", intro)
+
+    def test_all_rules_intro_omits_the_mutation_list_when_no_rule_is_write_only(self):
+        (_rules, page_infos), (_profile, profile_infos) = self.collect_book()
+        intro = self.intro_of(render_all_rules_md(page_infos, profile_infos))
+        self.assertNotIn("only to HTTP APIs with mutations", intro)
+
+    def test_all_rules_intro_is_for_readers_not_maintainers(self):
+        (_rules, page_infos), (_profile, profile_infos) = self.collect_book()
+        rendered = render_all_rules_md(page_infos, profile_infos)
+        front_matter_end = rendered.index("---\n", 4) + len("---\n")
+        self.assertTrue(rendered[front_matter_end:].startswith(
+            "\n<!-- generated by tools/build_rules_index.py, do not edit by hand -->\n"))
+        intro = self.intro_of(rendered)
+        for maintainer_text in ("build_rules_index", "generate-verification", "coverage.yaml",
+                                "Do not edit", "--check"):
+            with self.subTest(text=maintainer_text):
+                self.assertNotIn(maintainer_text, intro)
+        self.assertIn("(1-introduction.md#111-which-rules-apply-to-your-api)", intro)
+        self.assertIn("(1-introduction.md#19-rule-enforcement-classes)", intro)
+        self.assertIn("draft profile", intro)
+        self.assertNotIn("\u2014", intro)
+        self.assertNotIn(";", intro)
+
+    def test_book_intro_names_the_core_mutation_only_rules(self):
+        root = Path(__file__).resolve().parents[1]
+        (_rules, page_infos), (_profile, profile_infos) = collect(root)
+        intro = self.intro_of(render_all_rules_md(page_infos, profile_infos))
+        self.assertIn("54 core rules", intro)
+        self.assertIn("36 rules", intro)
+        mutation_only = intro.partition("core rules apply only to HTTP APIs with mutations: ")[2]
+        for rule_id in ("6.4", "7.2", "14.1", "15.1", "15.8"):
+            with self.subTest(rule=rule_id):
+                self.assertIn(f"[{rule_id}](", mutation_only)
+
+    def test_all_rules_legend_matches_the_introduction_kinds(self):
+        (_rules, page_infos), (_profile, profile_infos) = self.collect_book()
+        intro = self.intro_of(render_all_rules_md(page_infos, profile_infos))
+        self.assertIn("read for read-only HTTP APIs, write for HTTP APIs that create, "
+                      "change or delete data", intro)
+        self.assertNotIn("any HTTP API,", intro)
+
+    def test_informative_rule_level_is_the_word_none(self):
+        extra = {"part-b/7-http-status-codes.md": page_text(
+            "7. HTTP status codes", "OpenAPI",
+            heading("7.2", "Created"), "", "Sparse fieldsets are out of scope.")}
+        (_rules, page_infos), (_profile, profile_infos) = self.collect_book(extra)
+        rendered = render_all_rules_md(page_infos, profile_infos)
+        self.assertIn("| [7.2](part-b/7-http-status-codes.md#72-created) | — | none | read, write |",
+                      rendered)
+
+    def test_single_core_rule_is_singular(self):
+        extra = {"part-b/7-http-status-codes.md": page_text(
+            "7. HTTP status codes", "OpenAPI",
+            heading("7.2", "Created"), "", "Creation **MUST** return `201`.")}
+        (_rules, page_infos), _profile = self.collect_book(extra)
+        intro = self.intro_of(render_all_rules_md(page_infos))
+        self.assertIn("This page lists the 1 core rule of the guide.", intro)
+
+    def test_generated_outputs_are_rules_yaml_and_all_rules_only(self):
+        root = Path("/book")
+        (rules, page_infos), (profile_rules, profile_infos) = self.collect_book()
+        targets = render_targets(root, rules, page_infos, profile_rules, profile_infos)
+        self.assertEqual([path.name for path, _content in targets],
+                         ["rules.yaml", "all-rules.md"])
 
 
 if __name__ == "__main__":

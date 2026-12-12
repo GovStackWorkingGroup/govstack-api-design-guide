@@ -2,13 +2,23 @@
 // GovStack API lint driver.
 //
 // Orchestrates three layers of conformance checking for a Building Block repo:
-//   1. File-tree checks the Spectral ruleset cannot see (guide §2.2/§2.3/§3.2/§3.3):
-//      canonical entrypoint location, legacy swagger.* files, divergent spec copies.
-//   2. Base validators (§20.1): openapi-spec-validator and the AsyncAPI CLI.
-//   3. The GovStack Spectral ruleset (§20.2), run programmatically.
+//   1. File-tree checks the Spectral ruleset cannot see (the chapter 20 repository
+//      conventions one-canonical-openapi-entrypoint, no-divergent-openapi-copies,
+//      api-surface-inventory and functional-requirement-traceability, and profile
+//      rules 3.2/3.3): canonical entrypoint location, legacy swagger.* files,
+//      divergent spec copies, requirement coverage.
+//   2. Base validators (rule 2.1, profile rule 3.4): openapi-spec-validator and the
+//      AsyncAPI CLI.
+//   3. The GovStack Spectral ruleset (convention passes-the-govstack-spectral-ruleset),
+//      run programmatically.
 //
-// It also consumes each spec's info.x-govstack-api-guide declaration (§20.3) to compare
-// the targeted guide version and to suppress findings covered by approved exceptions.
+// It also consumes each spec's info.x-govstack-api-guide declaration (convention
+// declared-guide-conformance-version) to compare the targeted guide version and to
+// suppress findings covered by declared, unexpired exceptions.
+//
+// Every finding names its owner: a core rule, a profile rule, a repository convention,
+// or advice (a good-practice or CFR-proposal check). Spectral check names keep their
+// 0.3.0 numbers, so the owner of a check comes from coverage.yaml, not from its name.
 //
 // The ruleset itself (ruleset.yaml / strict.yaml / rulesets/* / functions/*) is authored
 // elsewhere; this driver only loads and runs it.
@@ -30,7 +40,8 @@ const { createHttpAndFileResolver } = refResolver;
 const { bundleAndLoadRuleset } = bundler;
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const SUPPORTED_GUIDE_VERSION = '0.3.0-draft';
+const SUPPORTED_GUIDE_VERSION = '0.4.0-draft';
+// Where the guide maps every retired 0.3.0 rule number to its new place.
 const HTTP_METHODS = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace'];
 
 // Spectral severity numbers -> our names. 0=error 1=warn 2=info 3=hint.
@@ -41,7 +52,8 @@ const FAIL_ON_THRESHOLD = { error: 0, warn: 1, info: 2, never: -1 };
 const MODES = new Set(['conformance', 'advisory']);
 // --profile -> bundled ruleset file. `legacy` reports wire-contract rules at info.
 const PROFILE_RULESETS = { standard: 'ruleset.yaml', strict: 'strict.yaml', legacy: 'legacy.yaml' };
-// Values a surface may declare in info.x-govstack-api-guide.profile (guide 20.3).
+// Values a surface may declare in info.x-govstack-api-guide.profile (convention
+// declared-guide-conformance-version).
 const DECLARED_PROFILES = new Set(['standard', 'legacy']);
 
 const USAGE = `Usage: node cli.mjs [options]
@@ -71,7 +83,8 @@ Exit codes: 0 clean or below threshold, 1 findings at or above --fail-on,
 2 operational error.
 `;
 
-// Directories never scanned for divergent spec copies (§2.3/§3.3).
+// Directories never scanned for divergent spec copies (convention
+// no-divergent-openapi-copies, profile rule 3.3).
 const DIVERGENT_EXCLUDE_DIRS = new Set([
   '.git',
   'node_modules',
@@ -216,11 +229,13 @@ async function loadSpec(absPath, relDisplay) {
   return { present: true, empty: false, content, data };
 }
 
-function driverFinding(file, code, message, { guideRule = null, severity = 'error' } = {}) {
+// A driver finding names its owner: `rule` (a core or profile rule id) or
+// `convention` (a repository convention slug). See ownerOfDriverFinding.
+function driverFinding(file, code, message, { rule = null, convention = null, severity = 'error' } = {}) {
   return {
     file,
     code,
-    guideRule,
+    ...ownerOfDriverFinding(code, rule, convention),
     severity,
     message,
     jsonPath: [],
@@ -420,7 +435,7 @@ async function loadDeclaredSpecs(declarations, rel, findings) {
           relSpec,
           loaded.empty ? 'declared-spec-empty' : 'declared-spec-missing',
           `Declared ${declaration.kind} specification ${relSpec} ${loaded.empty ? 'is empty' : 'does not exist'}.`,
-          { guideRule: declaration.kind === 'openapi' ? '2.2' : '3.2' },
+          declaration.kind === 'openapi' ? { convention: 'one-canonical-openapi-entrypoint' } : { rule: '3.2' },
         ),
       );
       continue;
@@ -437,7 +452,7 @@ async function loadDeclaredSpecs(declarations, rel, findings) {
           relSpec,
           'declared-spec-type',
           `Declared ${declaration.kind} specification ${relSpec} does not contain a matching root version field.`,
-          { guideRule: declaration.kind === 'openapi' ? '2.1' : '3.1' },
+          { rule: declaration.kind === 'openapi' ? '2.1' : '3.1' },
         ),
       );
       continue;
@@ -448,7 +463,8 @@ async function loadDeclaredSpecs(declarations, rel, findings) {
 }
 
 // --------------------------------------------------------------------------------------
-// File-tree checks (§2.2 / §2.3 / §3.2 / §3.3)
+// File-tree checks (conventions one-canonical-openapi-entrypoint and
+// no-divergent-openapi-copies, profile rules 3.2 and 3.3)
 // --------------------------------------------------------------------------------------
 
 // Legacy api/swagger.{yaml,json} artifacts are always non-conformant, including
@@ -470,8 +486,8 @@ async function checkLegacySwagger(repoRoot, rel, findings) {
       driverFinding(
         rel(abs),
         'file-canonical-name',
-        `${qualifier} ${rel(abs)} must be removed or migrated to a declared YAML entrypoint under api/ (guide §2.2).`,
-        { guideRule: '2.2' },
+        `${qualifier} ${rel(abs)} must be removed or migrated to a declared YAML entrypoint under api/ ` +
+          '(guide repository convention one-canonical-openapi-entrypoint).',
       ),
     );
   }
@@ -556,7 +572,7 @@ function documentShape(data) {
 }
 
 // Complete example contracts under api/examples/ are validated like canonical files
-// (guide §2.3/§3.3/§20) but are not API surfaces: they are excluded from divergent-copy
+// (guide chapter 20) but are not API surfaces: they are excluded from divergent-copy
 // discovery and from requirement coverage. Operation-free component libraries are skipped.
 async function discoverExampleSpecs(repoRoot, skipAbs, rel) {
   const specs = [];
@@ -620,16 +636,17 @@ async function scanDivergentCopies(repoRoot, skipAbs, rel, findings) {
         if (hit) {
           const insideCommonRoot = path.resolve(full).startsWith(`${commonRoot}${path.sep}`);
           if (insideCommonRoot && hit.supportOnly) continue;
-          const canonicalRule = hit.kind === 'AsyncAPI' ? '3.2' : '2.2';
-          const guideRule = '4.5';
+          const owners =
+            hit.kind === 'AsyncAPI'
+              ? 'profile rule §3.2 and repository convention api-surface-inventory'
+              : 'repository conventions one-canonical-openapi-entrypoint and api-surface-inventory';
           if (hit.unparseable) {
             findings.push(
               driverFinding(
                 rel(full),
                 'file-unparseable-spec',
                 `${rel(full)} looks like an undeclared ${hit.kind} document but cannot be parsed: ${hit.error} ` +
-                  `(guide §${canonicalRule} and §4.5).`,
-                { guideRule },
+                  `(guide ${owners}).`,
               ),
             );
             continue;
@@ -640,8 +657,8 @@ async function scanDivergentCopies(repoRoot, skipAbs, rel, findings) {
               'file-undeclared-spec',
               `${hit.heuristic ? 'Heuristic: ' : ''}${rel(full)} is an undeclared ${hit.kind} document. ` +
                 `Every top-level API specification must be canonical or listed in api/index.yaml ` +
-                `(guide §${canonicalRule} and §4.5).`,
-              { guideRule, severity: hit.heuristic ? 'warn' : 'error' },
+                `(guide ${owners}).`,
+              { severity: hit.heuristic ? 'warn' : 'error' },
             ),
           );
         }
@@ -923,7 +940,6 @@ async function validateRequirementCoverage(cfg, specs, hasDeclaredSurface, noApi
         coverageRel,
         file.exists ? 'coverage-empty' : 'coverage-missing',
         'Declared API surfaces require api/coverage.yaml with version: 1 and a requirements array.',
-        { guideRule: '4.6' },
       ),
     );
     return;
@@ -1079,7 +1095,7 @@ async function validateRequirementCoverage(cfg, specs, hasDeclaredSurface, noApi
 }
 
 // --------------------------------------------------------------------------------------
-// Base validators (§20.1)
+// Base validators (rule 2.1 for OpenAPI, profile rule 3.4 for AsyncAPI)
 // --------------------------------------------------------------------------------------
 
 function runCommand(cmd, args) {
@@ -1112,7 +1128,7 @@ async function validateOpenapi(absPath) {
   if (r.spawnError) {
     return {
       unavailable:
-        `openapi-spec-validator not found; skipping OpenAPI base validation (§20.1). ` +
+        `openapi-spec-validator not found; skipping OpenAPI base validation (§2.1). ` +
           `Install with: uv tool install openapi-spec-validator==0.9.0`,
     };
   }
@@ -1140,7 +1156,7 @@ async function validateAsyncapi(absPath) {
   if (global.spawnError) {
     return {
       unavailable:
-        `AsyncAPI CLI not found; skipping AsyncAPI base validation (§20.1). ` +
+        `AsyncAPI CLI not found; skipping AsyncAPI base validation (profile §3.4). ` +
           `Install with: npm install --global @asyncapi/cli@6.0.2`,
     };
   }
@@ -1151,19 +1167,16 @@ async function validateAsyncapi(absPath) {
 async function runBaseValidator(kind, absPath, rel, findings, notices, mode) {
   const result =
     kind === 'openapi' ? await validateOpenapi(absPath) : await validateAsyncapi(absPath);
+  const rule = kind === 'openapi' ? '2.1' : '3.4';
   if (result.unavailable) {
     if (mode === 'conformance') {
-      findings.push(
-        driverFinding(rel(absPath), 'base-validator-unavailable', result.unavailable, {
-          guideRule: '20.1',
-        }),
-      );
+      findings.push(driverFinding(rel(absPath), 'base-validator-unavailable', result.unavailable, { rule }));
     } else {
       notices.push(result.unavailable);
     }
   } else if (result.finding) {
     findings.push(
-      driverFinding(rel(absPath), 'base-validator', result.finding, { guideRule: '20.1' }),
+      driverFinding(rel(absPath), 'base-validator', result.finding, { rule }),
     );
   }
 }
@@ -1185,14 +1198,6 @@ async function loadRuleset(rulesetPath) {
   }
 }
 
-// A guide rule id is the Spectral code with the `govstack-` prefix removed and any
-// trailing `-suffix` after the numeric id dropped: govstack-2.5-contact -> 2.5.
-function guideRuleFromCode(code) {
-  const s = String(code).replace(/^govstack-/, '');
-  const m = s.match(/^(\d+(?:\.\d+)?)/);
-  return m ? m[1] : null;
-}
-
 function normalizeSpectralSource(source) {
   if (typeof source !== 'string') return null;
   if (!source.toLowerCase().startsWith('file:')) return source;
@@ -1209,7 +1214,7 @@ function mapSpectralResult(r, relPath, rel) {
   return {
     file: typeof source === 'string' ? rel(source) : relPath,
     code: String(r.code),
-    guideRule: guideRuleFromCode(r.code),
+    ...ownerOfCheck(String(r.code)),
     severity,
     message: r.message,
     jsonPath: Array.isArray(r.path) ? r.path : [],
@@ -1219,9 +1224,17 @@ function mapSpectralResult(r, relPath, rel) {
 }
 
 // --------------------------------------------------------------------------------------
-// Guide-version declaration & exceptions (§20.3)
+// Guide catalogue and finding owners
 // --------------------------------------------------------------------------------------
 
+function requireList(document, key, file) {
+  const list = document?.[key];
+  if (!Array.isArray(list)) throw new Error(`${file} has no ${key} list`);
+  return list;
+}
+
+// The catalogue joins rules.yaml (the core and profile rule ids an exception may name)
+// with coverage.yaml (the repository conventions, and the owner of every check name).
 let cachedGuideCatalogue;
 function getGuideCatalogue() {
   if (cachedGuideCatalogue) return cachedGuideCatalogue;
@@ -1238,15 +1251,109 @@ function getGuideCatalogue() {
         `rules.yaml version is ${catalogue?.version ?? '(missing)'}, expected ${SUPPORTED_GUIDE_VERSION}`,
       );
     }
-    cachedGuideCatalogue = {
-      version: SUPPORTED_GUIDE_VERSION,
-      ids: new Set((catalogue.rules ?? []).map((rule) => String(rule.id))),
+
+    // Rule id -> 'rule' (core) or 'profile' (draft event profile).
+    const rules = new Map();
+    for (const [key, kind] of [['rules', 'rule'], ['profile_rules', 'profile']]) {
+      for (const rule of requireList(catalogue, key, 'rules.yaml')) rules.set(String(rule.id), kind);
+    }
+
+    // Check name -> { guideRule, kind, convention }. Every check has exactly one owner.
+    const checkOwners = new Map();
+    const own = (check, owner) => {
+      if (checkOwners.has(check)) throw new Error(`coverage.yaml gives check ${check} more than one owner`);
+      checkOwners.set(check, owner);
     };
+    for (const [key, kind] of [['rules', 'rule'], ['profile_rules', 'profile']]) {
+      for (const entry of requireList(coverage, key, 'coverage.yaml')) {
+        const owner = { guideRule: String(entry.id), kind, convention: null };
+        for (const check of [...(entry.spectral_rules ?? []), ...(entry.strict_rules ?? [])]) own(check, owner);
+      }
+    }
+    const conventions = new Set();
+    for (const entry of requireList(coverage, 'conventions', 'coverage.yaml')) {
+      conventions.add(String(entry.id));
+      const owner = { guideRule: null, kind: 'convention', convention: String(entry.id) };
+      for (const check of [...(entry.spectral_rules ?? []), ...(entry.strict_rules ?? [])]) own(check, owner);
+    }
+    for (const entry of requireList(coverage, 'advisory_checks', 'coverage.yaml')) {
+      own(entry.check, { guideRule: null, kind: 'advice', convention: null });
+    }
+
+    cachedGuideCatalogue = { version: SUPPORTED_GUIDE_VERSION, rules, conventions, checkOwners };
     return cachedGuideCatalogue;
   } catch (err) {
     throw new OperationalError(`Cannot load the supported guide catalogue: ${err.message}`);
   }
 }
+
+// The owner of a Spectral check. Check names keep their 0.3.0 numbers (govstack-8.1
+// belongs to rule 13.5), so the owner comes from coverage.yaml. A check outside the
+// govstack- namespace, from a custom ruleset, has no guide owner.
+function ownerOfCheck(code) {
+  if (!code.startsWith('govstack-')) return { guideRule: null, kind: null, convention: null };
+  const owner = getGuideCatalogue().checkOwners.get(code);
+  if (!owner) {
+    throw new OperationalError(
+      `Check ${code} has no owner in coverage.yaml. Every govstack-* check belongs to a rule, ` +
+        'a profile rule, a repository convention or an advice entry there; name a custom check ' +
+        'without the govstack- prefix.',
+    );
+  }
+  return owner;
+}
+
+// Owners of the driver finding codes whose owner does not depend on the surface kind.
+const DRIVER_CODE_CONVENTIONS = {
+  'api-index-invalid': 'api-surface-inventory',
+  'api-declaration-required': 'api-surface-inventory',
+  'standard-surface-unverified': 'api-surface-inventory',
+  'file-undeclared-spec': 'api-surface-inventory',
+  'file-unparseable-spec': 'api-surface-inventory',
+  'file-canonical-name': 'one-canonical-openapi-entrypoint',
+  'requirements-invalid-marker': 'functional-requirement-traceability',
+  'requirements-duplicate-id': 'functional-requirement-traceability',
+  'requirements-unkeyed': 'functional-requirement-traceability',
+  'coverage-ambiguous-reference': 'functional-requirement-traceability',
+  'coverage-without-api': 'functional-requirement-traceability',
+  'coverage-empty': 'functional-requirement-traceability',
+  'coverage-missing': 'functional-requirement-traceability',
+  'coverage-invalid': 'functional-requirement-traceability',
+  'coverage-unknown-requirement': 'functional-requirement-traceability',
+  'coverage-missing-reference': 'functional-requirement-traceability',
+  'coverage-planned': 'functional-requirement-traceability',
+  'coverage-missing-requirement': 'functional-requirement-traceability',
+  'guide-version': 'declared-guide-conformance-version',
+  'guide-profile': 'declared-guide-conformance-version',
+  'guide-exception': 'declared-guide-conformance-version',
+};
+
+// The owner of a driver finding: the `rule` or `convention` its call site names, else
+// the fixed owner of its code. An owner missing from the catalogue is a driver defect.
+function ownerOfDriverFinding(code, rule, convention) {
+  const { rules, conventions } = getGuideCatalogue();
+  if (rule !== null) {
+    if (!rules.has(rule)) throw new Error(`driver finding ${code} names rule ${rule}, which is not in rules.yaml`);
+    return { guideRule: rule, kind: rules.get(rule), convention: null };
+  }
+  const slug = convention ?? DRIVER_CODE_CONVENTIONS[code];
+  if (!slug) throw new Error(`driver finding ${code} has no owner`);
+  if (!conventions.has(slug)) {
+    throw new Error(`driver finding ${code} names convention ${slug}, which is not in coverage.yaml`);
+  }
+  return { guideRule: null, kind: 'convention', convention: slug };
+}
+
+// The key an exception names to cover a finding: its core or draft-profile rule id.
+// Advice findings have none: they never fail a run, so they never need an exception.
+// Convention findings have none: repository conventions take no exceptions.
+function exceptionKeyOf(finding) {
+  return finding.kind === 'advice' ? null : finding.guideRule;
+}
+
+// --------------------------------------------------------------------------------------
+// Guide-version declaration & exceptions (convention declared-guide-conformance-version)
+// --------------------------------------------------------------------------------------
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const EXCEPTION_KEYS = new Set([
@@ -1270,7 +1377,7 @@ function decodeJsonPointer(pointer) {
 }
 
 function applicableException(exceptions, finding) {
-  const candidates = exceptions.get(finding.guideRule) ?? [];
+  const candidates = exceptions.get(exceptionKeyOf(finding)) ?? [];
   const findingPath = Array.isArray(finding.jsonPath) ? finding.jsonPath.map(String) : [];
   return candidates.find(
     (candidate) =>
@@ -1401,10 +1508,11 @@ function declaringPathsForExternalFinding(spec, result, finding, graph) {
   return [...unique.values()];
 }
 
-// §20.3 profile declaration vs the run profile. An invalid declared value is a
-// finding at the mode's severity; a mismatch between a declared legacy surface
-// and the run profile is reported (info when the surface could use a gentler
-// run, warn when the legacy run was not earned by a declaration).
+// The declared profile (convention declared-guide-conformance-version) vs the run
+// profile. An invalid declared value is a finding at the mode's severity; a mismatch
+// between a declared legacy surface and the run profile is reported (info when the
+// surface could use a gentler run, warn when the legacy run was not earned by a
+// declaration).
 function checkProfileDeclaration(decl, relPath, findings, severity, runProfile) {
   const declared = decl && typeof decl === 'object' && !Array.isArray(decl) ? decl.profile : undefined;
   if (declared !== undefined && !(typeof declared === 'string' && DECLARED_PROFILES.has(declared))) {
@@ -1413,7 +1521,7 @@ function checkProfileDeclaration(decl, relPath, findings, severity, runProfile) 
         relPath,
         'guide-profile',
         `x-govstack-api-guide.profile must be "standard" or "legacy", got ${JSON.stringify(declared)}.`,
-        { guideRule: '20.3', severity },
+        { severity },
       ),
     );
     return;
@@ -1424,7 +1532,7 @@ function checkProfileDeclaration(decl, relPath, findings, severity, runProfile) 
         relPath,
         'guide-profile',
         'surface declares profile legacy; run with --profile legacy to report wire rules at info.',
-        { guideRule: '20.3', severity: 'info' },
+        { severity: 'info' },
       ),
     );
   } else if (declared !== 'legacy' && runProfile === 'legacy') {
@@ -1433,14 +1541,14 @@ function checkProfileDeclaration(decl, relPath, findings, severity, runProfile) 
         relPath,
         'guide-profile',
         'legacy profile used for a surface that does not declare profile: legacy.',
-        { guideRule: '20.3', severity: 'warn' },
+        { severity: 'warn' },
       ),
     );
   }
 }
 
 function consumeGuideDeclaration(specData, relPath, findings, mode, runProfile) {
-  const { version, ids } = getGuideCatalogue();
+  const { version, rules, conventions } = getGuideCatalogue();
   const decl = specData?.info?.['x-govstack-api-guide'];
   const severity = mode === 'conformance' ? 'error' : 'warn';
   checkProfileDeclaration(decl, relPath, findings, severity, runProfile);
@@ -1450,18 +1558,26 @@ function consumeGuideDeclaration(specData, relPath, findings, mode, runProfile) 
         relPath,
         'guide-version',
         `Specification must declare info.x-govstack-api-guide.version and rulesetVersion as ${version}.`,
-        { guideRule: '20.3', severity },
+        { severity },
       ),
     );
-    return { exceptions: new Map() };
+    return { exceptions: new Map(), rejectedRulePaths: new Set() };
   }
+  // Exceptions name rules of the guide version they were written for. A declaration
+  // that targets another version has its exceptions ignored, so an exception written
+  // against a 0.3.0 rule never suppresses a finding of a rule that owns other checks now.
+  const versionMatches = decl.version === version && decl.rulesetVersion === version;
+  const notApplied =
+    !versionMatches && decl.exceptions !== undefined
+      ? ' Exceptions in this declaration are not applied until the version matches.'
+      : '';
   if (decl.version !== version) {
     findings.push(
       driverFinding(
         relPath,
         'guide-version',
-        `Specification declares guide version ${String(decl.version)}, but this linter supports exactly ${version}.`,
-        { guideRule: '20.3', severity },
+        `Specification declares guide version ${String(decl.version)}, but this linter supports exactly ${version}.${notApplied}`,
+        { severity },
       ),
     );
   }
@@ -1470,39 +1586,66 @@ function consumeGuideDeclaration(specData, relPath, findings, mode, runProfile) 
       driverFinding(
         relPath,
         'guide-version',
-        `Specification declares ruleset version ${String(decl.rulesetVersion)}, but this linter supports exactly ${version}.`,
-        { guideRule: '20.3', severity },
+        `Specification declares ruleset version ${String(decl.rulesetVersion)}, but this linter supports exactly ${version}.${notApplied}`,
+        { severity },
       ),
     );
   }
+  if (!versionMatches) return { exceptions: new Map(), rejectedRulePaths: new Set() };
 
   const exceptions = new Map();
-  if (decl.exceptions === undefined) return { exceptions };
+  // JSON paths of the `rule` members this function rejects. The Spectral check
+  // govstack-20.3-exceptions reports the same mistake at that path, with only the
+  // schema keyword that failed. The driver's finding names the value it found, so the
+  // Spectral finding there is dropped.
+  const rejectedRulePaths = new Set();
+  if (decl.exceptions === undefined) return { exceptions, rejectedRulePaths };
   if (!Array.isArray(decl.exceptions)) {
     findings.push(
-      driverFinding(relPath, 'guide-exception', 'x-govstack-api-guide.exceptions must be an array.', {
-        guideRule: '20.3',
-      }),
+      driverFinding(relPath, 'guide-exception', 'x-govstack-api-guide.exceptions must be an array.'),
     );
-    return { exceptions };
+    return { exceptions, rejectedRulePaths };
   }
 
   const today = new Date();
   for (const [i, item] of decl.exceptions.entries()) {
     const label = `x-govstack-api-guide.exceptions[${i}]`;
+    const rulePath = JSON.stringify(['info', 'x-govstack-api-guide', 'exceptions', String(i), 'rule']);
     const problems = [];
     if (!item || typeof item !== 'object' || Array.isArray(item)) {
       problems.push('must be an object');
     } else {
       const extra = Object.keys(item).filter((key) => !EXCEPTION_KEYS.has(key));
       if (extra.length) problems.push(`has unsupported fields: ${extra.join(', ')}`);
-      if (typeof item.rule !== 'string' || !ids.has(item.rule)) problems.push('must name a known guide rule');
+      if (typeof item.rule !== 'string') {
+        // YAML reads an unquoted 13.5 as a number, and an unquoted 5.10 as 5.1.
+        const isNumber = typeof item.rule === 'number';
+        const found = isNumber
+          ? `the number ${item.rule}`
+          : item.rule === undefined
+            ? 'no rule'
+            : JSON.stringify(item.rule);
+        const yamlNote = isNumber ? '. YAML reads an unquoted 5.10 as the number 5.1' : '';
+        problems.push(`rule must be a quoted string such as "13.5" (found ${found})${yamlNote}`);
+        rejectedRulePaths.add(rulePath);
+      } else if (conventions.has(item.rule)) {
+        problems.push(
+          `names ${item.rule}, which is a repository convention. ` +
+            'Repository conventions take no exceptions: name a core or draft-profile rule',
+        );
+        rejectedRulePaths.add(rulePath);
+      } else if (!rules.has(item.rule)) {
+        problems.push(
+          `names ${item.rule}, which is not a core or draft-profile rule in guide ${version}`,
+        );
+        rejectedRulePaths.add(rulePath);
+      }
       const decodedScope = decodeJsonPointer(item.scope);
       if (decodedScope === null) problems.push('scope must be a valid RFC 6901 JSON Pointer');
       if (typeof item.rationale !== 'string' || item.rationale.trim().length < 10) {
         problems.push('requires a substantive rationale');
       }
-      if (!isHttpsUrl(item.record)) problems.push('record must be an approved HTTPS link');
+      if (!isHttpsUrl(item.record)) problems.push('record must be an HTTPS link to the exception record');
       if (typeof item.reviewedBy !== 'string' || item.reviewedBy.trim().length < 2) {
         problems.push('reviewedBy is required');
       }
@@ -1521,9 +1664,7 @@ function consumeGuideDeclaration(specData, relPath, findings, mode, runProfile) 
     }
     if (problems.length) {
       findings.push(
-        driverFinding(relPath, 'guide-exception', `${label} ${problems.join('; ')}.`, {
-          guideRule: '20.3',
-        }),
+        driverFinding(relPath, 'guide-exception', `${label} ${problems.join('; ')}.`),
       );
       continue;
     }
@@ -1531,7 +1672,7 @@ function consumeGuideDeclaration(specData, relPath, findings, mode, runProfile) 
     candidates.push({ ...item, decodedScope: decodeJsonPointer(item.scope) });
     exceptions.set(item.rule, candidates);
   }
-  return { exceptions };
+  return { exceptions, rejectedRulePaths };
 }
 
 // --------------------------------------------------------------------------------------
@@ -1545,6 +1686,16 @@ function locationOf(finding) {
   return null;
 }
 
+// Text label for what a finding reports against: a core rule, a profile rule, a
+// repository convention, or advice. A custom check outside the govstack- namespace
+// has no label.
+function ownerLabel(finding) {
+  if (finding.kind === 'advice') return ' (advice)';
+  if (finding.kind === 'convention') return ` (convention: ${finding.convention})`;
+  if (finding.kind === 'profile') return ` (profile §${finding.guideRule})`;
+  return finding.guideRule ? ` (§${finding.guideRule})` : '';
+}
+
 function groupFindings(findings) {
   const groups = new Map();
   for (const f of findings) {
@@ -1553,6 +1704,8 @@ function groupFindings(findings) {
       g = {
         code: f.code,
         guideRule: f.guideRule,
+        kind: f.kind,
+        convention: f.convention,
         severity: f.severity,
         severityNum: SEVERITY_NUM[f.severity] ?? 2,
         message: f.message,
@@ -1587,8 +1740,7 @@ function renderText(report) {
     lines.push('');
     lines.push(f.path);
     for (const g of groupFindings(f.findings)) {
-      const rule = g.guideRule ? ` (§${g.guideRule})` : '';
-      lines.push(`  [${g.severity}] ${g.code}${rule} ×${g.count}`);
+      lines.push(`  [${g.severity}] ${g.code}${ownerLabel(g)} ×${g.count}`);
       lines.push(`    ${g.message}`);
       if (g.locations.length) {
         const hidden = g.count - g.locations.length;
@@ -1603,7 +1755,6 @@ function renderText(report) {
     lines.push('');
     lines.push(`Suppressed (${suppressed.length}) — excepted via info.x-govstack-api-guide:`);
     for (const s of suppressed) {
-      const rule = s.guideRule ? ` (§${s.guideRule})` : '';
       const records = s.exceptionRecords?.length
         ? s.exceptionRecords
         : s.exceptionRecord
@@ -1612,7 +1763,7 @@ function renderText(report) {
       const record = records.length > 1
         ? `records: ${records.join(', ')}`
         : `record: ${records[0] ?? '(none)'}`;
-      lines.push(`  [${s.severity}] ${s.code}${rule} — ${s.file} — ${record}`);
+      lines.push(`  [${s.severity}] ${s.code}${ownerLabel(s)} — ${s.file} — ${record}`);
     }
   }
 
@@ -1623,9 +1774,10 @@ function renderText(report) {
   }
 
   lines.push('');
+  const advice = summary.advice ? `; ${summary.advice} advice (never fails the run)` : '';
   lines.push(
     `Summary: ${summary.filesLinted} file(s) linted; ${summary.errors} error(s), ` +
-      `${summary.warnings} warning(s), ${summary.info} info; ${summary.suppressed} suppressed.`,
+      `${summary.warnings} warning(s), ${summary.info} info; ${summary.suppressed} suppressed${advice}.`,
   );
   lines.push(`Result: ${failed ? 'FAIL' : 'PASS'} (mode=${mode}, fail-on=${failOn}).`);
   return lines.join('\n');
@@ -1640,6 +1792,8 @@ function renderJson(report) {
         findings: f.findings.map((x) => ({
           code: x.code,
           guideRule: x.guideRule,
+          kind: x.kind,
+          convention: x.convention,
           severity: x.severity,
           message: x.message,
           path: x.jsonPath,
@@ -1649,6 +1803,8 @@ function renderJson(report) {
         suppressed: f.suppressed.map((x) => ({
           code: x.code,
           guideRule: x.guideRule,
+          kind: x.kind,
+          convention: x.convention,
           severity: x.severity,
           message: x.message,
           path: x.jsonPath,
@@ -1695,7 +1851,7 @@ async function main(argv) {
   const specs = await loadDeclaredSpecs(discovery.declarations, rel, findings);
   const hasDeclaredSurface = discovery.declarations.length > 0 || discovery.standardSurfaces.length > 0;
 
-  // --- File-tree checks (§2.2/§2.3/§3.2/§3.3) -----------------------------------------
+  // --- File-tree checks (repository conventions, profile rules 3.2/3.3) ---------------
   const explicitSpecs = Boolean(cfg.openapiPath || cfg.asyncapiPath);
   const skipAbs = new Set(discovery.declarations.map((entry) => path.resolve(entry.abs)));
   skipAbs.add(path.join(cfg.repoRoot, 'api', 'swagger.yaml'));
@@ -1726,23 +1882,31 @@ async function main(argv) {
 
   const noSpec = !hasDeclaredSurface;
 
-  // --- Spectral (§20.2) + base validators (§20.1) + guide declaration (§20.3) ----------
+  // --- Spectral + base validators + guide declaration -----------------------------------
   let spectral;
   const spectralFindingStates = new Map();
   for (const spec of [...specs, ...exampleSpecs]) {
     const relSpec = rel(spec.abs);
 
-    // §20.3: version comparison + exception set for this spec.
-    const { exceptions } = consumeGuideDeclaration(spec.data, relSpec, findings, cfg.mode, cfg.profile);
+    // Guide declaration: version comparison + exception set for this spec.
+    const { exceptions, rejectedRulePaths } = consumeGuideDeclaration(
+      spec.data,
+      relSpec,
+      findings,
+      cfg.mode,
+      cfg.profile,
+    );
 
-    // §20.1 base validator.
+    // Base validator (rule 2.1, profile rule 3.4).
     if (!cfg.skipValidators) {
       await runBaseValidator(spec.kind, spec.abs, rel, findings, notices, cfg.mode);
     }
 
-    // §20.2 Spectral.
+    // Spectral.
     if (!spectral) {
       const ruleset = await loadRuleset(cfg.rulesetPath);
+      // Every govstack-* check must have an owner, whether or not it fires on this spec.
+      for (const code of Object.keys(ruleset.rules)) ownerOfCheck(code);
       spectral = new Spectral();
       spectral.setRuleset(ruleset);
     }
@@ -1764,6 +1928,14 @@ async function main(argv) {
 
     for (const r of results) {
       const finding = mapSpectralResult(r, relSpec, rel);
+      // The driver already reported this exception's `rule` as a guide-exception finding.
+      if (
+        finding.code === 'govstack-20.3-exceptions' &&
+        finding.file === relSpec &&
+        rejectedRulePaths.has(JSON.stringify(finding.jsonPath.map(String)))
+      ) {
+        continue;
+      }
       const findingKey = JSON.stringify([
         finding.file,
         finding.code,
@@ -1772,10 +1944,11 @@ async function main(argv) {
         finding.jsonPath,
       ]);
       const declaringPaths = declaringPathsForExternalFinding(spec, r, finding, referenceGraph);
-      const occurrenceExceptions = finding.guideRule
+      // A finding without an exception key (advice, or a custom check) is never suppressed.
+      const occurrenceExceptions = exceptionKeyOf(finding)
         ? declaringPaths.map((jsonPath) => applicableException(exceptions, { ...finding, jsonPath }))
         : [];
-      const allOccurrencesExcepted = declaringPaths.length > 0 && occurrenceExceptions.every(Boolean);
+      const allOccurrencesExcepted = occurrenceExceptions.length > 0 && occurrenceExceptions.every(Boolean);
       let state = spectralFindingStates.get(findingKey);
       if (!state) {
         state = { finding, unsuppressed: false, exceptionRecords: new Set() };
@@ -1819,17 +1992,21 @@ async function main(argv) {
   const files = [...fileMap.values()];
 
   // --- Summary + threshold verdict -----------------------------------------------------
+  // Advice findings are counted by severity but never fail the run: good-practice and
+  // CFR-proposal checks carry no conformance weight, whatever --fail-on says.
   const threshold = FAIL_ON_THRESHOLD[cfg.failOn];
   let errors = 0;
   let warnings = 0;
   let info = 0;
+  let advice = 0;
   let failed = false;
   for (const f of findings) {
     const n = SEVERITY_NUM[f.severity] ?? 2;
     if (n === 0) errors += 1;
     else if (n === 1) warnings += 1;
     else if (n === 2) info += 1;
-    if (n <= threshold) failed = true;
+    if (f.kind === 'advice') advice += 1;
+    else if (n <= threshold) failed = true;
   }
 
   const report = {
@@ -1842,6 +2019,7 @@ async function main(argv) {
       warnings,
       info,
       suppressed: suppressed.length,
+      advice,
     },
     failOn: cfg.failOn,
     mode: cfg.mode,

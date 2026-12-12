@@ -44,7 +44,7 @@ BB-to-BB operations crossing a service-to-service trust boundary, whether routed
 
 Sender-constrained access tokens under RFC 8705 or RFC 9449 **SHOULD** be used across an inter-BB trust boundary.
 
-When the GovStack shared component library (`govstack-openapi-common.yaml`, published from the govstack-api-common repository) defines a service-to-service security scheme and a client-identification header for calls routed through the Information Mediator, a BB specification **SHOULD** reference that shared definition by `$ref`, through its vendored copy under [§2.8](../part-a/2-openapi-document-standards.md#28-conditional-vendored-openapi-schemas), instead of defining its own. No such shared definition is published yet; until one is, the BB defines the scheme locally as the first paragraph requires.
+When the GovStack shared component library (`govstack-openapi-common.yaml`, published from the govstack-api-common repository) defines a service-to-service security scheme and a client-identification header for calls routed through the Information Mediator, a BB specification **SHOULD** reference that shared definition by `$ref`, through a vendored copy (see [§2 good practice](../part-a/2-openapi-document-standards.md#vendor-the-shared-common-schemas) on vendoring), instead of defining its own. No such shared definition is published yet; until one is, the BB defines the scheme locally as the first paragraph requires.
 
 <!-- verification:start -->
 **Verification:** Partial linter check. Remaining clauses need separate verification. Semantic review is also required.
@@ -70,12 +70,12 @@ The linter warns when an OAuth scope declared in a flow does not match an accept
 
 <!-- rule-class: M+R -->
 
-Credentials **MUST NOT** be declared in URL paths, query parameters, cookies, or fragments. HTTP authentication tokens **MUST** use the `Authorization` header. Protocol-native authentication, such as broker SASL, uses the credential mechanism of its declared security scheme under [§13.3](#133-distinct-scheme-for-bb-to-bb-calls); it does not require an HTTP header. Mutual TLS authenticates at the transport layer. Operational API keys permitted by [§13.6](#136-api-keys-only-for-operational-endpoints) use their declared header.
+HTTP authentication tokens **MUST** travel in the `Authorization` header. Credentials **MUST NOT** be declared or carried in URL paths, query parameters, cookies, or fragments. Protocol-native authentication, such as broker SASL, uses the credential mechanism of its declared security scheme under [§13.3](#133-distinct-scheme-for-bb-to-bb-calls); it does not require an HTTP header. Mutual TLS authenticates at the transport layer. Operational API keys permitted by [§13.6](#136-api-keys-only-for-operational-endpoints) use their declared header.
 
 <!-- verification:start -->
 **Verification:** Partial linter check. Remaining clauses need separate verification. Semantic review is also required.
 
-The linter flags an `apiKey` security scheme that places the credential in the query string or a cookie. A reviewer checks AsyncAPI schemes, credentials passed as ordinary path, query, cookie or fragment parameters, `Authorization` header use for HTTP tokens, and protocol-native credential behaviour.
+The linter flags an `apiKey` security scheme that places the credential in the query string or a cookie, and path or query parameters named like a credential (token, secret, password, `apiKey`). A reviewer checks AsyncAPI schemes, credentials passed under other names, in URL fragments or in header values, `Authorization` header use for HTTP tokens, and protocol-native credential behaviour.
 <!-- verification:end -->
 
 ## 13.6 API keys only for operational endpoints <a href="#136-api-keys-only-for-operational-endpoints" id="136-api-keys-only-for-operational-endpoints"></a>
@@ -84,7 +84,7 @@ The linter flags an `apiKey` security scheme that places the credential in the q
 
 API keys **MUST NOT** be declared on operations that read or write personal data.
 
-API keys **MAY** be declared on operational endpoints (`/health` and similar per [§5.9](../part-b/5-url-structure-and-versioning.md#59-unversioned-health-endpoint)).
+API keys **MAY** be declared on operational endpoints (`/health` and similar per [§5.10](../part-b/5-url-structure-and-versioning.md#510-standard-unversioned-endpoints)).
 
 <!-- verification:start -->
 **Verification:** Partial linter check. Remaining clauses need separate verification.
@@ -95,15 +95,3 @@ The linter warns when an `apiKey` scheme is applied to an operation whose path h
 ## Note on consent propagation <a href="#note-on-consent-propagation" id="note-on-consent-propagation"></a>
 
 Cross-service propagation of end-user consent or authorisation context (for example, when one BB calls another on behalf of a data subject) is not specified by the guide. The expected mechanism is OAuth-native (scopes, claims, or RFC 9396 Rich Authorization Requests inside the access token), and the concrete shape belongs in the relevant consent, authorisation, and inter-BB trust specifications, not here.
-
-## 13.7 Protected transport <a href="#137-protected-transport" id="137-protected-transport"></a>
-
-<!-- rule-class: M+R -->
-
-Every externally reachable OpenAPI server URL and HTTP webhook callback URL **MUST** use `https`. Every AsyncAPI server **MUST** declare a TLS-protected transport or a protocol security binding that provides equivalent confidentiality, integrity, and server authentication. Cleartext transport **MUST NOT** carry credentials, personal data, or GovStack domain events. Negotiated TLS **MUST** be version 1.3 or higher, inherited from `govstack-cfr-security#req-1` and not relaxable by a BB specification. Remaining TLS deployment configuration **MUST** follow RFC 9325 or its successor; concrete certificate trust and cipher configuration are out of scope ([§1.2](../1-introduction.md#12-scope)).
-
-<!-- verification:start -->
-**Verification:** Review or evidence assessment required. Semantic review is also required.
-
-The linter does not check this rule. A reviewer checks which servers are externally reachable, AsyncAPI transport protection and TLS configuration; a test against a running deployment checks the negotiated TLS version.
-<!-- verification:end -->

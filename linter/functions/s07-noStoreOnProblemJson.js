@@ -3,7 +3,7 @@ import { isObject } from './lib/util.js';
 /**
  * s07-noStoreOnProblemJson — assert that a response using
  * `application/problem+json` content declares a `Cache-Control` header
- * (guide 7.20). Presence-only: does not check that the header's value is
+ * (proposed for the GovStack CFR). Presence-only: does not check that the header's value is
  * actually `no-store`, and does not attempt to identify "Operation-status
  * responses" (§15), which have no content-type signature to key off.
  *
@@ -30,7 +30,7 @@ export default function s07NoStoreOnProblemJson(targetVal, options, context) {
   const base = context && Array.isArray(context.path) ? context.path : [];
   return [
     {
-      message: 'application/problem+json response must declare a "Cache-Control" header',
+      message: 'application/problem+json response should declare a "Cache-Control" header (proposed for the GovStack CFR)',
       path: [...base],
     },
   ];

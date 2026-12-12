@@ -1,0 +1,5 @@
+# Shape of an exception's `rule`: an N.M rule id. A repository convention slug
+# is rejected because repository conventions take no exceptions. The driver
+# checks that the id names a current core or draft-profile rule.
+rule: govstack-20.3-exceptions
+expect_fail_count: 1

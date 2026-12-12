@@ -1,13 +1,13 @@
 import { isObject } from './lib/util.js';
 
 /**
- * s08 idempotencyKeyRequired — proxy for guide 8.3: POST endpoints that
+ * s08 idempotencyKeyRequired — proxy for guide 14.1: POST endpoints that
  * require idempotency under §14 MUST accept an Idempotency-Key header,
- * unless §14.6 applies.
+ * unless the naturally idempotent design allowed by §14.1 applies.
  *
  * Proxy signal: a POST operation that declares a 201 response is treated as
  * a "create" endpoint that requires idempotency. Does NOT verify the actual
- * §14 idempotency-requirement determination, and does NOT check the §14.6
+ * §14 idempotency-requirement determination, and does NOT check the §14.1
  * opt-out.
  *
  * `given` should select POST operations, e.g. `$.paths[*].post`.
@@ -31,7 +31,7 @@ export default function idempotencyKeyRequired(targetVal, options, context) {
   const base = context && Array.isArray(context.path) ? context.path : [];
   return [
     {
-      message: 'POST operation returning 201 must accept an Idempotency-Key header parameter (unless §14.6 applies)',
+      message: 'POST operation returning 201 must accept an Idempotency-Key header parameter (unless the naturally idempotent design allowed by §14.1 applies)',
       path: [...base, 'parameters'],
     },
   ];

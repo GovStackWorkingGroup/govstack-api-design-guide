@@ -8,7 +8,7 @@ const OPS = ['get', 'put', 'post', 'delete', 'patch', 'options', 'head', 'trace'
 const SUSPECT_NAME = /(access[_-]?)?token|api[_-]?key|apikey|secret|passwd|password|credential|auth(?:orization)?$/i;
 
 /**
- * s08 credentialsInUrl — proxy for guide 8.1: credentials must travel in the
+ * s08 credentialsInUrl — proxy for guide 13.5: credentials must travel in the
  * Authorization header, never in query parameters, fragments, or URL paths.
  *
  * Checks two mechanically-visible signals:

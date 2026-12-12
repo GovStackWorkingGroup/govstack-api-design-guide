@@ -3,12 +3,12 @@ import { isObject } from './lib/util.js';
 const OPS = ['get', 'put', 'post', 'delete', 'patch', 'options', 'head', 'trace'];
 
 // Header names that look like business identifiers, tenant/organisation ids,
-// callback URLs, or personal identifiers (guide 8.8).
+// callback URLs, or personal identifiers (guide 8.5).
 const BUSINESS_HEADER =
   /(tenant|org(anisation|anization)?[-_]?id|customer[-_]?id|callback|national[-_]?id|citizen[-_]?id|payer[-_]?fi[-_]?id|biller[-_]?id|program[-_]?id|registering[-_]?institution[-_]?id)/i;
 
 /**
- * s08-customHeaderPlacement: STRICT-only proxy for guide 8.8: business
+ * s08-customHeaderPlacement: STRICT-only proxy for guide 8.5: business
  * identifiers, tenant or organisation identifiers, callback URLs, and personal
  * data SHOULD NOT travel in custom headers.
  *

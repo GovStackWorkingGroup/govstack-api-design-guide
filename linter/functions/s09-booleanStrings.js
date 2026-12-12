@@ -2,7 +2,7 @@ import { forEachProperty } from './lib/schemaWalk.js';
 import { isObject, toRegExp } from './lib/util.js';
 
 /**
- * s09-booleanStrings — PROXY for §9.3 (real JSON booleans). Flags properties
+ * s09-booleanStrings — PROXY for the chapter 9 good practice on real JSON booleans. Flags properties
  * that look boolean but are modelled as strings. Two heuristics, each a finding:
  *
  *   1. a property whose NAME matches a boolean-ish pattern (is/has/can prefixes)
@@ -44,7 +44,7 @@ export default function s09BooleanStrings(targetVal, options, context) {
     // Heuristic 1: boolean-looking name modelled as a string.
     if (nameRe && nameRe.test(name) && typeList.includes('string')) {
       results.push({
-        message: `boolean-looking field "${name}" is typed string; use a real JSON boolean (true/false)`,
+        message: `boolean-looking field "${name}" is typed string; it should be a real JSON boolean (true/false) (chapter 9 good practice)`,
         path: full,
       });
     }
@@ -57,7 +57,7 @@ export default function s09BooleanStrings(targetVal, options, context) {
       en.every((v) => typeof v === 'string' && ['true', 'false'].includes(v.toLowerCase()))
     ) {
       results.push({
-        message: `field "${name}" enumerates string booleans (${JSON.stringify(en)}); use a real JSON boolean`,
+        message: `field "${name}" enumerates string booleans (${JSON.stringify(en)}); it should be a real JSON boolean (chapter 9 good practice)`,
         path: full,
       });
     }

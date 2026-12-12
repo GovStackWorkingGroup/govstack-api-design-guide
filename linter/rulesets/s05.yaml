@@ -1,6 +1,11 @@
 # Rules for §5 URL structure and versioning. Source text: ../../rules.yaml.
 #
-# Implements guide rules 5.1, 5.3, 5.6, 5.10 (implemented) and 5.4, 5.5
+# Guide version 0.4.0-draft. Check names keep their 0.3.0 rule numbers. The
+# message prefix and documentationUrl name what each check reports against.
+#   core rules: 5.1, 5.3, 5.5, 5.10, 9.2 (govstack-5.6).
+#   advice, good practice (at most warn): govstack-5.4.
+#
+# Check names: 5.1, 5.3, 5.6, 5.10 (implemented) and 5.4, 5.5
 # (partial-proxy). Section 5.9 is an informative CFR reference.
 # Strict-only siblings 5.2 and 5.7 live in
 # rulesets/s05-strict.yaml. Severity policy and formats follow
@@ -39,6 +44,7 @@ rules:
       function: pathSegments
       functionOptions: { check: segmentCasing, casing: kebab }
 
+  # Advice, at most warn: 5.4 is a good-practice item on the chapter 5 page, not a rule.
   # 5.4 [M] SHOULD — path hierarchy shallow: at most two levels of nesting
   # after /v{N}/. "Levels of nesting" counts resource/action segments only:
   # `{param}` path parameters do NOT add levels; an action sub-resource such
@@ -50,9 +56,9 @@ rules:
   # Registries collection metadata. Undeclared
   # fixed IDs still need review. This partial check retains SHOULD-level warn.
   govstack-5.4:
-    description: "Path hierarchy should have at most two levels of nesting after /v{N}/ (guide 5.4, [M])."
-    message: "[5.4][M] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/5-url-structure-and-versioning.md#54-shallow-path-nesting
+    description: "Good practice, not a rule: path hierarchy should have at most two levels of nesting after /v{N}/ (guide chapter 5 good practice)."
+    message: "[advice] {{error}}"
+    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/5-url-structure-and-versioning.md#good-practice
     severity: warn
     formats: [oas3_1]
     given: $.paths
@@ -82,13 +88,14 @@ rules:
         name: "query parameter"
         forbidPattern: '(^id$)|([a-z0-9]Id$)|(_id$)'
 
+  # Reports against rule 9.2 [M]. The check keeps its 5.6 name: that content is part of rule 9.2.
   # 5.6 [M] SHOULD — query parameter names follow the §9 JSON naming
   # convention (camelCase). Covers both path-item-level (shared) and
   # operation-level query parameters.
   govstack-5.6:
-    description: "Query parameter names should be camelCase per §9 (guide 5.6, [M])."
-    message: "[5.6][M] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/5-url-structure-and-versioning.md#56-query-parameter-naming
+    description: "Query parameter names should be camelCase per §9 (guide 9.2, [M])."
+    message: "[9.2][M] {{error}}"
+    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/9-json-conventions-and-naming.md#92-camelcase-field-names
     severity: warn
     formats: [oas3_1]
     given:

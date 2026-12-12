@@ -6,20 +6,23 @@
 # copy-able reference for BB spec editors.
 #
 # It deliberately exercises the guide's shapes: /v1 kebab-case paths, camelCase
-# params/properties, described schemas (§4.1) with examples (§4.2), optional operational
+# params/properties, described schemas with examples (§4.1), optional operational
 # endpoints exempt under §5.10, local error Response Objects/examples built on the
 # external RFC 9457 Problem and ValidationProblem schemas (§11), cursor pagination
-# (§12), a creating POST with Idempotency-Key + Location (§8.3/§14.1), traceparent
-# Trace Context correlation (§8.4), ETag/If-Match optimistic concurrency (§7.16/§7.17), merge-
+# (§12), a creating POST with Idempotency-Key + Location (§14.1), traceparent
+# Trace Context correlation (§8.4), ETag/If-Match optimistic concurrency (chapter 7
+# good practice), merge-
 # patch PATCH (§6.4), async long-running Operations (§15), CloudEvents webhooks +
 # subscription control plane (§16), OAuth2/OIDC/mTLS security with namespaced
-# scopes (§13), and the §20.3 conformance declaration.
+# scopes (§13), and the declared guide conformance version (chapter 20 repository
+# convention).
 #
 # This spec lints to ZERO findings under the default ruleset. The ruleset
 # exempts the §5.10 standard unversioned endpoints (here, /health) from the
 # resource-oriented rules that do not apply to them (§5.1 version prefix, §5.3
-# segment casing, §12.x pagination, §7.16 ETag), and counts resource/action
-# segments toward §5.4 max nesting depth so the §15.5 action sub-resource path
+# segment casing, §12.x pagination, the ETag good-practice check), and counts
+# resource/action segments toward the shallow-path good-practice depth check so the
+# cancel action sub-resource path
 # (/v1/operations/{operationId}/cancel) stays within two levels.
 openapi: 3.1.0
 info:
@@ -39,8 +42,8 @@ info:
     name: CC-BY-4.0
     url: https://creativecommons.org/licenses/by/4.0/
   x-govstack-api-guide:
-    version: 0.3.0-draft
-    rulesetVersion: 0.3.0-draft
+    version: 0.4.0-draft
+    rulesetVersion: 0.4.0-draft
 servers:
   - url: https://api.example.gov/registry
     description: Production gateway for the Registry Building Block.
@@ -86,7 +89,7 @@ paths:
         # applies the standard problem envelope to that declared error response.
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
-        # §7.13 requires a documented 500 on every operation.
+        # §7.14 requires a documented 500 on every operation.
         '500':
           $ref: '#/components/responses/ServerError'
   /v1/registrants:
@@ -333,7 +336,7 @@ paths:
       description: >-
         Complex, read-only registrant query. Returns 200 (never 201) and uses the
         cursor pagination envelope; filter criteria and pagination travel in the
-        request body per guide §6.6/§12.9.
+        request body per guide §6.6/§12.8.
       tags: [Registrants]
       parameters:
         - $ref: '#/components/parameters/Traceparent'
@@ -412,7 +415,7 @@ paths:
       summary: Poll an Operation
       description: >-
         Returns the current state of a long-running Operation so a client can poll
-        for completion, per guide §15.4.
+        for completion, per guide §15.1.
       tags: [Operations]
       parameters:
         - $ref: '#/components/parameters/Traceparent'
@@ -447,7 +450,7 @@ paths:
       operationId: cancelOperation
       summary: Cancel an Operation
       description: >-
-        Requests cancellation of a long-running Operation, per guide §15.5. Returns
+        Requests cancellation of a long-running Operation, per the guide's chapter 15 good practice. Returns
         the Operation with its updated status.
       tags: [Operations]
       security:
@@ -651,7 +654,7 @@ components:
       in: header
       required: true
       description: >-
-        Unique key making a non-idempotent create safe to retry (§8.3/§14.1). The
+        Unique key making a non-idempotent create safe to retry (§14.1). The
         server returns the original result for a repeated key.
       schema:
         type: string
@@ -662,7 +665,7 @@ components:
       required: true
       description: >-
         ETag of the version the caller intends to modify, for optimistic
-        concurrency (§7.17). A mismatch yields 412.
+        concurrency (chapter 7 good practice). A mismatch yields 412.
       schema:
         type: string
     RegistrantId:
@@ -1091,7 +1094,7 @@ components:
           registrationStatus: SUSPENDED
     RegistrantSearchRequest:
       type: object
-      description: Complex search filter plus cursor pagination controls (§12.9).
+      description: Complex search filter plus cursor pagination controls (§12.8).
       properties:
         givenName:
           type: string
@@ -1189,7 +1192,7 @@ components:
     Operation:
       type: object
       description: >-
-        A long-running asynchronous Operation resource (§15.2). Clients poll it
+        A long-running asynchronous Operation resource (chapter 15 good practice). Clients poll it
         until status is terminal.
       required: [id, status, result, error, createdAt, updatedAt]
       properties:
@@ -1311,13 +1314,13 @@ components:
           type: string
           description: >-
             Stable logical identifier of the publishing context; never a
-            deployment host, pod, broker or environment (§16.4).
+            deployment host, pod, broker or environment (§16.2).
           const: /govstack/registry
         type:
           type: string
           description: >-
             Reverse-DNS event type, global.govstack.{bb-code}.{resource}.{action},
-            carrying no version segment (§16.3).
+            carrying no version segment (§16.2).
           const: global.govstack.registry.registrant.registered
         time:
           type: string

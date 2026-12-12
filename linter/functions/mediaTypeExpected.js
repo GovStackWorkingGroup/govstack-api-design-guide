@@ -48,7 +48,7 @@ export default function mediaTypeExpected(targetVal, options, context) {
 
   for (const pattern of asArray(opts.forbid)) {
     for (const key of keys.filter((k) => test(pattern, k))) {
-      results.push({ message: `content must not declare media type "${key}"`, path: [...base, key] });
+      results.push({ message: `content declares unexpected media type "${key}"`, path: [...base, key] });
     }
   }
 

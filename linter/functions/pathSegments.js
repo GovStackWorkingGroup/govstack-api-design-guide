@@ -52,7 +52,7 @@ function declaredCollectionIdentifierIndexes(pathItem, segments) {
  *     "maxDepthAfterVersion" at most `max` resource/action levels follow the
  *                            version prefix; parameterized and evidence-backed
  *                            fixed identifiers do NOT count (default max 2)
- *                                                               (guide 5.4)
+ *                                                               (chapter 5 good practice)
  *     "standardEndpointsReadOnly" the guide 5.10 standard unversioned endpoints
  *                            declare no mutating method            (guide 5.10)
  *   casing      {string}   for "segmentCasing" (default "kebab").
@@ -128,7 +128,7 @@ export default function pathSegments(targetVal, options, context) {
       // declares the matching value at /collections/{id}; arbitrary literal
       // positions are deliberately not guessed. An action sub-resource remains
       // a level.
-      // Guide 5.8/15.5/16.11 support paths like
+      // Guide 5.8, 16.11 and the chapter 15 cancellation good practice support paths like
       // /v1/operations/{operationId}/cancel and
       // /v1/subscriptions/{subscriptionId}/rotate-secret — three raw segments,
       // but only two non-param levels — so params must not count toward depth.

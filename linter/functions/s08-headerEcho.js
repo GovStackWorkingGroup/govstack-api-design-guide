@@ -3,7 +3,7 @@ import { isObject, statusMatcher } from './lib/util.js';
 /**
  * s08 headerEcho — proxy: IF an operation declares a given request header
  * parameter, THEN its matching (default 2xx) responses must declare a given
- * response header. Drives guide 8.2 (Accept-Language -> Content-Language):
+ * response header. Drives guide 19.4 (Accept-Language -> Content-Language):
  * a "localisation request" is proxied as one that carries Accept-Language.
  *
  * Does NOT verify: that the echoed value is actually derived from the

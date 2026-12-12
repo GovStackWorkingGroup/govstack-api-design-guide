@@ -1,7 +1,7 @@
 import { isObject } from './lib/util.js';
 
 /**
- * s09-extensionPrefix — STRICT proxy for §9.10 (GovStack extension prefix).
+ * s09-extensionPrefix — STRICT proxy for the chapter 9 good practice on the GovStack extension prefix.
  * Walks the whole document and flags specification extensions (`x-*` keys) that
  * look GovStack-defined but are not prefixed exactly `x-govstack-`:
  *
@@ -55,7 +55,7 @@ export default function s09ExtensionPrefix(targetVal, options, context) {
         const token = key.slice(2); // strip leading "x-"
         if (!isGovstack && known.has(token)) {
           results.push({
-            message: `extension "${key}" names a GovStack-defined concept but lacks the prefix; use "x-govstack-${token}"`,
+            message: `extension "${key}" names a GovStack-defined concept but lacks the prefix; it should use "x-govstack-${token}" (chapter 9 good practice)`,
             path: [...base, ...path, key],
           });
         } else if (!isGovstack && /govstack/i.test(key)) {

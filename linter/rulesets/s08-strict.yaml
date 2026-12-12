@@ -1,4 +1,8 @@
-# STRICT-only rules for §8: implements guide rules 8.6 and 8.8.
+# STRICT-only rules for §8: check names 8.6 and 8.8.
+#
+# Guide version 0.4.0-draft. Check names keep their 0.3.0 rule numbers. The
+# message prefix and documentationUrl name what each check reports against.
+#   core rules: 8.5 (govstack-8.8), 8.6.
 #
 # Ships only via ../strict.yaml (opt-in). See ../coverage.yaml and
 # ../README.md#rule-naming-and-severities.
@@ -26,6 +30,7 @@ rules:
     then:
       function: s08-personalDataInUrl
 
+  # Reports against rule 8.5 [M]. The check keeps its 8.8 name: that content is part of rule 8.5.
   # 8.8 [M+R]: STRICT-ONLY heuristic, severity warn (a SHOULD, checked by a
   # noisy name dictionary). Verifies: request header parameters (operation,
   # path item, components.parameters) and response headers (operations and
@@ -36,9 +41,9 @@ rules:
   # document), BB codes or version numbers in header names, synonyms outside
   # the dictionary, or header values.
   govstack-8.8:
-    description: "custom headers should not carry business identifiers, tenant ids, callback URLs or personal data (guide 8.8, [M+R], strict heuristic)."
-    message: "[8.8][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/8-headers.md#88-custom-header-naming-and-placement
+    description: "custom headers should not carry business identifiers, tenant ids, callback URLs or personal data (guide 8.5, [M], strict heuristic)."
+    message: "[8.5][M] {{error}}"
+    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/8-headers.md#85-no-new-x--prefixed-headers
     severity: warn
     formats: [oas3_1]
     given: $

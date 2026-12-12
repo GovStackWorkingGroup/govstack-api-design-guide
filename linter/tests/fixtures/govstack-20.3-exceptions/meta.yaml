@@ -1,0 +1,3 @@
+# Bare-string exceptions entries. The `rule` id shape is covered by
+# ../govstack-20.3-exceptions-rule-shape.
+rule: govstack-20.3-exceptions

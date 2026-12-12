@@ -1,0 +1,20 @@
+openapi: 3.0.3
+info:
+  title: Sample API
+  version: 1.0.0
+  description: Fixture for govstack-20.3-exceptions. An exception rule that is not an N.M rule id.
+  contact:
+    name: Sample BB Team
+    url: https://example.org/contact
+  x-govstack-api-guide:
+    version: 0.4.0-draft
+    rulesetVersion: 0.4.0-draft
+    exceptions:
+      - rule: Rule 9.3
+        scope: ""
+        rationale: Temporary compatibility exception with a malformed rule id.
+        record: https://example.org/exceptions/RULE-9.3
+        reviewedBy: API Working Group
+        reviewedAt: "2026-07-10"
+        expiresAt: "2099-12-31"
+paths: {}

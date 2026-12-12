@@ -7,9 +7,9 @@ info:
     name: Sample BB Team
     url: https://example.org/contact
   x-govstack-api-guide:
-    version: 0.3.0-draft
-    rulesetVersion: 0.3.0-draft
+    version: 0.4.0-draft
+    rulesetVersion: 0.4.0-draft
     exceptions:
-      - RULE-9.3
+      - RULE-9.2
       - RULE-11.2
 paths: {}

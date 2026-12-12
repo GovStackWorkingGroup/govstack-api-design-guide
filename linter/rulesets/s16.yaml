@@ -1,6 +1,11 @@
 # Rules for §16 CloudEvents and webhooks (OpenAPI/webhooks surface).
 #
-# Implements guide rules 16.1, 16.2, 16.3, 16.4, 16.11. Source text:
+# Guide version 0.4.0-draft. Check names keep their 0.3.0 rule numbers. The
+# message prefix and documentationUrl name what each check reports against.
+#   core rules: 16.2 (govstack-16.1, govstack-16.3, govstack-16.3-no-version,
+#                 govstack-16.4), 16.11.
+#
+# Check names: 16.1, 16.2, 16.3, 16.4, 16.11. Source text:
 # ../../rules.yaml. Severity policy and formats follow
 # ../README.md#rule-naming-and-severities.
 #
@@ -14,6 +19,7 @@ functions:
   - s16-eventField
   - s16-subscriptionEndpoints
 rules:
+  # Reports against rule 16.2 [M]. The check keeps its 16.1 name: that content is part of rule 16.2.
   # 16.1 [M+R] — PROXY (bucket B), notched MUST -> warn.
   # Verifies: HTTP push events are NOT modelled with operation `callbacks`; the
   # GovStack push mechanism is OpenAPI 3.1 top-level `webhooks`.
@@ -21,9 +27,9 @@ rules:
   # event surface is not detectable), nor the qualified-AsyncAPI-3 clause for brokered
   # transports (MQTT/AMQP/Kafka/WebSockets/SSE).
   govstack-16.1:
-    description: "HTTP push events must use top-level webhooks, not operation callbacks (guide 16.1, [M+R], proxy)."
-    message: "[16.1][M+R] HTTP push events MUST use OpenAPI 3.1 top-level `webhooks`; operation `callbacks` are not the GovStack push mechanism."
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-d/16-cloudevents-and-webhooks.md#161-event-surfaces-documented
+    description: "HTTP push events must use top-level webhooks, not operation callbacks (guide 16.2, [M], proxy)."
+    message: "[16.2][M] HTTP push events MUST use OpenAPI 3.1 top-level `webhooks`; operation `callbacks` are not the GovStack push mechanism."
+    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-d/16-cloudevents-and-webhooks.md#162-cloudevents-envelope-required
     severity: warn
     formats: [oas3_1]
     given: $.paths[*][get,put,post,delete,patch].callbacks
@@ -80,14 +86,15 @@ rules:
         require: '^application/cloudevents\+json\s*(;|$)'
         forbid: '^application/json\s*(;|$)'
 
+  # Reports against rule 16.2 [M]. The check keeps its 16.3 name: that content is part of rule 16.2.
   # 16.3 [M] — ADVISORY PROXY: the pinned event `type` value SHOULD follow the
   # reverse-DNS global.govstack.{bb-code}.{resource}.{action} default. Registry
   # membership and global stability need review. Only pinned const/enum values
   # are checked (a free-form `type` is a 16.2 presence concern).
   govstack-16.3:
-    description: "event type should use the GovStack reverse-DNS default (guide 16.3, [M], advisory proxy)."
-    message: "[16.3][M] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-d/16-cloudevents-and-webhooks.md#163-reverse-dns-event-types
+    description: "event type should use the GovStack reverse-DNS default (guide 16.2, [M], advisory proxy)."
+    message: "[16.2][M] {{error}}"
+    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-d/16-cloudevents-and-webhooks.md#162-cloudevents-envelope-required
     severity: warn
     formats: [oas3_1]
     given: $.webhooks[*][post,put,patch].requestBody.content[*].schema
@@ -99,13 +106,14 @@ rules:
         expected: "reverse-DNS global.govstack.{bb-code}.{resource}.{action}"
         match: '^global\.govstack\.[a-z][a-z0-9-]{1,30}(?:\.[a-z][a-zA-Z0-9]*){2,}$'
 
+  # Reports against rule 16.2 [M]. The check keeps its 16.3 name: that content is part of rule 16.2.
   # 16.3 [M] — a pinned event `type` MUST NOT carry a major-version segment.
   # This deterministic invariant remains an error independently of the
   # advisory reverse-DNS default above.
   govstack-16.3-no-version:
-    description: "event type must not contain a major-version segment (guide 16.3, [M])."
-    message: "[16.3][M] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-d/16-cloudevents-and-webhooks.md#163-reverse-dns-event-types
+    description: "event type must not contain a major-version segment (guide 16.2, [M])."
+    message: "[16.2][M] {{error}}"
+    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-d/16-cloudevents-and-webhooks.md#162-cloudevents-envelope-required
     severity: error
     formats: [oas3_1]
     given: $.webhooks[*][post,put,patch].requestBody.content[*].schema
@@ -117,6 +125,7 @@ rules:
         expected: "no major-version segment"
         forbidSegments: '^v[0-9]+$'
 
+  # Reports against rule 16.2 [M]. The check keeps its 16.4 name: that content is part of rule 16.2.
   # 16.4 [M+R]: PARTIAL PROXY (bucket B), notched MUST -> warn.
   # Verifies: pinned CloudEvents `source` values are non-empty and have the
   # lexical shape of URI-references, including valid percent escapes.
@@ -124,9 +133,9 @@ rules:
   # context. Environment names, hostnames, IP addresses, and ports are valid
   # parts of a stable source identity and are deliberately not guessed at here.
   govstack-16.4:
-    description: "Pinned CloudEvents source values must be non-empty URI-references; source stability requires review (guide 16.4, [M+R], partial proxy)."
-    message: "[16.4][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-d/16-cloudevents-and-webhooks.md#164-stable-cloudevents-source
+    description: "Pinned CloudEvents source values must be non-empty URI-references; source stability requires review (guide 16.2, [M], partial proxy)."
+    message: "[16.2][M] {{error}}"
+    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-d/16-cloudevents-and-webhooks.md#162-cloudevents-envelope-required
     severity: warn
     formats: [oas3_1]
     given: $.webhooks[*][post,put,patch].requestBody.content[*].schema

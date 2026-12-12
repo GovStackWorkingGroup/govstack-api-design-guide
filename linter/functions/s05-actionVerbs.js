@@ -7,7 +7,7 @@ const CRUD_VERBS = [
   'fetch', 'retrieve', 'list', 'set',
 ];
 
-/** Strict-only lexical proxy for §5.7: CRUD verbs belong in HTTP methods.
+/** Strict-only lexical proxy for §5.2: CRUD verbs belong in HTTP methods.
  * Checks the final path segment. Domain actions, including collection
  * search, use action sub-resources under §5.8.
  * This cannot decide whether a verb describes CRUD or domain-specific work;

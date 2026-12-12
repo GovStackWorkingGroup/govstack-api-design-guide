@@ -5,10 +5,10 @@
 ## Start here
 
 * [How to use this guide](how-to-use-this-guide.md)
-* [Spec editor checklist](guides/spec-editor-checklist.md)
 * [Validating your spec](guides/validating-your-spec.md)
-* [Rules by API kind](rules-by-kind.md)
+* [Spec editor checklist](guides/spec-editor-checklist.md)
 * [Rules at a glance](all-rules.md)
+* [Using this guide with AI agents](guides/using-with-ai-agents.md)
 
 ## Scope and conventions
 
@@ -17,7 +17,6 @@
 ## API artifacts
 
 * [2. OpenAPI document standards](part-a/2-openapi-document-standards.md)
-* [3. AsyncAPI document standards](part-a/3-asyncapi-document-standards.md)
 * [4. Documentation requirements](part-a/4-documentation-requirements.md)
 
 ## The API surface
@@ -40,7 +39,6 @@
 * [14. Idempotency](part-d/14-idempotency.md)
 * [15. Asynchronous operations](part-d/15-asynchronous-operations.md)
 * [16. CloudEvents and webhooks](part-d/16-cloudevents-and-webhooks.md)
-* [17. AsyncAPI channel documentation rules](part-d/17-asyncapi-channel-rules.md)
 * [18. Compatibility and lifecycle](part-d/18-compatibility-and-lifecycle.md)
 
 ## Cross-cutting
@@ -48,14 +46,17 @@
 * [19. Localisation](part-e/19-localisation.md)
 * [20. Conformance and validation](part-e/20-conformance-and-validation.md)
 
-## Further guidance
+## Draft profile: broker events and signed delivery
 
-* [About these guides](guides/README.md)
-* [Using this guide with AI agents](guides/using-with-ai-agents.md)
-* [Maintaining this guide](guides/maintaining-this-guide.md)
+* [About the draft profile](profile-events/README.md)
+* [3. AsyncAPI document standards](profile-events/3-asyncapi-document-standards.md)
+* [11. Asynchronous errors](profile-events/11-asynchronous-errors.md)
+* [16. Signed event delivery](profile-events/16-signed-event-delivery.md)
+* [17. AsyncAPI channel documentation rules](profile-events/17-asyncapi-channel-rules.md)
+* [18. AsyncAPI deprecation](profile-events/18-asyncapi-deprecation.md)
 
 ## Background and references
 
-* [Draft changes](draft-changes.md)
+* [Appendix. Proposed for the CFR](appendix/proposed-for-cfr.md)
 * [Appendix. References](appendix/references.md)
-* [Appendix. Current practice census](appendix/current-practice-census.md)
+* [Appendix. Practice census, October 2026](appendix/current-practice-census.md)

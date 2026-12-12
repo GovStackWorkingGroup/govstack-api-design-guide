@@ -20,7 +20,7 @@ inputs:
     required: false
     default: ""
   fail-on:
-    description: "Minimum severity that fails the check: error, warn, info, or never."
+    description: "Minimum severity that fails the check: error, warn, info, or never. Advice findings (good-practice checks) never fail the check."
     required: false
     default: "error"
   strict:

@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CLI = path.join(HERE, '..', 'cli.mjs');
 const MINI_RULESET = path.join(HERE, 'driver-fixtures', 'mini-ruleset.yaml');
-const GUIDE_VERSION = '0.3.0-draft';
+const GUIDE_VERSION = '0.4.0-draft';
 const ADVISORY = ['--mode', 'advisory', '--skip-validators'];
 
 function makeRepo(files) {
@@ -412,7 +412,7 @@ components:
       ['api/examples/deployment.openapi.yaml', 'api/examples/nested/events.asyncapi.yaml', 'api/openapi.yaml'],
     );
     const byPath = new Map(r.json.files.map((file) => [file.path, file.findings.map((f) => f.code)]));
-    assert.deepEqual(byPath.get('api/examples/deployment.openapi.yaml'), ['govstack-2.5-contact']);
+    assert.deepEqual(byPath.get('api/examples/deployment.openapi.yaml'), ['govstack-2.5']);
     assert.deepEqual(byPath.get('api/examples/nested/events.asyncapi.yaml'), []);
     assert.deepEqual(byPath.get('api/openapi.yaml'), []);
     assert.equal(r.json.summary.filesLinted, 3);
@@ -475,7 +475,7 @@ test('an example declared in api/index.yaml is linted once', () => {
   try {
     const r = runCliJson(['--repo-root', dir, '--ruleset', MINI_RULESET, ...ADVISORY]);
     assert.equal(r.status, 1, `${r.stderr}\n${r.stdout}`);
-    assert.deepEqual(codes(r.json), ['govstack-2.5-contact']);
+    assert.deepEqual(codes(r.json), ['govstack-2.5']);
     assert.equal(r.json.summary.filesLinted, 1);
   } finally {
     cleanup(dir);
@@ -864,7 +864,7 @@ test('valid reviewed, unexpired exception suppresses only its known guide rule',
   try {
     const r = runCliJson(['--repo-root', dir, '--ruleset', MINI_RULESET, ...ADVISORY]);
     assert.equal(r.status, 0, `${r.stderr}\n${r.stdout}`);
-    assert.ok(!codes(r.json).includes('govstack-2.5-contact'));
+    assert.ok(!codes(r.json).includes('govstack-2.5'));
     const suppressed = r.json.files.flatMap((file) => file.suppressed);
     assert.equal(suppressed[0].exceptionRecord, 'https://example.org/exceptions/EXC-001');
   } finally {
@@ -891,7 +891,7 @@ test('bare, unknown, or expired exceptions never suppress findings', () => {
     const r = runCliJson(['--repo-root', dir, '--ruleset', MINI_RULESET, ...ADVISORY]);
     assert.equal(r.status, 1);
     assert.ok(codes(r.json).includes('guide-exception'));
-    assert.ok(codes(r.json).includes('govstack-2.5-contact'));
+    assert.ok(codes(r.json).includes('govstack-2.5'));
     assert.equal(r.json.summary.suppressed, 0);
   } finally {
     cleanup(dir);
@@ -919,7 +919,7 @@ test('exception scope must contain the finding path; root scope contains all des
   try {
     const wrongResult = runCliJson(['--repo-root', wrong, '--ruleset', MINI_RULESET, ...ADVISORY]);
     assert.equal(wrongResult.status, 1);
-    assert.ok(codes(wrongResult.json).includes('govstack-2.5-contact'));
+    assert.ok(codes(wrongResult.json).includes('govstack-2.5'));
 
     const rootResult = runCliJson(['--repo-root', root, '--ruleset', MINI_RULESET, ...ADVISORY]);
     assert.equal(rootResult.status, 0, `${rootResult.stderr}\n${rootResult.stdout}`);
@@ -961,7 +961,12 @@ paths: {}
     const insecureResult = runCliJson(['--repo-root', insecure, '--ruleset', MINI_RULESET, ...ADVISORY]);
     assert.equal(insecureResult.status, 1);
     assert.ok(codes(insecureResult.json).includes('guide-exception'));
-    assert.ok(codes(insecureResult.json).includes('govstack-2.5-contact'));
+    assert.ok(codes(insecureResult.json).includes('govstack-2.5'));
+    // The linter checks the record's form only. A reviewer judges approval.
+    assert.equal(
+      findingByCode(insecureResult.json, 'guide-exception')?.message,
+      'x-govstack-api-guide.exceptions[0] record must be an HTTPS link to the exception record.',
+    );
 
     const bin = fakeOpenapiValidator(missingRuleset);
     const versionResult = runCliJson(['--repo-root', missingRuleset, '--ruleset', MINI_RULESET], {
@@ -1176,7 +1181,9 @@ test('an invalid declared profile is an error in conformance and a warning in ad
       assert.equal(conform.status, 1, `${conform.stderr}\n${conform.stdout}`);
       const [finding] = profileFindings(conform.json);
       assert.equal(finding?.severity, 'error', value);
-      assert.equal(finding.guideRule, '20.3');
+      assert.equal(finding.guideRule, null);
+      assert.equal(finding.kind, 'convention');
+      assert.equal(finding.convention, 'declared-guide-conformance-version');
 
       const advisory = runCliJson(['--repo-root', dir, '--ruleset', MINI_RULESET, ...ADVISORY]);
       assert.equal(advisory.status, 0, advisory.stderr);
@@ -1246,7 +1253,7 @@ test('--help prints usage including --profile and exits 0', () => {
 });
 
 const PROPERTY_DESCRIPTION_RULESET = `rules:
-  govstack-4.1-property-description:
+  govstack-4.1:
     description: Every property needs a description
     message: Property description is required
     given: "$.components.schemas.*.properties.*"
@@ -1482,7 +1489,7 @@ properties:
     const external = r.json.files.find((file) => file.path === 'api/schemas/shared.yaml');
     assert.ok(external, JSON.stringify(r.json.files, null, 2));
     assert.equal(external.findings.length, 1);
-    assert.equal(external.findings[0].code, 'govstack-4.1-property-description');
+    assert.equal(external.findings[0].code, 'govstack-4.1');
     assert.ok(!r.json.files.find((file) => file.path === 'api/first.yaml').findings.length);
     assert.ok(!r.json.files.find((file) => file.path === 'api/second.yaml').findings.length);
   } finally {
@@ -1504,14 +1511,15 @@ test('repository scan reports malformed API candidates but ignores unrelated mal
       file.findings.some((finding) => finding.code === 'file-unparseable-spec'));
     assert.equal(malformed.length, 1);
     assert.equal(malformed[0].path, 'api/broken.yaml');
-    assert.equal(malformed[0].findings[0].guideRule, '4.5');
+    assert.equal(malformed[0].findings[0].guideRule, null);
+    assert.equal(malformed[0].findings[0].convention, 'api-surface-inventory');
     assert.ok(!r.json.files.some((file) => file.path === 'deploy/unrelated.yaml'));
   } finally {
     cleanup(dir);
   }
 });
 
-test('undeclared OpenAPI findings cite canonical entrypoint and inventory rules', () => {
+test('undeclared OpenAPI findings cite the canonical entrypoint and inventory conventions', () => {
   const dir = makeRepo({
     'api/openapi.yaml': cleanOpenapi(),
     'api/coverage.yaml': VALID_COVERAGE,
@@ -1522,8 +1530,13 @@ test('undeclared OpenAPI findings cite canonical entrypoint and inventory rules'
     const finding = r.json.files
       .find((file) => file.path === 'api/copy.yaml')
       ?.findings.find((item) => item.code === 'file-undeclared-spec');
-    assert.equal(finding?.guideRule, '4.5');
-    assert.match(finding?.message ?? '', /guide §2\.2 and §4\.5/);
+    assert.equal(finding?.guideRule, null);
+    assert.equal(finding?.kind, 'convention');
+    assert.equal(finding?.convention, 'api-surface-inventory');
+    assert.match(
+      finding?.message ?? '',
+      /repository conventions one-canonical-openapi-entrypoint and api-surface-inventory/,
+    );
   } finally {
     cleanup(dir);
   }
@@ -1564,28 +1577,461 @@ ${properties}
     const args = ['--repo-root', dir, '--ruleset', path.join(dir, 'property-ruleset.yaml'), ...ADVISORY];
     const json = runCliJson(args);
     const propertyFindings = json.json.files.flatMap((file) => file.findings)
-      .filter((finding) => finding.code === 'govstack-4.1-property-description');
+      .filter((finding) => finding.code === 'govstack-4.1');
     assert.equal(propertyFindings.length, 7);
     assert.equal(new Set(propertyFindings.map((finding) => finding.range.start.line)).size, 7);
 
     const text = runCli(args);
     assert.equal(text.status, 0, `${text.stderr}\n${text.stdout}`);
-    assert.match(text.stdout, /govstack-4\.1-property-description \(§4\.1\) ×7/);
+    assert.match(text.stdout, /govstack-4\.1 \(§4\.1\) ×7/);
     assert.match(text.stdout, /at (?:\d+:\d+, ){4}\d+:\d+, 2 more; use `--format json`/);
   } finally {
     cleanup(dir);
   }
 });
 
-test('missing coverage cites guide rule 4.6', () => {
+test('missing coverage belongs to the functional-requirement-traceability convention', () => {
   const dir = makeRepo({ 'api/openapi.yaml': cleanOpenapi() });
   try {
     const r = runCliJson(['--repo-root', dir, '--ruleset', MINI_RULESET, ...ADVISORY]);
     const finding = r.json.files
       .flatMap((file) => file.findings)
       .find((item) => item.code === 'coverage-missing');
-    assert.equal(finding?.guideRule, '4.6');
+    assert.equal(finding?.guideRule, null);
+    assert.equal(finding?.kind, 'convention');
+    assert.equal(finding?.convention, 'functional-requirement-traceability');
   } finally {
     cleanup(dir);
   }
+});
+
+// One check of each kind, borrowing names from coverage.yaml. Each fires once on a
+// document whose info block has no contact: govstack-8.1 belongs to core rule 13.5,
+// govstack-3.5 to profile rule 3.5, govstack-4.3 is advice and govstack-20.3 belongs
+// to a repository convention.
+const contactCheck = (name, severity) => `  ${name}:
+    description: info block must declare a contact
+    message: "${name} fired"
+    given: "$.info"
+    severity: ${severity}
+    then:
+      field: contact
+      function: truthy
+`;
+
+const OWNERSHIP_RULESET = `rules:
+${contactCheck('govstack-8.1', 'warn')}${contactCheck('govstack-3.5', 'warn')}${contactCheck('govstack-4.3', 'warn')}${contactCheck('govstack-20.3', 'warn')}`;
+
+const exceptionFor = (rule) => `
+      - rule: "${rule}"
+        scope: "/info"
+        rationale: "Temporary compatibility with the approved legacy owner."
+        record: "https://example.org/exceptions/${rule}"
+        reviewedBy: "API Working Group"
+        reviewedAt: "2026-07-10"
+        expiresAt: "2099-12-31"`;
+
+const exceptionsFor = (...rules) => `
+    exceptions:${rules.map(exceptionFor).join('')}`;
+
+function runWithRuleset(rulesetText, files, args = ADVISORY, opts = {}) {
+  const dir = makeRepo({ 'api/coverage.yaml': VALID_COVERAGE, ...files, 'test-ruleset.yaml': rulesetText });
+  try {
+    const rulesetArgs = ['--repo-root', dir, '--ruleset', path.join(dir, 'test-ruleset.yaml')];
+    const env = opts.fakeValidator ? { ...process.env, PATH: fakeOpenapiValidator(dir) } : undefined;
+    return { ...runCliJson([...rulesetArgs, ...args], { env }), text: runCli([...rulesetArgs, ...args], { env }) };
+  } finally {
+    cleanup(dir);
+  }
+}
+
+function findingByCode(report, code) {
+  return report.files.flatMap((file) => file.findings).find((finding) => finding.code === code);
+}
+
+test('checks map to their owner in coverage.yaml, not to the number in their name', () => {
+  const r = runWithRuleset(OWNERSHIP_RULESET, { 'api/openapi.yaml': openapiMissingContact() });
+  assert.ok(r.json, `${r.stderr}\n${r.stdout}`);
+  const owners = Object.fromEntries(
+    ['govstack-8.1', 'govstack-3.5', 'govstack-4.3', 'govstack-20.3'].map((code) => {
+      const { guideRule, kind, convention } = findingByCode(r.json, code) ?? {};
+      return [code, { guideRule, kind, convention }];
+    }),
+  );
+  assert.deepEqual(owners, {
+    'govstack-8.1': { guideRule: '13.5', kind: 'rule', convention: null },
+    'govstack-3.5': { guideRule: '3.5', kind: 'profile', convention: null },
+    'govstack-4.3': { guideRule: null, kind: 'advice', convention: null },
+    'govstack-20.3': { guideRule: null, kind: 'convention', convention: 'declared-guide-conformance-version' },
+  });
+});
+
+test('JSON findings keep their fields and add kind and convention', () => {
+  const r = runWithRuleset(OWNERSHIP_RULESET, { 'api/openapi.yaml': openapiMissingContact() });
+  assert.deepEqual(Object.keys(findingByCode(r.json, 'govstack-8.1')), [
+    'code', 'guideRule', 'kind', 'convention', 'severity', 'message', 'path', 'range', 'documentationUrl',
+  ]);
+  assert.equal(r.json.summary.advice, 1);
+});
+
+test('text output labels each finding by rule, profile rule, advice or convention', () => {
+  const r = runWithRuleset(OWNERSHIP_RULESET, { 'api/openapi.yaml': openapiMissingContact() });
+  assert.match(r.text.stdout, /\[warn\] govstack-8\.1 \(§13\.5\) ×1/);
+  assert.match(r.text.stdout, /\[warn\] govstack-3\.5 \(profile §3\.5\) ×1/);
+  assert.match(r.text.stdout, /\[warn\] govstack-4\.3 \(advice\) ×1/);
+  assert.match(r.text.stdout, /\[warn\] govstack-20\.3 \(convention: declared-guide-conformance-version\) ×1/);
+  assert.match(r.text.stdout, /1 advice \(never fails the run\)/);
+});
+
+test('an unknown govstack check name is an operational error', () => {
+  const r = runWithRuleset(`rules:\n${contactCheck('govstack-99.9', 'warn')}`, {
+    'api/openapi.yaml': openapiMissingContact(),
+  });
+  assert.equal(r.status, 2, r.stdout);
+  assert.match(r.stderr, /govstack-99\.9 has no owner in coverage\.yaml/);
+});
+
+test('a custom check outside the govstack namespace has no guide owner and still counts', () => {
+  const r = runWithRuleset(`rules:\n${contactCheck('team-contact', 'error')}`, {
+    'api/openapi.yaml': openapiMissingContact(),
+  });
+  assert.equal(r.status, 1, `${r.stderr}\n${r.stdout}`);
+  const finding = findingByCode(r.json, 'team-contact');
+  assert.equal(finding.guideRule, null);
+  assert.equal(finding.kind, null);
+  assert.equal(finding.convention, null);
+});
+
+test('advice findings never fail a run, whatever the mode, profile or threshold', () => {
+  const advice = `rules:\n${contactCheck('govstack-4.3', 'warn')}`;
+  for (const mode of ['advisory', 'conformance']) {
+    for (const profile of ['standard', 'strict', 'legacy']) {
+      for (const failOn of ['error', 'warn', 'info']) {
+        const declared = profile === 'legacy' ? '\n    profile: legacy' : '';
+        const spec = openapiMissingContact(declared);
+        const modeArgs = mode === 'advisory' ? ADVISORY : ['--mode', 'conformance'];
+        const r = runWithRuleset(advice, { 'api/openapi.yaml': spec }, [
+          ...modeArgs, '--profile', profile, '--fail-on', failOn,
+        ], { fakeValidator: mode === 'conformance' });
+        const label = `${mode}/${profile}/${failOn}`;
+        assert.equal(r.status, 0, `${label}\n${r.stderr}\n${r.stdout}`);
+        assert.equal(r.json.failed, false, label);
+        assert.deepEqual(codes(r.json), ['govstack-4.3'], label);
+        assert.equal(r.json.summary.warnings, 1, label);
+      }
+    }
+  }
+});
+
+test('non-advice findings at the threshold still fail the run', () => {
+  const r = runWithRuleset(`rules:\n${contactCheck('govstack-8.1', 'warn')}`, {
+    'api/openapi.yaml': openapiMissingContact(),
+  }, [...ADVISORY, '--fail-on', 'warn']);
+  assert.equal(r.status, 1, `${r.stderr}\n${r.stdout}`);
+  assert.equal(r.json.failed, true);
+});
+
+test('an exception on the owning core rule or draft-profile rule suppresses its checks', () => {
+  const r = runWithRuleset(OWNERSHIP_RULESET, {
+    'api/openapi.yaml': openapiMissingContact(exceptionsFor('13.5', '3.5')),
+  });
+  assert.equal(r.status, 0, `${r.stderr}\n${r.stdout}`);
+  assert.deepEqual(codes(r.json).sort(), ['govstack-20.3', 'govstack-4.3']);
+  const suppressed = r.json.files.flatMap((file) => file.suppressed);
+  assert.deepEqual(
+    suppressed.map((item) => [item.code, item.exceptionRecord]).sort(),
+    [
+      ['govstack-3.5', 'https://example.org/exceptions/3.5'],
+      ['govstack-8.1', 'https://example.org/exceptions/13.5'],
+    ],
+  );
+  assert.match(r.text.stdout, /\[warn\] govstack-8\.1 \(§13\.5\) — api\/openapi\.yaml — record:/);
+});
+
+test('an exception naming a repository convention is rejected and suppresses nothing', () => {
+  // govstack-20.3 is a Spectral check owned by convention declared-guide-conformance-version.
+  const r = runWithRuleset(OWNERSHIP_RULESET, {
+    'api/openapi.yaml': openapiMissingContact(exceptionsFor('declared-guide-conformance-version')),
+  });
+  assert.equal(r.status, 1, `${r.stderr}\n${r.stdout}`);
+  assert.equal(r.json.summary.suppressed, 0);
+  assert.ok(codes(r.json).includes('govstack-20.3'));
+  const rejection = findingByCode(r.json, 'guide-exception');
+  assert.equal(rejection?.convention, 'declared-guide-conformance-version');
+  assert.equal(rejection?.severity, 'error');
+  assert.match(
+    rejection?.message ?? '',
+    /names declared-guide-conformance-version, which is a repository convention\. Repository conventions take no exceptions/,
+  );
+});
+
+test('an exception naming a driver-checked convention suppresses nothing', () => {
+  // A missing api/coverage.yaml is a driver finding of convention functional-requirement-traceability.
+  const dir = makeRepo({
+    'api/openapi.yaml': openapiMissingContact(exceptionsFor('functional-requirement-traceability')),
+  });
+  try {
+    const r = runCliJson(['--repo-root', dir, ...ADVISORY]);
+    assert.equal(r.json.summary.suppressed, 0);
+    assert.ok(codes(r.json).includes('coverage-missing'), JSON.stringify(codes(r.json)));
+    assert.match(
+      findingByCode(r.json, 'guide-exception')?.message ?? '',
+      /names functional-requirement-traceability, which is a repository convention/,
+    );
+  } finally {
+    cleanup(dir);
+  }
+});
+
+// The bad exception `rule` values below each make the bundled govstack-20.3-exceptions
+// check fire: the version-mismatch test proves it, because the driver does not
+// validate exceptions there. With a matching version the driver reports the same
+// mistake with a clearer message and drops the Spectral finding.
+const BAD_EXCEPTION_RULES = [
+  ['a convention slug', exceptionsFor('declared-guide-conformance-version')],
+  ['a malformed id', exceptionsFor('Rule 9.3')],
+  ['an unquoted number', exceptionsFor('13.5').replace('"13.5"', '13.5')],
+];
+
+test('a bad exception rule id gets one driver finding, not also the Spectral shape finding', () => {
+  for (const [label, exceptions] of BAD_EXCEPTION_RULES) {
+    const dir = makeRepo({
+      'api/coverage.yaml': VALID_COVERAGE,
+      'api/openapi.yaml': openapiMissingContact(exceptions),
+    });
+    try {
+      const r = runCliJson(['--repo-root', dir, ...ADVISORY]);
+      assert.ok(r.json, `${r.stderr}\n${r.stdout}`);
+      const all = codes(r.json);
+      assert.equal(all.filter((code) => code === 'guide-exception').length, 1, `${label}: ${all}`);
+      assert.ok(!all.includes('govstack-20.3-exceptions'), `${label}: ${all}`);
+    } finally {
+      cleanup(dir);
+    }
+  }
+});
+
+test('with a version mismatch, the Spectral shape finding still reports a bad exception rule id', () => {
+  // The driver does not validate exceptions of a declaration that targets another version.
+  for (const [label, exceptions] of BAD_EXCEPTION_RULES) {
+    const dir = makeRepo({
+      'api/coverage.yaml': VALID_COVERAGE,
+      'api/openapi.yaml': openapiMissingContact(exceptions, '0.3.0-draft'),
+    });
+    try {
+      const r = runCliJson(['--repo-root', dir, ...ADVISORY]);
+      assert.ok(r.json, `${r.stderr}\n${r.stdout}`);
+      assert.ok(codes(r.json).includes('govstack-20.3-exceptions'), `${label}: ${codes(r.json)}`);
+      assert.ok(!codes(r.json).includes('guide-exception'), label);
+    } finally {
+      cleanup(dir);
+    }
+  }
+});
+
+test('an unquoted numeric exception rule is reported as needing quotes', () => {
+  for (const [written, found] of [['13.5', '13.5'], ['5.10', '5.1']]) {
+    const r = runWithRuleset(OWNERSHIP_RULESET, {
+      'api/openapi.yaml': openapiMissingContact(exceptionsFor(written).replace(`"${written}"`, written)),
+    });
+    assert.equal(r.status, 1, `${r.stderr}\n${r.stdout}`);
+    assert.equal(r.json.summary.suppressed, 0, written);
+    assert.equal(
+      findingByCode(r.json, 'guide-exception')?.message,
+      `x-govstack-api-guide.exceptions[0] rule must be a quoted string such as "13.5" (found the number ${found}). ` +
+        'YAML reads an unquoted 5.10 as the number 5.1.',
+      written,
+    );
+  }
+});
+
+test('an exception naming a retired rule number is rejected and suppresses nothing', () => {
+  for (const retired of ['8.1', '20.3', '2.2']) {
+    const r = runWithRuleset(OWNERSHIP_RULESET, {
+      'api/openapi.yaml': openapiMissingContact(exceptionsFor(retired)),
+    });
+    assert.equal(r.status, 1, `${r.stderr}\n${r.stdout}`);
+    assert.equal(r.json.summary.suppressed, 0, retired);
+    const rejection = findingByCode(r.json, 'guide-exception');
+    assert.equal(rejection?.convention, 'declared-guide-conformance-version');
+    assert.match(
+      rejection?.message ?? '',
+      new RegExp(
+        `names ${retired.replace('.', '\\.')}, which is not a core or draft-profile rule in guide ` +
+          '0\\.4\\.0-draft\\.$',
+      ),
+    );
+  }
+});
+
+test('driver findings name their owning rule, profile rule or convention', () => {
+  const swagger = runWithRuleset(OWNERSHIP_RULESET, {
+    'api/index.yaml': NO_API_INDEX,
+    'api/swagger.yaml': '',
+  }, ['--mode', 'conformance']);
+  const canonical = findingByCode(swagger.json, 'file-canonical-name');
+  assert.equal(canonical?.kind, 'convention');
+  assert.equal(canonical?.convention, 'one-canonical-openapi-entrypoint');
+  assert.match(canonical?.message ?? '', /repository convention one-canonical-openapi-entrypoint/);
+
+  const missing = runWithRuleset(OWNERSHIP_RULESET, {
+    'api/index.yaml': `version: 1
+apis:
+  - { type: openapi, path: api/missing.yaml }
+  - { type: asyncapi, path: api/missing-events.yaml }
+`,
+  });
+  const declared = missing.json.files.flatMap((file) => file.findings
+    .filter((finding) => finding.code === 'declared-spec-missing')
+    .map(({ guideRule, kind, convention }) => ({ file: file.path, guideRule, kind, convention })));
+  assert.deepEqual(declared, [
+    { file: 'api/missing.yaml', guideRule: null, kind: 'convention', convention: 'one-canonical-openapi-entrypoint' },
+    { file: 'api/missing-events.yaml', guideRule: '3.2', kind: 'profile', convention: null },
+  ]);
+
+  const index = runWithRuleset(OWNERSHIP_RULESET, { 'api/index.yaml': 'version: 2\nnoApi: true\nreason: none here\n' });
+  assert.equal(findingByCode(index.json, 'api-index-invalid')?.convention, 'api-surface-inventory');
+
+  const coverage = runWithRuleset(OWNERSHIP_RULESET, {
+    'api/openapi.yaml': cleanOpenapi(),
+    'api/coverage.yaml': 'version: 2\nrequirements: []\n',
+  });
+  assert.equal(findingByCode(coverage.json, 'coverage-invalid')?.convention, 'functional-requirement-traceability');
+});
+
+test('a missing base validator belongs to rule 2.1 for OpenAPI and profile rule 3.4 for AsyncAPI', () => {
+  const cases = [
+    ['api/openapi.yaml', cleanOpenapi(), { guideRule: '2.1', kind: 'rule' }],
+    ['api/asyncapi.yaml', cleanAsyncapi(), { guideRule: '3.4', kind: 'profile' }],
+  ];
+  for (const [filename, contents, expected] of cases) {
+    const dir = makeRepo({ [filename]: contents, 'api/coverage.yaml': VALID_COVERAGE });
+    try {
+      const r = runCliJson(['--repo-root', dir, '--ruleset', MINI_RULESET], { env: { ...process.env, PATH: '' } });
+      const { guideRule, kind } = findingByCode(r.json, 'base-validator-unavailable') ?? {};
+      assert.deepEqual({ guideRule, kind }, expected, filename);
+    } finally {
+      cleanup(dir);
+    }
+  }
+});
+
+// Copies cli.mjs and coverage.yaml into a scratch linter directory next to an edited
+// rules.yaml, so catalogue loading can be tested without touching the real files.
+function runWithCatalogue(editRules) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'govstack-catalogue-'));
+  const linter = path.join(root, 'linter');
+  fs.mkdirSync(linter);
+  fs.copyFileSync(CLI, path.join(linter, 'cli.mjs'));
+  fs.copyFileSync(path.join(HERE, '..', 'coverage.yaml'), path.join(linter, 'coverage.yaml'));
+  fs.symlinkSync(path.join(HERE, '..', 'node_modules'), path.join(linter, 'node_modules'), 'dir');
+  const rules = fs.readFileSync(path.join(HERE, '..', '..', 'rules.yaml'), 'utf8');
+  fs.writeFileSync(path.join(root, 'rules.yaml'), editRules(rules));
+  const repo = makeRepo({ 'api/index.yaml': NO_API_INDEX });
+  try {
+    const result = spawnSync(
+      process.execPath,
+      [path.join(linter, 'cli.mjs'), '--repo-root', repo, '--ruleset', MINI_RULESET, ...ADVISORY],
+      { encoding: 'utf8' },
+    );
+    return { status: result.status, stderr: result.stderr ?? '' };
+  } finally {
+    cleanup(repo);
+    cleanup(root);
+  }
+}
+
+test('the guide catalogue needs both rules and profile_rules in rules.yaml', () => {
+  const intact = runWithCatalogue((rules) => rules);
+  assert.equal(intact.status, 0, intact.stderr);
+  for (const key of ['rules', 'profile_rules']) {
+    const r = runWithCatalogue((rules) => rules.replace(new RegExp(`^${key}:`, 'm'), `retired_${key}:`));
+    assert.equal(r.status, 2, key);
+    assert.match(r.stderr, new RegExp(`rules\\.yaml has no ${key} list`), key);
+  }
+});
+
+test('the package version is the rulesetVersion the driver accepts', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'package.json'), 'utf8'));
+  const dir = makeRepo({ 'api/openapi.yaml': cleanOpenapi(pkg.version), 'api/coverage.yaml': VALID_COVERAGE });
+  try {
+    const r = runCliJson(['--repo-root', dir, '--ruleset', MINI_RULESET, ...ADVISORY]);
+    assert.equal(r.status, 0, `${r.stderr}\n${r.stdout}`);
+    assert.ok(!codes(r.json).includes('guide-version'));
+  } finally {
+    cleanup(dir);
+  }
+});
+
+test('exceptions reject each of the six repository conventions and unknown slugs', () => {
+  // In 0.3.0 these were rules 2.2, 2.3, 4.5, 4.6, 20.2 and 20.3, all exceptable.
+  const conventions = [
+    'one-canonical-openapi-entrypoint',
+    'no-divergent-openapi-copies',
+    'api-surface-inventory',
+    'functional-requirement-traceability',
+    'passes-the-govstack-spectral-ruleset',
+    'declared-guide-conformance-version',
+  ];
+  for (const slug of conventions) {
+    const r = runWithRuleset(OWNERSHIP_RULESET, { 'api/openapi.yaml': openapiMissingContact(exceptionsFor(slug)) });
+    assert.match(
+      findingByCode(r.json, 'guide-exception')?.message ?? '',
+      new RegExp(`names ${slug}, which is a repository convention\\. Repository conventions take no exceptions`),
+      slug,
+    );
+    assert.equal(r.json.summary.suppressed, 0, slug);
+  }
+
+  for (const slug of ['good-practice', 'repository-conventions']) {
+    const r = runWithRuleset(OWNERSHIP_RULESET, { 'api/openapi.yaml': openapiMissingContact(exceptionsFor(slug)) });
+    assert.match(findingByCode(r.json, 'guide-exception')?.message ?? '', new RegExp(`names ${slug}, which is not`), slug);
+  }
+});
+
+test('exceptions apply only when the declaration targets the supported versions', () => {
+  const exceptions = exceptionsFor('13.5');
+  const ruleset = `rules:\n${contactCheck('govstack-8.1', 'error')}`;
+  const mismatch = runWithRuleset(ruleset, { 'api/openapi.yaml': openapiMissingContact(exceptions, '0.3.0-draft') });
+  assert.equal(mismatch.status, 1, `${mismatch.stderr}\n${mismatch.stdout}`);
+  assert.ok(codes(mismatch.json).includes('govstack-8.1'));
+  assert.equal(mismatch.json.summary.suppressed, 0);
+  const versionMessages = mismatch.json.files.flatMap((file) => file.findings)
+    .filter((finding) => finding.code === 'guide-version')
+    .map((finding) => finding.message);
+  assert.equal(versionMessages.length, 2);
+  for (const message of versionMessages) {
+    assert.match(message, /Exceptions in this declaration are not applied until the version matches/);
+  }
+  assert.equal(findingByCode(mismatch.json, 'guide-exception'), undefined);
+
+  const match = runWithRuleset(ruleset, { 'api/openapi.yaml': openapiMissingContact(exceptions) });
+  assert.equal(match.status, 0, `${match.stderr}\n${match.stdout}`);
+  assert.ok(!codes(match.json).includes('govstack-8.1'));
+  assert.equal(match.json.summary.suppressed, 1);
+});
+
+test('a version mismatch without exceptions does not mention exceptions', () => {
+  const r = runWithRuleset(`rules:\n${contactCheck('govstack-8.1', 'error')}`, {
+    'api/openapi.yaml': cleanOpenapi('0.3.0-draft'),
+  });
+  const message = findingByCode(r.json, 'guide-version')?.message ?? '';
+  assert.match(message, /supports exactly 0\.4\.0-draft/);
+  assert.doesNotMatch(message, /Exceptions/);
+});
+
+test('an unowned govstack check in the ruleset stops the run even when it does not fire', () => {
+  const quiet = `rules:
+  govstack-99.9:
+    description: info block must declare a title
+    message: never fires on a titled spec
+    given: "$.info"
+    severity: error
+    then:
+      field: title
+      function: truthy
+`;
+  const r = runWithRuleset(quiet, { 'api/openapi.yaml': cleanOpenapi() });
+  assert.equal(r.status, 2, r.stdout);
+  assert.match(r.stderr, /govstack-99\.9 has no owner in coverage\.yaml/);
 });

@@ -3,8 +3,8 @@ import { isObject, asArray } from './lib/util.js';
 const MUTATING_METHODS = ['put', 'patch', 'delete'];
 
 /**
- * bulkMutationSelection — guide 6.7 (proxy): a collection-targeted PUT,
- * PATCH, or DELETE (a path with no parameter) MUST require at least
+ * bulkMutationSelection — chapter 6 good practice (proxy): a collection-targeted PUT,
+ * PATCH, or DELETE (a path with no parameter) should require at least
  * one explicit selection parameter. PROXY: only checks that >=1 `query`
  * parameter is declared (path-item-level or operation-level); it cannot
  * verify the parameter actually scopes/limits which records are mutated, nor
@@ -32,7 +32,7 @@ export default function bulkMutationSelection(targetVal, options, context) {
     const hasQueryParam = params.some((p) => isObject(p) && p.in === 'query');
     if (!hasQueryParam) {
       results.push({
-        message: `bulk ${method.toUpperCase()} on a collection must declare at least one query parameter for explicit selection`,
+        message: `bulk ${method.toUpperCase()} on a collection should declare at least one query parameter for explicit selection (chapter 6 good practice)`,
         path: [...base, method],
       });
     }

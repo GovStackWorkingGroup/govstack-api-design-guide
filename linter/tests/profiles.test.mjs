@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import YAML from 'yaml';
-import { loadRuleset, LINTER_DIR, RULESET_PATH } from './_lint-helper.mjs';
+import { loadRuleset, LINTER_DIR, RULESET_PATH, STRICT_PATH } from './_lint-helper.mjs';
 import { classify } from '../scripts/gen-legacy-profile.mjs';
 
 const LEGACY_PATH = resolve(LINTER_DIR, 'legacy.yaml');
@@ -59,4 +59,22 @@ test('legacy.yaml keeps documentation rules at their ruleset.yaml severity', () 
     .filter((name) => legacy[name].severity !== standard[name].severity)
     .map((name) => `${name}: ${standard[name].severity} -> ${legacy[name].severity}`);
   assert.deepEqual(changed, []);
+});
+
+// Advice checks ([advice] message prefix: guide good practice, or statements
+// proposed for the GovStack CFR) are not rules. They must never be more severe
+// than warn, in any profile.
+const WARN = 1;
+const strict = (await loadRuleset(STRICT_PATH)).rules;
+
+test('advice checks are never more severe than warn in any profile', () => {
+  const advice = Object.keys(strict).filter((name) => strict[name].message?.startsWith('[advice]'));
+  assert.ok(advice.length > 0);
+  const tooSevere = [];
+  for (const [profile, rules] of [['standard', standard], ['strict', strict], ['legacy', legacy]]) {
+    for (const name of advice) {
+      if (name in rules && rules[name].severity < WARN) tooSevere.push(`${profile} ${name}: ${rules[name].severity}`);
+    }
+  }
+  assert.deepEqual(tooSevere, []);
 });

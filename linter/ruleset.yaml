@@ -1,9 +1,23 @@
 # GovStack API Design Guide — Spectral ruleset (entry point)
 # ============================================================
 # This ruleset mechanically enforces the GovStack Cross-BB API Design Guide.
-#   Guide version implemented: 0.3.0-draft
+#   Guide version implemented: 0.4.0-draft
 #   Rule catalogue (source of truth): ../rules.yaml
 #   Coverage contract (rule -> status -> spectral rules): ./coverage.yaml
+#
+# What the checks report against. Check names keep their 0.3.0 rule numbers
+# (govstack-8.1 stays govstack-8.1). The message prefix and documentationUrl
+# say what a finding belongs to:
+#   [N.M][class]  a numbered core rule. Checks named for a rule that is now
+#                 part of a core rule report that core rule (govstack-8.1
+#                 reports [13.5]).
+#   [advice]      a good-practice item on a chapter page, or a statement
+#                 proposed for the GovStack CFR (appendix/proposed-for-cfr.md).
+#                 Not a rule. Never more severe than warn, in any profile.
+#   [convention]  a repository convention on the chapter 20 page
+#                 (govstack-20.3, govstack-20.3-exceptions).
+# Checks for the draft events profile (profile-events/: 0.3.0 chapters 3 and
+# 17, and 18.7) keep their rule-number prefix and link to the profile pages.
 #
 # It is composed of one fragment per guide section (rulesets/sNN.yaml). Each
 # fragment is a standalone Spectral ruleset that declares its own

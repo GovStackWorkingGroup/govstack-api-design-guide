@@ -1,10 +1,15 @@
 # STRICT-only rules for §17 — ships only via ../strict.yaml (opt-in), at warn.
 #
+# Guide version 0.4.0-draft. Check names keep their 0.3.0 rule numbers. The
+# message prefix and documentationUrl name what each check reports against.
+#   draft events profile (profile-events/): govstack-17.3.
+#
 # Source text: ../../rules.yaml (§17.3). See ../README.md#rule-naming-and-severities.
 functionsDir: "../functions"
 functions:
   - valuePattern
 rules:
+  # Draft events profile: 17.3 lives in profile-events/, not in the core guide.
   # 17.3 [R] STRICT-ONLY (warn). Heuristic scan of channel addresses and channel
   # parameter names for personal-data / identifier tokens. This is a keyword
   # proxy: it cannot prove a token carries personal data, and deliberately omits
@@ -14,7 +19,7 @@ rules:
   govstack-17.3:
     description: "Channel addresses/parameter names must not contain personal-data tokens (guide 17.3, [R], strict)."
     message: "[17.3][R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-d/17-asyncapi-channel-rules.md#173-no-personal-data-in-channels
+    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/profile-events/17-asyncapi-channel-rules.md#173-no-personal-data-in-channels
     severity: warn
     formats: [aas3]
     given:

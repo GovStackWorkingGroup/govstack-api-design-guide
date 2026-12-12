@@ -1,6 +1,11 @@
 # Rules for §4 documentation and descriptions — generated from the guide; see coverage.yaml
 #
-# Implements guide rules 4.1, 4.2, 4.3, 4.7. Source text: ../../rules.yaml.
+# Guide version 0.4.0-draft. Check names keep their 0.3.0 rule numbers. The
+# message prefix and documentationUrl name what each check reports against.
+#   core rules: 4.1 (govstack-4.2), 4.7.
+#   advice, good practice (at most warn): govstack-4.3.
+#
+# Check names: 4.1, 4.2, 4.3, 4.7. Source text: ../../rules.yaml.
 # Severity policy and formats follow ../README.md#rule-naming-and-severities.
 # 4.4 is STRICT-ONLY and lives in s04-strict.yaml instead.
 #
@@ -35,6 +40,7 @@ rules:
       function: schemaDescriptions
       functionOptions: { mode: all }
 
+  # Reports against rule 4.1 [M]. The check keeps its 4.2 name: that content is part of rule 4.1.
   # 4.2 [M+R] — PROXY (bucket B), notched one step: MUST -> warn.
   # Verifies: every request/response body (and AsyncAPI message) declares
   # >=1 example; every `enum` schema node carries a description.
@@ -43,15 +49,16 @@ rules:
   # text acknowledges an example alone can be insufficient, but a vacuous
   # description would still pass here.
   govstack-4.2:
-    description: "request/response bodies need an example; enums need documented values (guide 4.2, [M+R], proxy)."
-    message: "[4.2][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-a/4-documentation-requirements.md#42-examples-for-bodies-and-enums
+    description: "request/response bodies need an example; enums need documented values (guide 4.1, [M], proxy)."
+    message: "[4.1][M] {{error}}"
+    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-a/4-documentation-requirements.md#41-useful-schema-descriptions
     severity: warn
     formats: [oas3_1, aas3]
     given: $
     then:
       function: s04-bodyExamplesEnums
 
+  # Advice, at most warn: 4.3 is a good-practice item on the chapter 4 page, not a rule.
   # 4.3 [M+R] — PROXY (bucket B), notched one step: MUST NOT -> warn.
   # Verifies: no string anywhere in the document matches TBD / Lorem ipsum /
   # the literal placeholder list "a, b, c".
@@ -59,9 +66,9 @@ rules:
   # still present (needs an external list of BB names), or test plans with
   # literal placeholder steps (needs test-plan-structure context).
   govstack-4.3:
-    description: "the spec must not contain placeholder text (guide 4.3, [M+R], proxy)."
-    message: "[4.3][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-a/4-documentation-requirements.md#43-no-placeholder-text
+    description: "Good practice, not a rule: the spec should not contain placeholder text (guide chapter 4 good practice, proxy)."
+    message: "[advice] {{error}}"
+    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-a/4-documentation-requirements.md#good-practice
     severity: warn
     formats: [oas3_1, aas3]
     given: $

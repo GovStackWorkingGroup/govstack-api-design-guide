@@ -1,0 +1,4 @@
+# Shape of an exception's `rule`: a malformed id that is neither an N.M rule id
+# nor a repository convention slug. The rule-shape fixture covers the slug.
+rule: govstack-20.3-exceptions
+expect_fail_count: 1

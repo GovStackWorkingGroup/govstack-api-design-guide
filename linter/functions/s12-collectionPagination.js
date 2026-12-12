@@ -7,9 +7,9 @@ import { collectionShape } from './lib/collectionShape.js';
  * s12-collectionPagination — pagination checks for a "collection" GET
  * operation that need to branch on whether the operation opted into
  * offset-based pagination (guide §12.6) instead of the cursor-based default
- * (guide §12.2/§12.3). Reuses `envelopeShape` for the actual shape check so
+ * (guide §12.2). Reuses `envelopeShape` for the actual shape check so
  * the envelope rules (cursor vs. flat/offset) stay in one place. A POST
- * search (guide §12.9) selects the same envelope checks through its request
+ * search (guide §12.8) selects the same envelope checks through its request
  * body.
  *
  * `given` should select the operation object itself, e.g.
@@ -18,7 +18,7 @@ import { collectionShape } from './lib/collectionShape.js';
  *
  * An operation is considered to have opted into offset pagination when its
  * `parameters` array declares a parameter named `offset`, or its JSON request
- * body schema declares an `offset` property (a §12.9 body-based search).
+ * body schema declares an `offset` property (a §12.8 body-based search).
  *
  * Three carve-outs apply to every mode, so that the whole of §12's collection
  * surface answers them the same way:
@@ -36,13 +36,13 @@ import { collectionShape } from './lib/collectionShape.js';
  *                       query parameters. No-op when the operation has an
  *                       `offset` parameter (that operation is covered by the
  *                       `offsetEnvelope` mode / §12.6 instead).
- *     - cursorEnvelope: the 200 response body schema MUST declare the §12.3
+ *     - cursorEnvelope: the 200 response body schema MUST declare the §12.2
  *                       envelope `{ items, pageInfo: { nextCursor } }`, with a
  *                       nullable non-empty cursor and no declared `hasMore`
  *                       member.
  *                       No-op when the operation has an `offset` parameter.
  *     - pageSizeBounds: the `pageSize` parameter MUST exist and declare both a
- *                       `default` and a `maximum` (guide §12.4).
+ *                       `default` and a `maximum` (guide §12.2).
  *     - offsetEnvelope: the 200 response body schema MUST declare the §12.6
  *                       flat envelope `{ items, offset, limit, total? }`;
  *                       `total` is optional and, when declared, an integer.
@@ -52,7 +52,7 @@ import { collectionShape } from './lib/collectionShape.js';
  *     - searchBody:     the request body schema MUST declare the controls of
  *                       one pagination contract: `offset` and `limit` when it
  *                       declares `offset`, otherwise `pageSize` and `cursor`
- *                       (guide §12.9). No-op without a request body schema.
+ *                       (guide §12.8). No-op without a request body schema.
  *   mediaType {string} content-type key to inspect on the 200 response,
  *                       default "application/json".
  *
@@ -151,7 +151,7 @@ export default function collectionPagination(targetVal, options, context) {
   ) return undefined;
 
   // Guide §12.1: a collection bounded by its own schema may skip pagination,
-  // and with it the pagination parameters and envelopes of §12.2–§12.4.
+  // and with it the pagination parameters and envelopes of §12.2.
   if (shape.bounded) return undefined;
 
   const bodySchema = targetVal.requestBody?.content?.[mediaType]?.schema;
@@ -165,8 +165,8 @@ export default function collectionPagination(targetVal, options, context) {
     if (missing.length === 0) return undefined;
     return [{
       message: offsetMode
-        ? `search request body declares "offset" and must also declare ${missing.map((n) => `"${n}"`).join(' and ')} (guide 12.9, 12.6)`
-        : `search request body must declare ${missing.map((n) => `"${n}"`).join(' and ')} for cursor pagination, or "offset" and "limit" for offset pagination (guide 12.9)`,
+        ? `search request body declares "offset" and must also declare ${missing.map((n) => `"${n}"`).join(' and ')} (guide 12.8, 12.6)`
+        : `search request body must declare ${missing.map((n) => `"${n}"`).join(' and ')} for cursor pagination, or "offset" and "limit" for offset pagination (guide 12.8)`,
       path: [...base, 'requestBody', 'content', mediaType, 'schema'],
     }];
   }
@@ -184,7 +184,7 @@ export default function collectionPagination(targetVal, options, context) {
     const pageSize = params.find((p) => p.name === 'pageSize');
     if (!pageSize) {
       return [{
-        message: 'collection endpoint must declare a "pageSize" query parameter with a documented default and maximum (guide 12.4)',
+        message: 'collection endpoint must declare a "pageSize" query parameter with a documented default and maximum (guide 12.2)',
         path: [...base, 'parameters'],
       }];
     }
@@ -192,7 +192,7 @@ export default function collectionPagination(targetVal, options, context) {
     const missing = ['default', 'maximum'].filter((k) => schema[k] === undefined);
     if (missing.length === 0) return undefined;
     return [{
-      message: `"pageSize" parameter schema must declare ${missing.join(' and ')} (guide 12.4)`,
+      message: `"pageSize" parameter schema must declare ${missing.join(' and ')} (guide 12.2)`,
       path: [...base, 'parameters', params.indexOf(pageSize)],
     }];
   }

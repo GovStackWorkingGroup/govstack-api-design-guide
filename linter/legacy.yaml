@@ -5,8 +5,9 @@
 # (tests/profiles.test.mjs fails until you do).
 #
 # Intended use: an API surface published before its BB pinned this guide. The
-# surface declares `profile: legacy` in info.x-govstack-api-guide (guide 20.3)
-# and stays on its current major version (guide 1.10). Run it with
+# surface declares `profile: legacy` in info.x-govstack-api-guide (the
+# chapter 20 repository convention "declared guide conformance version") and
+# stays on its current major version (guide 1.10). Run it with
 #
 #   node cli.mjs --profile legacy
 #   npx spectral lint -r legacy.yaml path/to/openapi.yaml
@@ -25,7 +26,10 @@
 #                  15, 16, 17, 18 (except 18.1), 19
 #
 # The classification applies per Spectral rule name, suffixed variants
-# included (govstack-12.7-name follows 12.7).
+# included (govstack-12.7-name follows 12.7). Check names keep their 0.3.0
+# rule numbers, so the classification is by check name, not by the 0.4.0-draft
+# rule a check reports against. Advice checks stay at or below warn here too:
+# documentation checks keep their ruleset.yaml severity, wire checks drop to info.
 extends:
   - ./ruleset.yaml
 rules:

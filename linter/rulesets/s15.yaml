@@ -1,6 +1,11 @@
 # Rules for §15 asynchronous operations — generated from the guide.
 #
-# Implements 15.1 and 15.5, plus the 15.4 polling-path proxy and the 15.8
+# Guide version 0.4.0-draft. Check names keep their 0.3.0 rule numbers. The
+# message prefix and documentationUrl name what each check reports against.
+#   core rules: 15.1 (govstack-15.4), 15.8.
+#   advice, good practice (at most warn): govstack-15.5.
+#
+# Check names: 15.1 and 15.5, plus the 15.4 polling-path proxy and the 15.8
 # per-request callback URL checks. Operation
 # resource fields and lifecycle states are owned and documented by each BB.
 # Source text: ../../rules.yaml. Severity/formats per ../README.md#rule-naming-and-severities.
@@ -27,6 +32,7 @@ rules:
     then:
       function: s15-responseContent
 
+  # Reports against rule 15.1 [M+R]. The check keeps its 15.4 name: that content is part of rule 15.1.
   # 15.4 [M+R] — PROXY (bucket B), notched to warn.
   # Verifies: when the Operations pattern is used (an Operation schema or an
   # /operations/ path exists), a canonical GET /v{N}/operations/{operationId}
@@ -35,24 +41,25 @@ rules:
   # response shape or lifecycle semantics of the poll endpoint, which are
   # documented locally by the BB.
   govstack-15.4:
-    description: "a canonical GET /v{N}/operations/{operationId} poll endpoint must exist when Operations are used (guide 15.4, [M+R], proxy)."
-    message: "[15.4][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-d/15-asynchronous-operations.md#154-polling-the-operation-resource
+    description: "a canonical GET /v{N}/operations/{operationId} poll endpoint must exist when Operations are used (guide 15.1, [M+R], proxy)."
+    message: "[15.1][M+R] {{error}}"
+    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-d/15-asynchronous-operations.md#151-202-with-operation-location
     severity: warn
     formats: [oas3_1]
     given: $
     then:
       function: s15-operationsPolling
 
+  # Advice, at most warn: 15.5 is a good-practice item on the chapter 15 page, not a rule.
   # 15.5 [M+R] — cancellation, when supported, MUST be
   # POST /v{N}/operations/{operationId}/cancel. Any Operation-cancellation path
   # (a `.../operations/.../cancel` path) that is not the canonical shape, or that
   # does not declare a POST, is flagged. Domain-level cancels not under
   # /operations/ are out of scope.
   govstack-15.5:
-    description: "Operation cancellation should use POST /v{N}/operations/{operationId}/cancel (guide 15.5, [M+R])."
-    message: "[15.5][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-d/15-asynchronous-operations.md#155-cancellation-via-cancel-sub-resource
+    description: "Good practice, not a rule: operation cancellation should use POST /v{N}/operations/{operationId}/cancel (guide chapter 15 good practice)."
+    message: "[advice] {{error}}"
+    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-d/15-asynchronous-operations.md#good-practice
     severity: warn
     formats: [oas3_1]
     given: $.paths

@@ -1,0 +1,20 @@
+openapi: 3.0.3
+info:
+  title: Sample API
+  version: 1.0.0
+  description: Fixture for govstack-20.3-exceptions. An exception rule that names a repository convention instead of an N.M rule id.
+  contact:
+    name: Sample BB Team
+    url: https://example.org/contact
+  x-govstack-api-guide:
+    version: 0.4.0-draft
+    rulesetVersion: 0.4.0-draft
+    exceptions:
+      - rule: one-canonical-openapi-entrypoint
+        scope: ""
+        rationale: Repository conventions take no exceptions, so this entry is rejected.
+        record: https://example.org/exceptions/CONVENTION-1
+        reviewedBy: API Working Group
+        reviewedAt: "2026-07-10"
+        expiresAt: "2099-12-31"
+paths: {}

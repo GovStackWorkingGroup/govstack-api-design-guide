@@ -3,7 +3,8 @@
 # Everything in the normative ruleset.yaml PLUS opt-in "strict" heuristics that
 # are deliberately noisy (plural-resource guesses, abbreviation dictionaries,
 # personal-data term scans, …). Run this profile for a thorough review; run
-# ruleset.yaml for CI gating.
+# ruleset.yaml for CI gating. Guide version 0.4.0-draft. Advice checks in the
+# strict fragments ([advice] prefix) run at warn, never error.
 #
 #   npx spectral lint -r strict.yaml path/to/openapi.yaml
 #

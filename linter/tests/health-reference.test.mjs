@@ -7,7 +7,7 @@ import { loadRuleset, makeSpectral, lintFile, lintString, RULESET_PATH, STRICT_P
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FORMER_RULES = ['presence', 'media-type', 'status-codes', 'no-auth'];
 
-test('5.9 is a CFR reference with no health-specific rules in any profile', async () => {
+test('former 5.9 health checks ship in no profile', async () => {
   for (const profile of [RULESET_PATH, STRICT_PATH, join(LINTER_DIR, 'legacy.yaml')]) {
     const ruleset = await loadRuleset(profile);
     assert.deepEqual(Object.keys(ruleset.rules).filter((name) => name.startsWith('govstack-5.9')), [], profile);
@@ -17,7 +17,8 @@ test('5.9 is a CFR reference with no health-specific rules in any profile', asyn
 test('former 5.9 fixture variants impose no guide-specific health contract', async () => {
   const spectral = await makeSpectral(RULESET_PATH);
   // Preserve both historical variants as regressions: absence, media type,
-  // response codes and authentication are no longer prescribed by section 5.9.
+  // response codes and authentication are not prescribed by the guide (0.3.0
+  // rule 5.9 is part of rule 5.10 in 0.4.0-draft).
   for (const suffix of FORMER_RULES) {
     for (const variant of ['pass', 'fail']) {
       const path = join(HERE, 'health-reference-fixtures', `govstack-5.9-${suffix}`, `${variant}.yaml`);

@@ -1,6 +1,13 @@
 # Rules for §3 AsyncAPI document standards — generated from the guide; see coverage.yaml.
 #
-# Implements guide rules 3.1, 3.5, 3.6, 3.7 (implemented) and 3.9 (partial-proxy).
+# Guide version 0.4.0-draft. Check names keep their 0.3.0 rule numbers. The
+# message prefix and documentationUrl name what each check reports against.
+#   draft events profile (profile-events/): govstack-3.1, govstack-3.5,
+#                                             govstack-3.5-semver,
+#                                             govstack-3.6, govstack-3.6-host,
+#                                             govstack-3.7, govstack-3.9.
+#
+# Check names: 3.1, 3.5, 3.6, 3.7 (implemented) and 3.9 (partial-proxy).
 # Source text: ../../rules.yaml. Severity + formats policy: ../README.md#rule-naming-and-severities.
 # 3.2/3.3/3.4 are driver-status (file-tree/validator) and 3.8 is needs-context — not here.
 #
@@ -12,13 +19,14 @@ functions:
   - schemaPropertyNames
   - s03-asyncOperation
 rules:
+  # Draft events profile: 3.1 lives in profile-events/, not in the core guide.
   # 3.1 [M] — the spec MUST declare an AsyncAPI 3 version qualified by this
-  # ruleset. 0.3.0-draft qualifies 3.0.0 and 3.1.0; 2.x and earlier MUST NOT.
+  # ruleset. 0.4.0-draft qualifies 3.0.0 and 3.1.0; 2.x and earlier MUST NOT.
   # formats [aas2, aas3] so a 2.x document is still told to move to AsyncAPI 3.
   govstack-3.1:
     description: "AsyncAPI version must be a qualified AsyncAPI 3 version, 3.0.0 or 3.1.0 (guide 3.1, [M])."
     message: "[3.1][M] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-a/3-asyncapi-document-standards.md#31-asyncapi-300-required
+    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/profile-events/3-asyncapi-document-standards.md#31-asyncapi-300-required
     severity: error
     formats: [aas2, aas3]
     given: $
@@ -32,13 +40,14 @@ rules:
             asyncapi:
               enum: ["3.0.0", "3.1.0"]
 
+  # Draft events profile: 3.5 lives in profile-events/, not in the core guide.
   # 3.5 [M] — info MUST include title, version, and description. Contact is advisory.
   # Split per the suffix convention: presence here, SemVer below.
   # formats [aas2, aas3] so the info block is checked even on a wrong-version doc.
   govstack-3.5:
     description: "AsyncAPI info block must include title, version, and description (guide 3.5, [M])."
     message: "[3.5][M] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-a/3-asyncapi-document-standards.md#35-complete-asyncapi-info-block
+    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/profile-events/3-asyncapi-document-standards.md#35-complete-asyncapi-info-block
     severity: error
     formats: [aas2, aas3]
     given: $.info
@@ -54,11 +63,12 @@ rules:
             description: { type: string, minLength: 1 }
             contact: { type: object }
 
+  # Draft events profile: 3.5 lives in profile-events/, not in the core guide.
   # 3.5 [M] — info.version MUST be SemVer. Shared valuePattern function.
   govstack-3.5-semver:
     description: "AsyncAPI info.version must be a SemVer string (guide 3.5, [M])."
     message: "[3.5][M] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-a/3-asyncapi-document-standards.md#35-complete-asyncapi-info-block
+    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/profile-events/3-asyncapi-document-standards.md#35-complete-asyncapi-info-block
     severity: error
     formats: [aas2, aas3]
     given: $.info.version
@@ -68,13 +78,14 @@ rules:
         name: info.version
         match: '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z-.]+)?(?:\+[0-9A-Za-z-.]+)?$'
 
+  # Draft events profile: 3.6 lives in profile-events/, not in the core guide.
   # 3.6 [M+R] — the file MUST declare non-empty servers, channels, operations and
   # components.messages. The SHOULD (parameterised hosts) and MAY (reserved doc
   # domains) sentences are advisory and not mechanically verified here.
   govstack-3.6:
     description: "servers, channels, operations and components.messages must all be non-empty (guide 3.6, [M+R])."
     message: "[3.6][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-a/3-asyncapi-document-standards.md#36-servers-channels-operations-and-messages
+    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/profile-events/3-asyncapi-document-standards.md#36-servers-channels-operations-and-messages
     severity: error
     formats: [aas3]
     given: $
@@ -95,13 +106,14 @@ rules:
               properties:
                 messages: { type: object, minProperties: 1 }
 
+  # Draft events profile: 3.6 lives in profile-events/, not in the core guide.
   # 3.6 [M+R] — server definitions MUST NOT point at localhost/loopback. The
   # broader "no personal machines / undocumented placeholders / fake production
   # brokers" prohibition is not mechanically decidable and is not verified.
   govstack-3.6-host:
     description: "AsyncAPI server host must not be localhost/loopback (guide 3.6, [M+R])."
     message: "[3.6][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-a/3-asyncapi-document-standards.md#36-servers-channels-operations-and-messages
+    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/profile-events/3-asyncapi-document-standards.md#36-servers-channels-operations-and-messages
     severity: error
     formats: [aas3]
     given: $.servers[*].host
@@ -111,6 +123,7 @@ rules:
         name: server.host
         notMatch: 'localhost|127\.0\.0\.1|0\.0\.0\.0|\[?::1\]?'
 
+  # Draft events profile: 3.7 lives in profile-events/, not in the core guide.
   # 3.7 [M+R] — every operation MUST declare action(send/receive), description,
   # a referenced channel, and >=1 referenced message that
   # resolves to a message on that channel. resolved:false so the raw $ref
@@ -120,7 +133,7 @@ rules:
   govstack-3.7:
     description: "every AsyncAPI operation must declare action/description/channel/>=1 channel message (guide 3.7, [M+R])."
     message: "[3.7][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-a/3-asyncapi-document-standards.md#37-complete-asyncapi-operation-metadata
+    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/profile-events/3-asyncapi-document-standards.md#37-complete-asyncapi-operation-metadata
     severity: error
     formats: [aas3]
     resolved: false
@@ -128,6 +141,7 @@ rules:
     then:
       function: s03-asyncOperation
 
+  # Draft events profile: 3.9 lives in profile-events/, not in the core guide.
   # 3.9 [M] — PROXY (bucket B), notched one step: MUST -> warn.
   # Verifies: message payload schema property names are camelCase (a concrete
   # §9.2 check applied to payload fields). Does NOT verify: that payloads parse
@@ -137,7 +151,7 @@ rules:
   govstack-3.9:
     description: "GovStack-owned AsyncAPI message payload properties should be camelCase (guide 3.9, [M], proxy for §9/§10)."
     message: "[3.9][M] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-a/3-asyncapi-document-standards.md#39-json-schema-payload-conventions
+    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/profile-events/3-asyncapi-document-standards.md#39-json-schema-payload-conventions
     severity: warn
     formats: [aas3]
     given:

@@ -9,9 +9,9 @@
 // ruleset. The ruleset exempts the guide §5.10 standard unversioned endpoints
 // (/health, /ready, /.well-known/*, spec discovery) from the resource-oriented
 // rules that do not apply to them (§5.1 version prefix, §5.3 segment casing,
-// §12.x pagination, §7.16 ETag), and counts resource/action segments toward
-// §5.4 max nesting depth so the
-// §15.5/§16.11 mandated action sub-resource paths stay in bounds. Any finding is
+// §12.x pagination, the govstack-7.16 ETag advice check), and counts
+// resource/action segments toward the govstack-5.4 depth advice check so the
+// cancel and §16.11 action sub-resource paths stay in bounds. Any finding is
 // therefore a genuine regression; the test prints the full finding list on
 // failure for debugging.
 

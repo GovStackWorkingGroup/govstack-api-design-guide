@@ -1,10 +1,11 @@
 # Self-contained ruleset for driver tests ONLY.
 # Two inline rules using built-in Spectral functions (no custom function files), so the
-# driver tests do not depend on the real ruleset being finished. Rule codes carry the
-# `govstack-<id>-<suffix>` shape the driver strips to a guide rule id (e.g. 2.5).
+# driver tests do not depend on the real ruleset being finished. The driver maps every
+# `govstack-*` check name to its owner through coverage.yaml, so these rules borrow two
+# check names that rule 2.5 owns there.
 documentationUrl: https://example.org/govstack-guide
 rules:
-  govstack-2.5-contact:
+  govstack-2.5:
     description: "info block must declare a contact"
     message: "info.contact is required (§2.5)"
     given: "$.info"
@@ -12,7 +13,7 @@ rules:
     then:
       field: contact
       function: truthy
-  govstack-2.5-description:
+  govstack-2.5-semver:
     description: "info block must declare a description"
     message: "info.description is required (§2.5)"
     given: "$.info"

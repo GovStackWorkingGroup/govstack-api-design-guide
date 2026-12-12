@@ -14,8 +14,8 @@
 # server (§17.10), shared external envelope and error schemas (§17.7), an async
 # rejection message using the §11 error envelope with correlation (§17.16), a
 # request-reply pair with a reply channel and correlationId (§17.17), protocol
-# bindings matching the server protocol (§17.19), and the §20.3 conformance
-# declaration.
+# bindings matching the server protocol (§17.19), and the declared guide
+# conformance version (chapter 20 repository convention).
 #
 # Unlike the OpenAPI golden, this file lints to ZERO findings: AsyncAPI has no
 # unversioned /health analogue, so none of the rule-scoping contradictions apply.
@@ -36,8 +36,8 @@ info:
     name: CC-BY-4.0
     url: https://creativecommons.org/licenses/by/4.0/
   x-govstack-api-guide:
-    version: 0.3.0-draft
-    rulesetVersion: 0.3.0-draft
+    version: 0.4.0-draft
+    rulesetVersion: 0.4.0-draft
 servers:
   production:
     host: kafka.example.gov:9092

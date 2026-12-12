@@ -1,6 +1,11 @@
 # Rules for §6 HTTP methods — generated from the guide; see coverage.yaml
 #
-# Implements guide rules 6.1, 6.4, 6.5, 6.6, 6.7. Source text: ../../rules.yaml.
+# Guide version 0.4.0-draft. Check names keep their 0.3.0 rule numbers. The
+# message prefix and documentationUrl name what each check reports against.
+#   core rules: 6.1, 6.4, 6.6.
+#   advice, good practice (at most warn): govstack-6.5, govstack-6.7.
+#
+# Check names: 6.1, 6.4, 6.5, 6.6, 6.7. Source text: ../../rules.yaml.
 # Severity policy and formats follow ../README.md#rule-naming-and-severities.
 # surface: OpenAPI for all of §6 (these are HTTP-method semantics; AsyncAPI
 # has no GET/PUT/PATCH/DELETE/POST), so every rule uses formats: [oas3_1].
@@ -43,6 +48,7 @@ rules:
         require: ['application/merge-patch\+json']
         forbid: ['^application/json$']
 
+  # Advice, at most warn: 6.5 is a good-practice item on the chapter 6 page, not a rule.
   # 6.5 [M+R] — PROXY (bucket B), notched one step: MUST -> warn.
   # Verifies: DELETE only declares success statuses from {200, 202, 204}
   # (forbids the common alternatives among the standard 2xx range), and that
@@ -51,9 +57,9 @@ rules:
   # resulting state" or is a genuine §15 Operation, nor which delete strategy
   # (sync hard / soft / async) an implementation actually uses.
   govstack-6.5:
-    description: "DELETE responses must be 204(no body)/200/202 (guide 6.5, [M+R], proxy)."
-    message: "[6.5][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/6-http-methods.md#65-delete-response-semantics
+    description: "Good practice, not a rule: DELETE responses should be 204(no body)/200/202 (guide chapter 6 good practice, proxy)."
+    message: "[advice] {{error}}"
+    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/6-http-methods.md#good-practice
     severity: warn
     formats: [oas3_1]
     given: $.paths[*].delete
@@ -81,6 +87,7 @@ rules:
         require: ['200']
         forbid: ['201']
 
+  # Advice, at most warn: 6.7 is a good-practice item on the chapter 6 page, not a rule.
   # 6.7 [M+R] — PROXY (bucket B), notched one step: MUST -> warn.
   # Verifies: a collection-targeted (no "{param}" segment) PUT/PATCH/DELETE
   # declares >=1 query parameter (path-item- or operation-level).
@@ -88,9 +95,9 @@ rules:
   # get mutated, nor the append-only-resource carve-out (needs external
   # knowledge of which resources are designated append-only).
   govstack-6.7:
-    description: "collection-targeted PUT/PATCH/DELETE must declare an explicit selection parameter (guide 6.7, [M+R], proxy)."
-    message: "[6.7][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/6-http-methods.md#67-bulk-mutation-needs-explicit-selection
+    description: "Good practice, not a rule: collection-targeted PUT/PATCH/DELETE should declare an explicit selection parameter (guide chapter 6 good practice, proxy)."
+    message: "[advice] {{error}}"
+    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/6-http-methods.md#good-practice
     severity: warn
     formats: [oas3_1]
     given: "$.paths[?(!@property.includes('{'))]"

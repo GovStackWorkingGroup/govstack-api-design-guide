@@ -1,6 +1,13 @@
 # Rules for §10 data types and formats — generated from the guide; see coverage.yaml
 #
-# Implements guide rules 10.1-10.11. Source text: ../../rules.yaml.
+# Guide version 0.4.0-draft. Check names keep their 0.3.0 rule numbers. The
+# message prefix and documentationUrl name what each check reports against.
+#   core rules: 10.1, 10.2 (govstack-10.3), 10.4, 10.5 (govstack-10.6,
+#                 govstack-10.8, govstack-10.9, govstack-10.10), 10.7.
+#   advice, proposed for the GovStack CFR (at most warn): govstack-10.11-openapi,
+#                                                           govstack-10.11-asyncapi.
+#
+# Check names: 10.1-10.11. Source text: ../../rules.yaml.
 # Severity policy and formats follow ../README.md#rule-naming-and-severities.
 #
 # Rules 10.1-10.10 are bucket-B PROXIES: the guide's `surface` for every 10.x
@@ -15,7 +22,8 @@
 #
 # 10.11 is NOT a proxy and is not covered by that paragraph: a charset parameter
 # on a declared media type is specification text a linter can read directly, so
-# it is checked exactly and runs at `error`.
+# it is checked exactly. It is advice (proposed for the GovStack CFR), so it
+# runs at `warn`.
 #
 # Shared `given`: every rule scans the same set of schema-bearing locations,
 # via the `DataSchemas` alias below — components.schemas / inline OpenAPI
@@ -87,6 +95,7 @@ rules:
           composed: true
           require: { type: string, format: date-time }
 
+  # Reports against rule 10.2 [M]. The check keeps its 10.3 name: that content is part of rule 10.2.
   # 10.3 [M] — PROXY (bucket B), MUST -> warn.
   # Guide: dates without time MUST be RFC 3339 calendar dates, declared as
   # format: date. Proxy: properties ending in "Date" (birthDate, dueDate) must
@@ -94,9 +103,9 @@ rules:
   # valid RFC 3339 calendar date, or catch date fields under other naming
   # conventions.
   govstack-10.3:
-    description: "Properties ending in Date must declare type: string, format: date (guide 10.3, [M], proxy)."
-    message: "[10.3][M] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/10-data-types-and-formats.md#103-rfc-3339-calendar-dates
+    description: "Properties ending in Date must declare type: string, format: date (guide 10.2, [M], proxy)."
+    message: "[10.2][M] {{error}}"
+    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/10-data-types-and-formats.md#102-rfc-3339-timestamps
     severity: warn
     formats: [oas3_1, aas3]
     given: "#DataSchemas"
@@ -150,15 +159,16 @@ rules:
         nameFlags: i
         require: { type: string, pattern: '^\+[1-9]\d{1,14}$' }
 
+  # Reports against rule 10.5 [M+R]. The check keeps its 10.6 name: that content is part of rule 10.5.
   # 10.6 [M+R] — PROXY (bucket B), MUST -> warn.
   # Guide: email addresses use RFC 5321 Mailbox syntax, declared as
   # format: email. Proxy: properties whose name contains "email"
   # (case-insensitive) must declare type: string, format: email. Does NOT
   # verify instance syntax or whether an address is deliverable.
   govstack-10.6:
-    description: "Properties matching *email* must declare type: string, format: email (guide 10.6, [M+R], proxy)."
-    message: "[10.6][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/10-data-types-and-formats.md#106-rfc-5322-email-addresses
+    description: "Properties matching *email* must declare type: string, format: email (guide 10.5, [M+R], proxy)."
+    message: "[10.5][M+R] {{error}}"
+    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/10-data-types-and-formats.md#105-e164-phone-numbers
     severity: warn
     formats: [oas3_1, aas3]
     given: "#DataSchemas"
@@ -195,6 +205,7 @@ rules:
         nameFlags: i
         require: { type: string, contentEncoding: base64, mustDeclare: [maxLength] }
 
+  # Reports against rule 10.5 [M+R]. The check keeps its 10.8 name: that content is part of rule 10.5.
   # 10.8 [M+R] — PROXY (bucket B), MUST -> warn.
   # Guide: country codes MUST be ISO 3166-1 alpha-2. Proxy: properties whose
   # name contains "country" (case-insensitive) must declare type: string and
@@ -204,9 +215,9 @@ rules:
   # (with no `pattern` keyword) will be flagged even though it is compliant —
   # a known false-positive of this proxy.
   govstack-10.8:
-    description: "Properties matching *country* must declare type: string with an ISO 3166-1 alpha-2 pattern (guide 10.8, [M+R], proxy)."
-    message: "[10.8][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/10-data-types-and-formats.md#108-iso-3166-1-country-codes
+    description: "Properties matching *country* must declare type: string with an ISO 3166-1 alpha-2 pattern (guide 10.5, [M+R], proxy)."
+    message: "[10.5][M+R] {{error}}"
+    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/10-data-types-and-formats.md#105-e164-phone-numbers
     severity: warn
     formats: [oas3_1, aas3]
     given: "#DataSchemas"
@@ -217,6 +228,7 @@ rules:
         nameFlags: i
         require: { type: string, pattern: '^[A-Z]{2}$' }
 
+  # Reports against rule 10.5 [M+R]. The check keeps its 10.9 name: that content is part of rule 10.5.
   # 10.9 [M+R] — PROXY (bucket B), MUST -> warn.
   # Guide: language codes MUST be BCP 47. Proxy: properties whose name
   # contains "language" or "locale" (case-insensitive) must declare
@@ -225,9 +237,9 @@ rules:
   # full BCP 47 grammar (extended language subtags, variants, extensions,
   # private-use subtags), only the common language[-script][-region] shape.
   govstack-10.9:
-    description: "Properties matching *language*/*locale* must declare type: string with a BCP 47 shape pattern (guide 10.9, [M+R], proxy)."
-    message: "[10.9][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/10-data-types-and-formats.md#109-bcp-47-language-codes
+    description: "Properties matching *language*/*locale* must declare type: string with a BCP 47 shape pattern (guide 10.5, [M+R], proxy)."
+    message: "[10.5][M+R] {{error}}"
+    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/10-data-types-and-formats.md#105-e164-phone-numbers
     severity: warn
     formats: [oas3_1, aas3]
     given: "#DataSchemas"
@@ -238,6 +250,7 @@ rules:
         nameFlags: i
         require: { type: string, pattern: '^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?$' }
 
+  # Reports against rule 10.5 [M+R]. The check keeps its 10.10 name: that content is part of rule 10.5.
   # 10.10 [M+R] — PROXY (bucket B), MUST -> warn.
   # Guide: currency codes MUST be ISO 4217. Proxy: properties named "currency"
   # or ending in the camelCase word "Currency" (e.g. baseCurrency,
@@ -248,9 +261,9 @@ rules:
   # actually-assigned ISO 4217 code, and (like 10.8) a schema using an `enum`
   # of valid codes instead of `pattern` is a known false-positive.
   govstack-10.10:
-    description: "Properties matching currency/*Currency* must declare type: string with an ISO 4217 alpha-3 pattern (guide 10.10, [M+R], proxy)."
-    message: "[10.10][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/10-data-types-and-formats.md#1010-iso-4217-currency-codes
+    description: "Properties matching currency/*Currency* must declare type: string with an ISO 4217 alpha-3 pattern (guide 10.5, [M+R], proxy)."
+    message: "[10.5][M+R] {{error}}"
+    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/10-data-types-and-formats.md#105-e164-phone-numbers
     severity: warn
     formats: [oas3_1, aas3]
     given: "#DataSchemas"
@@ -260,16 +273,17 @@ rules:
         namePattern: '(^currency|Currency)'
         require: { type: string, pattern: '^[A-Z]{3}$' }
 
+  # Advice, at most warn: 10.11 "UTF-8 text encoding" is proposed for the GovStack CFR (appendix/proposed-for-cfr.md), not a guide rule.
   # 10.11 [M] — OpenAPI half. No declared media type may carry a charset
   # parameter naming an encoding other than UTF-8. The character classes spell
   # the match case-insensitively because functionOptions patterns take no flags.
   # Payload bytes are a runtime property and are not checked here; this rule
   # catches only the declared contract.
   govstack-10.11-openapi:
-    description: "No declared media type may set charset to an encoding other than UTF-8 (guide 10.11, [M])."
-    message: "[10.11][M] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/10-data-types-and-formats.md#1011-utf-8-text-encoding
-    severity: error
+    description: "Good practice, not a rule: declared media types should not set charset to an encoding other than UTF-8 (proposed for the GovStack CFR, not a guide rule)."
+    message: "[advice] {{error}}"
+    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/appendix/proposed-for-cfr.md#utf-8-text-encoding
+    severity: warn
     formats: [oas3_1]
     given:
       - $.paths[*][get,put,post,delete,options,head,patch,trace].requestBody.content
@@ -283,13 +297,14 @@ rules:
       functionOptions:
         forbid: '[Cc][Hh][Aa][Rr][Ss][Ee][Tt]\s*=\s*"?(?![Uu][Tt][Ff]-8)'
 
+  # Advice, at most warn: 10.11 "UTF-8 text encoding" is proposed for the GovStack CFR (appendix/proposed-for-cfr.md), not a guide rule.
   # 10.11 [M] — AsyncAPI half. Same constraint on the contentType strings, which
   # are plain values rather than map keys.
   govstack-10.11-asyncapi:
-    description: "No declared contentType may set charset to an encoding other than UTF-8 (guide 10.11, [M])."
-    message: "[10.11][M] contentType must not set charset to an encoding other than UTF-8 (§10.11)."
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/10-data-types-and-formats.md#1011-utf-8-text-encoding
-    severity: error
+    description: "Good practice, not a rule: declared contentType values should not set charset to an encoding other than UTF-8 (proposed for the GovStack CFR, not a guide rule)."
+    message: "[advice] contentType should not set charset to an encoding other than UTF-8 (proposed for the GovStack CFR)."
+    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/appendix/proposed-for-cfr.md#utf-8-text-encoding
+    severity: warn
     formats: [aas3]
     given:
       - $.defaultContentType

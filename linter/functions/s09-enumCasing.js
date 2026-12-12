@@ -3,9 +3,9 @@ import { isObject, toRegExp } from './lib/util.js';
 import { isSelectorEnum } from './lib/requestOnlySelectors.js';
 
 /**
- * s09-enumCasing — PROXY for §9.7 (SCREAMING_SNAKE_CASE enum values). Flags
+ * s09-enumCasing — PROXY for §9.2 (SCREAMING_SNAKE_CASE enum values). Flags
  * string `enum` members that are not SCREAMING_SNAKE_CASE, minus the carve-outs
- * §9.7 lists for values whose form is fixed by another rule or an external
+ * §9.2 lists for values whose form is fixed by another rule or an external
  * standard:
  *
  *   - BCP 47 language tags, reverse-DNS identifiers (error codes, event types),
@@ -18,7 +18,7 @@ import { isSelectorEnum } from './lib/requestOnlySelectors.js';
  * ISO-like (any 2-3 letter token) is not flagged: the proxy trades a few misses
  * for far fewer false positives. Non-string enum members are ignored.
  *
- * §9.7 exempts "values registered in an IANA registry", which no document linter
+ * §9.2 exempts "values registered in an IANA registry", which no document linter
  * can decide: registry membership is not visible in the spec. The literal list
  * below covers the JOSE/COSE names the guide names and the neighbours an API is
  * likely to declare beside them; a registered value outside it is a miss, and
@@ -47,14 +47,14 @@ import { isSelectorEnum } from './lib/requestOnlySelectors.js';
  * @returns {{message:string, path:(string|number)[]}[]|undefined}
  */
 const SCREAMING = /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$/;
-// Three shapes §9.7 carves out and that are distinguishable from a mis-cased
-// state name: BCP 47 language tags (§10.9), reverse-DNS identifiers built to a
-// shape this guide defines (error codes §11.5, event types §16.3), and IANA
+// Three shapes §9.2 carves out and that are distinguishable from a mis-cased
+// state name: BCP 47 language tags (§10.5), reverse-DNS identifiers built to a
+// shape this guide defines (problem types §11.2, event types §16.2), and IANA
 // media types.
 const DEFAULT_ALLOW_PATTERN =
   '^([a-z]{2,3}([-_][A-Za-z0-9]{2,8})*|[a-z][a-zA-Z0-9]*(\\.[a-zA-Z0-9-]+)+|[a-z]+/[a-zA-Z0-9][a-zA-Z0-9!#$&^_.+-]*)$';
 const DEFAULT_ALLOW_VALUES = [
-  // JOSE/COSE algorithm and curve names (§9.7) that are not already
+  // JOSE/COSE algorithm and curve names (§9.2) that are not already
   // SCREAMING_SNAKE_CASE. The all-caps ones (ES256, RS256, HS256, A128GCM …)
   // satisfy the default pattern and need no entry.
   'EdDSA',

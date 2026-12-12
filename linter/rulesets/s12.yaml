@@ -1,7 +1,12 @@
 # Rules for §12 pagination, filtering and sorting — generated from the guide;
 # see coverage.yaml.
 #
-# Implements 12.3, 12.4, 12.6, 12.7, 12.10 (implemented) and 12.1, 12.2, 12.8,
+# Guide version 0.4.0-draft. Check names keep their 0.3.0 rule numbers. The
+# message prefix and documentationUrl name what each check reports against.
+#   core rules: 12.1, 12.2 (govstack-12.3, govstack-12.4), 12.6, 12.7, 12.8
+#                 (govstack-12.9-body, govstack-12.9-response), 12.10.
+#
+# Check names: 12.3, 12.4, 12.6, 12.7, 12.10 (implemented) and 12.1, 12.2, 12.8,
 # 12.9 (partial-proxy). 12.5 ("total MAY be omitted") is a permissive MAY and
 # is not in this fragment, per coverage.yaml.
 #
@@ -63,6 +68,7 @@ rules:
       functionOptions:
         mode: cursorParams
 
+  # Reports against rule 12.2 [M+R]. The check keeps its 12.3 name: that content is part of rule 12.2.
   # 12.3 [M] — cursor pagination envelope MUST be { items, pageInfo:
   # { nextCursor } } with an explicitly nullable, non-empty cursor and no
   # declared hasMore field. total is optional per
@@ -71,9 +77,9 @@ rules:
   # distinct §12.6 flat envelope instead. The /health and /ready operational
   # endpoints (guide 5.10) are exempted inside `s12-collectionPagination`.
   govstack-12.3:
-    description: "collection GET 200 response must use {items, pageInfo{nextCursor}}, with nullable non-empty nextCursor and no hasMore (guide 12.3, [M])."
-    message: "[12.3][M] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/12-pagination-filtering-sorting.md#123-cursor-pagination-envelope
+    description: "collection GET 200 response must use {items, pageInfo{nextCursor}}, with nullable non-empty nextCursor and no hasMore (guide 12.2, [M+R])."
+    message: "[12.2][M+R] {{error}}"
+    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/12-pagination-filtering-sorting.md#122-cursor-pagination-by-default
     severity: error
     formats: [oas3_1]
     given: '$.paths[?(!@property.match(/\/\{[^}]+\}$/))][get]'
@@ -82,13 +88,14 @@ rules:
       functionOptions:
         mode: cursorEnvelope
 
+  # Reports against rule 12.2 [M+R]. The check keeps its 12.4 name: that content is part of rule 12.2.
   # 12.4 [M+R] — pageSize MUST have a documented default and maximum. Fires
   # both when pageSize is missing entirely and when it is present without
   # both keywords (both cases mean "not documented").
   govstack-12.4:
-    description: "pageSize parameter must declare a default and a maximum (guide 12.4, [M+R])."
-    message: "[12.4][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/12-pagination-filtering-sorting.md#124-documented-pagesize-bounds
+    description: "pageSize parameter must declare a default and a maximum (guide 12.2, [M+R])."
+    message: "[12.2][M+R] {{error}}"
+    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/12-pagination-filtering-sorting.md#122-cursor-pagination-by-default
     severity: error
     formats: [oas3_1]
     given: '$.paths[?(!@property.match(/\/\{[^}]+\}$/))][get]'
@@ -180,6 +187,7 @@ rules:
                     not:
                       pattern: '(\[(gte|lte|gt|lt|ne|neq|in|nin|like|contains|regex)\]$)|(^(filter|filters)$)'
 
+  # Reports against rule 12.8 [M+R]. The check keeps its 12.9 name: that content is part of rule 12.8.
   # 12.9 [M+R] — PROXY (bucket B, MUST -> warn). A body-based search MUST
   # carry its pagination controls in the request body (`pageSize`/`cursor`
   # for cursor pagination, `offset`/`limit` for offset pagination) and
@@ -191,9 +199,9 @@ rules:
   # actually sits under a collection resource, nor the filtering semantics of
   # the request body itself, nor that follow-up requests repeat the criteria.
   govstack-12.9-body:
-    description: "POST search request body must carry pageSize and cursor, or offset and limit (guide 12.9, [M+R], proxy)."
-    message: "[12.9][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/12-pagination-filtering-sorting.md#129-complex-filtering-via-search
+    description: "POST search request body must carry pageSize and cursor, or offset and limit (guide 12.8, [M+R], proxy)."
+    message: "[12.8][M+R] {{error}}"
+    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/12-pagination-filtering-sorting.md#128-simple-equality-filtering
     severity: warn
     formats: [oas3_1]
     given: '$.paths[?(@property.match(/\/search$/))].post'
@@ -202,10 +210,11 @@ rules:
       functionOptions:
         mode: searchBody
 
+  # Reports against rule 12.8 [M+R]. The check keeps its 12.9 name: that content is part of rule 12.8.
   govstack-12.9-response:
-    description: "POST search response must use the §12.3 cursor envelope, or the §12.6 offset envelope for an offset/limit body (guide 12.9, [M+R], proxy)."
-    message: "[12.9][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/12-pagination-filtering-sorting.md#129-complex-filtering-via-search
+    description: "POST search response must use the §12.3 cursor envelope, or the §12.6 offset envelope for an offset/limit body (guide 12.8, [M+R], proxy)."
+    message: "[12.8][M+R] {{error}}"
+    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/12-pagination-filtering-sorting.md#128-simple-equality-filtering
     severity: warn
     formats: [oas3_1]
     given: '$.paths[?(@property.match(/\/search$/))].post'

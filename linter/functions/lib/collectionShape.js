@@ -1,6 +1,6 @@
 /**
  * Collection response shapes shared by the pagination (guide §12) and
- * conditional-request (guide §7.16) checks.
+ * conditional-request (chapter 7 good practice) checks.
  *
  * Not a Spectral function; imported by function modules only.
  */

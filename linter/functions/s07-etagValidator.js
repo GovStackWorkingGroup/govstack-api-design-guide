@@ -3,7 +3,7 @@ import { collectionShape } from './lib/collectionShape.js';
 import responseHeaderRequired from './responseHeaderRequired.js';
 
 /**
- * s07-etagValidator — proxy for guide 7.16: a GET that returns a single
+ * s07-etagValidator — proxy for the chapter 7 good practice on ETag and If-None-Match: a GET that returns a single
  * resource SHOULD declare an ETag header on its 200 response and a 304
  * response for If-None-Match. Collection responses and pages MAY advertise an
  * ETag, so a GET whose 200 body declares a root array or an `items` array

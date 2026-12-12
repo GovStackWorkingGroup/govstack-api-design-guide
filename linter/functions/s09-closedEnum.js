@@ -3,13 +3,13 @@ import { isObject } from './lib/util.js';
 import { isRequestOnlySelectorEnum } from './lib/requestOnlySelectors.js';
 
 /**
- * s09-closedEnum — PROXY for §9.9 (no closed enums for growing sets). Flags
+ * s09-closedEnum — PROXY for §9.8 (no closed enums for growing sets). Flags
  * every closed string `enum` that offers no forward-compatibility escape hatch,
  * i.e. that has neither an `x-extensible-enum` annotation nor a catch-all
  * fallback member (UNKNOWN / OTHER / UNSPECIFIED).
  *
  * It CANNOT tell whether a value set is "expected to grow", so it also flags
- * truly-fixed enums (ISO codes, etc.) that §9.9 explicitly permits — hence this
+ * truly-fixed enums (ISO codes, etc.) that §9.8 explicitly permits — hence this
  * is an info-level proxy the reviewer must judge, not a hard error.
  *
  * Closed `sort` and `fields` enums proven to be request-only are permitted:
@@ -55,7 +55,7 @@ export default function s09ClosedEnum(targetVal, options, context) {
     results.push({
       message:
         `closed enum ${JSON.stringify(node.enum)} has no x-extensible-enum annotation and no ` +
-        `UNKNOWN/OTHER fallback member; if this value set may grow, open it (§9.9). Truly-fixed sets may ignore.`,
+        `UNKNOWN/OTHER fallback member; if this value set may grow, open it (§9.8). Truly-fixed sets may ignore.`,
       path: [...base, ...path, 'enum'],
     });
   }, { skipKeys: ['not'] });

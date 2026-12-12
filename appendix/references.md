@@ -27,6 +27,7 @@ description: "Standards and other sources referenced by the API Design Guide."
 - [RFC 9449, *OAuth 2.0 Demonstrating Proof of Possession*](https://www.rfc-editor.org/rfc/rfc9449)
 - [RFC 9457, *Problem Details for HTTP APIs*](https://www.rfc-editor.org/rfc/rfc9457)
 - [RFC 9700 / BCP 240, *Best Current Practice for OAuth 2.0 Security*](https://www.rfc-editor.org/rfc/rfc9700)
+- [RFC 9727, *api-catalog: A Well-Known URI and Link Relation to Help Discovery of APIs*](https://www.rfc-editor.org/rfc/rfc9727)
 - [RFC 9745, *The Deprecation HTTP Response Header Field*](https://www.rfc-editor.org/rfc/rfc9745)
 - [OpenAPI Specification 3.1.0](https://spec.openapis.org/oas/v3.1.0.html), [3.1.1](https://spec.openapis.org/oas/v3.1.1.html), and [3.1.2](https://spec.openapis.org/oas/v3.1.2.html)
 - [AsyncAPI Specification 3.0.0](https://www.asyncapi.com/docs/reference/specification/v3.0.0)
@@ -42,9 +43,7 @@ description: "Standards and other sources referenced by the API Design Guide."
 
 ## Pinned working drafts used as conventions
 
-The following documents are Internet-Drafts, not published standards. The
-guide pins an exact revision so that later draft changes do not silently alter
-its contract:
+The following documents are Internet-Drafts, not published standards. The guide pins an exact revision so that later draft changes do not silently alter its contract:
 
 - [`draft-ietf-httpapi-ratelimit-headers-11`, *RateLimit header fields for HTTP*](https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-ratelimit-headers-11)
 - [`draft-ietf-httpapi-idempotency-key-header-07`, *The Idempotency-Key HTTP Header Field*](https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-07)
@@ -53,3 +52,4 @@ its contract:
 
 - [Google AIP-158, *Pagination*](https://google.aip.dev/158)
 - [GraphQL Cursor Connections Specification](https://relay.dev/graphql/connections.htm)
+- [Logius, *NLGov REST API Design Rules* 2.2.0 (the Dutch government API design rules)](https://gitdocumentatie.logius.nl/publicatie/api/adr/2.2.0/)

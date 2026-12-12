@@ -1,6 +1,10 @@
 # Rules for §2 OpenAPI document standards — proof-of-concept section.
 #
-# Implements guide rules 2.1, 2.5, 2.6, 2.7. Source text: ../../rules.yaml.
+# Guide version 0.4.0-draft. Check names keep their 0.3.0 rule numbers. The
+# message prefix and documentationUrl name what each check reports against.
+#   core rules: 2.1, 2.5, 2.6, 2.7.
+#
+# Check names: 2.1, 2.5, 2.6, 2.7. Source text: ../../rules.yaml.
 # Severity policy and formats follow ../README.md#rule-naming-and-severities.
 #
 # Custom functions: this fragment declares functionsDir + functions so the

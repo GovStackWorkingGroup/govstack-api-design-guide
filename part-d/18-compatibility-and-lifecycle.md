@@ -1,5 +1,5 @@
 ---
-description: "Rules governing SemVer versioning, backward-compatible and breaking changes, deprecation signalling, and lifecycle transitions across OpenAPI and AsyncAPI artifacts."
+description: "Rules governing SemVer versioning, the classification of compatible and breaking changes, and deprecation signalling for published API contracts."
 ---
 
 # 18. Compatibility and lifecycle
@@ -7,7 +7,7 @@ description: "Rules governing SemVer versioning, backward-compatible and breakin
 {% hint style="info" %}
 **Intent.** Specs change without breaking implementers.
 
-**Applies to:** Universal. SemVer and breaking-change classification apply to both artifacts; URL path versioning in [18.2](#182-major-version-in-path-or-channel) is OpenAPI-specific, channel/version metadata in [18.2](#182-major-version-in-path-or-channel) is AsyncAPI-specific, and the `Deprecation` and `Sunset` *headers* in [18.5](#185-deprecation-and-sunset-headers) are HTTP-specific. AsyncAPI deprecation is declared through AsyncAPI metadata and message/channel/operation descriptions until a stronger ecosystem convention is selected.
+**Applies to:** Universal. SemVer and change classification apply to every published contract. Where the major version appears in an HTTP path is set by [§5.1](../part-b/5-url-structure-and-versioning.md#51-major-version-in-the-path). The `Deprecation` and `Sunset` headers in [§18.5](#185-deprecation-and-sunset-headers) are HTTP-specific. Deprecation of AsyncAPI channels, operations and messages is covered by the draft [events profile](../profile-events/18-asyncapi-deprecation.md#187-asyncapi-deprecation-metadata).
 {% endhint %}
 
 ## 18.1 SemVer versioning <a href="#181-semver-versioning" id="181-semver-versioning"></a>
@@ -24,44 +24,20 @@ The GovStack Specification Framework (CFR §5.2.2) versions the specification do
 The linter checks that `info.version` is a SemVer string, on both OpenAPI and AsyncAPI documents. A reviewer checks that it identifies the published contract rather than the implementation, and that any other version field agrees. An unquoted number such as `1.0` is not a string, so only the base validators in conformance mode reject it.
 <!-- verification:end -->
 
-## 18.2 Major version in path or channel <a href="#182-major-version-in-path-or-channel" id="182-major-version-in-path-or-channel"></a>
-
-<!-- rule-class: M -->
-
-A major version increment **MUST** be visible in the canonical contract through the surface's declared versioning mechanism. Protocol-native addresses **MUST NOT** be rewritten solely to carry a guide-specific version shape.
-
-New GovStack OpenAPI surfaces **SHOULD** carry the major version in each versioned path key (`/v2/`) rather than duplicating it in `servers`. New AsyncAPI surfaces **SHOULD** carry it in the logical channel ID defined by [§17.2](../part-d/17-asyncapi-channel-rules.md#172-stable-logical-channel-ids-and-native-addresses).
-
-<!-- verification:start -->
-**Verification:** Partial linter check. Remaining clauses need separate verification.
-
-The linter warns when the major version in an OpenAPI path prefix such as `/v2/` differs from `info.version`, or when an AsyncAPI channel ID lacks a matching `.v2.` segment. It does not accept or verify other version mechanisms; a reviewer does.
-<!-- verification:end -->
-
-## 18.3 Backward-compatible minor changes <a href="#183-backward-compatible-minor-changes" id="183-backward-compatible-minor-changes"></a>
-
-<!-- rule-class: M+R -->
-
-Compatibility **MUST** be evaluated as an existing client communicating with a newer server, separately for input and output. A patch increment **MUST** be limited to a backward-compatible correction that does not add public functionality. For messaging, the same test **MUST** be applied from publisher to existing consumer for sent messages and from existing publisher to consumer for received messages. Additive syntax **MUST NOT** be called compatible when it changes defaults, pagination boundaries, ordering, authorization, delivery guarantees, or other observable semantics.
-
-A minor increment **MAY** add an endpoint; add an optional request field whose absence preserves the old behaviour; broaden values accepted in a request; or add a response field that conforming clients ignore under [§9.8](../part-c/9-json-conventions-and-naming.md#98-forward-compatible-schemas). A response enum value **MAY** be added only when the field was declared extensibly under [§9.9](../part-c/9-json-conventions-and-naming.md#99-no-closed-enums-for-growing-sets).
-
-<!-- verification:start -->
-**Verification:** Additional context required for verification. Semantic review is also required.
-
-The linter does not check this rule, because it needs the previously published version to compare against. Run a diff tool such as oasdiff on OpenAPI contracts; a reviewer checks AsyncAPI changes and the semantic cases the rule lists.
-<!-- verification:end -->
-
 ## 18.4 Breaking changes bump major version <a href="#184-breaking-changes-bump-major-version" id="184-breaking-changes-bump-major-version"></a>
 
 <!-- rule-class: M+R -->
 
-A breaking change **MUST** be released as a new major version. Breaking changes include removing or renaming an endpoint, operation, message, field, or enum value; adding a required request field; rejecting a previously accepted request; widening the type, length, format, or closed-enum values a server may emit beyond the old response schema; ceasing to emit a required response field; changing a success status, media type, default, identifier construction, field presence, pagination or sort behaviour, error-code meaning, idempotency behaviour, security requirement or scope, event meaning, delivery guarantee, or ordering guarantee. Moving a contract component in a way that breaks generated-client references **MUST** also be treated as breaking even when the serialized wire shape is unchanged.
+Compatibility **MUST** be evaluated as an existing client communicating with a newer server, separately for input and output. For messaging, the same test **MUST** be applied from publisher to existing consumer for sent messages, and from existing publisher to consumer for received messages. A breaking change **MUST** be released as a new major version. A patch increment **MUST** be limited to a backward-compatible correction that does not add public functionality.
+
+Breaking changes include removing or renaming an endpoint, operation, message, field, or enum value; adding a required request field; rejecting a previously accepted request; widening the type, length, format, or closed-enum values a server may emit beyond the old response schema; ceasing to emit a required response field; changing a success status, media type, default, identifier construction, field presence, pagination or sort behaviour, error-code meaning, idempotency behaviour, security requirement or scope, event meaning, delivery guarantee, or ordering guarantee. Moving a contract component in a way that breaks generated-client references **MUST** also be treated as breaking even when the serialized wire shape is unchanged. Additive syntax **MUST NOT** be called compatible when it changes defaults, pagination boundaries, ordering, authorization, delivery guarantees, or other observable semantics.
+
+A minor increment **MAY** add an endpoint, add an optional request field whose absence preserves the old behaviour, broaden the values accepted in a request, or add a response field that conforming clients ignore under [§9.8](../part-c/9-json-conventions-and-naming.md#98-forward-compatible-schemas). A response enum value **MAY** be added only when the field was declared extensibly under [§9.8](../part-c/9-json-conventions-and-naming.md#98-forward-compatible-schemas).
 
 <!-- verification:start -->
 **Verification:** Additional context required for verification. Semantic review is also required.
 
-The linter does not check this rule, because it needs the previously published version to compare against. Run a diff tool such as oasdiff on OpenAPI contracts; a reviewer checks AsyncAPI changes and behavioural breaks that no schema diff shows.
+The linter does not check this rule, because it needs the previously published version to compare against. Run a diff tool such as oasdiff on OpenAPI contracts; a reviewer checks AsyncAPI changes, the semantic cases the rule lists, and behavioural breaks that no schema diff shows.
 <!-- verification:end -->
 
 ## 18.5 Deprecation and Sunset headers <a href="#185-deprecation-and-sunset-headers" id="185-deprecation-and-sunset-headers"></a>
@@ -76,30 +52,6 @@ An incompatible security correction still follows [§18.4](#184-breaking-changes
 **Verification:** Partial linter check. Remaining clauses need separate verification. Semantic review is also required.
 
 For each operation marked `deprecated`, the linter checks that every 2xx response declares `Deprecation` and `Sunset` headers. It does not check the `Link` header, header values, timestamp order or that the headers are actually returned; a test against a running implementation does.
-<!-- verification:end -->
-
-## 18.6 Clients ignore unknown fields <a href="#186-clients-ignore-unknown-fields" id="186-clients-ignore-unknown-fields"></a>
-
-(informative) Conforming clients are expected to ignore unknown JSON fields and unknown enum values. This is what makes the additive changes in [18.3](#183-backward-compatible-minor-changes) non-breaking; the design constraint that enables it is in [§9.8](../part-c/9-json-conventions-and-naming.md#98-forward-compatible-schemas).
-
-<!-- verification:start -->
-**Verification:** Informative; no conformance check.
-
-This entry explains why the additive changes in 18.3 do not break clients and adds no requirement of its own.
-<!-- verification:end -->
-
-## 18.7 AsyncAPI deprecation metadata <a href="#187-asyncapi-deprecation-metadata" id="187-asyncapi-deprecation-metadata"></a>
-
-<!-- rule-class: M+R -->
-
-Deprecated AsyncAPI channels, operations, and messages **MUST** declare consumer-visible deprecation and replacement guidance in their `description`.
-
-They **MAY** also use the experimental `x-govstack-deprecated` extension with `since`, `sunset`, `replacement`, and `reason` where supported by tooling.
-
-<!-- verification:start -->
-**Verification:** Partial linter check. Remaining clauses need separate verification. Semantic review is also required.
-
-The linter checks channels, operations and messages that carry `x-govstack-deprecated`: all four keys (`since`, `sunset`, `replacement`, `reason`) must be present and the `description` must mention deprecation. It cannot find entities deprecated in prose alone; a reviewer does.
 <!-- verification:end -->
 
 ## Note on retrofitting <a href="#note-on-retrofitting" id="note-on-retrofitting"></a>

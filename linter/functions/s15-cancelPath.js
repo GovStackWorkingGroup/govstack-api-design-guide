@@ -3,8 +3,8 @@ import { isObject } from './lib/util.js';
 const CANONICAL = /^\/v\d+\/operations\/\{[^}]+\}\/cancel$/;
 
 /**
- * cancelPath — §15.5. Cancellation of an asynchronous Operation, when
- * supported, MUST be `POST /v{N}/operations/{operationId}/cancel`.
+ * cancelPath — chapter 15 good practice. Cancellation of an asynchronous Operation, when
+ * supported, should be `POST /v{N}/operations/{operationId}/cancel`.
  *
  * Scope: only Operation-cancellation paths are checked — a path whose last
  * segment is `cancel` and that contains an `operations` segment. Domain-level

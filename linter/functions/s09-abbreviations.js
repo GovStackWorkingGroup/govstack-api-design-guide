@@ -2,7 +2,7 @@ import { forEachProperty } from './lib/schemaWalk.js';
 import { isObject } from './lib/util.js';
 
 /**
- * s09-abbreviations — STRICT proxy for §9.6 (avoid abbreviations). Splits each
+ * s09-abbreviations — STRICT proxy for the chapter 9 good practice on avoiding abbreviations. Splits each
  * declared property name into words (camelCase / snake / kebab boundaries) and
  * flags any word that appears in an abbreviation dictionary, suggesting the
  * expansion. Deliberately noisy — ships only in the strict profile.
@@ -65,7 +65,7 @@ export default function s09Abbreviations(targetVal, options, context) {
       const preferred = dict[word.toLowerCase()];
       if (preferred) {
         results.push({
-          message: `field "${name}" uses abbreviation "${word}"; prefer "${preferred}" (§9.6)`,
+          message: `field "${name}" uses abbreviation "${word}"; prefer "${preferred}" (chapter 9 good practice)`,
           path: [...base, ...path],
         });
       }

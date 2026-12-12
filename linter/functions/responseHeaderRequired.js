@@ -50,7 +50,7 @@ export default function responseHeaderRequired(targetVal, options, context) {
       const needle = ci ? header.toLowerCase() : header;
       if (!declaredCmp.includes(needle)) {
         results.push({
-          message: `${key} response must declare a "${header}" header`,
+          message: `${key} response does not declare a "${header}" header`,
           path: [...base, key],
         });
       }
@@ -61,7 +61,7 @@ export default function responseHeaderRequired(targetVal, options, context) {
     const companion = statusMatcher(opts.alsoRequireStatus);
     if (!statusKeys.some(companion)) {
       results.push({
-        message: `responses must also declare a "${opts.alsoRequireStatus}" response`,
+        message: `responses do not also declare a "${opts.alsoRequireStatus}" response`,
         path: [...base],
       });
     }

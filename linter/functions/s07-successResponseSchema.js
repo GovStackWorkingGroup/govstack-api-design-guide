@@ -1,7 +1,7 @@
 import { isObject } from './lib/util.js';
 import { resolvedHttpDocument, walkHttpOperations } from './lib/httpOperations.js';
 
-/** Enforce the deterministic successful-response schema clauses of guide 7.21. */
+/** Enforce the deterministic successful-response schema clauses of guide 7.14. */
 export default function genericSuccessResponseSchema(targetVal, _options, context) {
   const document = resolvedHttpDocument(targetVal, context);
   if (!isObject(document)) return;

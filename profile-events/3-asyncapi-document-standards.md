@@ -1,5 +1,5 @@
 ---
-description: "Rules governing the canonical AsyncAPI document: version, location, validation, metadata, and vendored shared components."
+description: "Draft profile for broker events: rules for the canonical AsyncAPI document, covering version, location, validation, metadata, and vendored shared components."
 ---
 
 # 3. AsyncAPI document standards
@@ -7,14 +7,14 @@ description: "Rules governing the canonical AsyncAPI document: version, location
 {% hint style="info" %}
 **Intent.** Event-driven BB surfaces other than HTTP push webhooks have the same level of discoverability and mechanical validity as REST surfaces. Implementers must be able to identify each canonical AsyncAPI artifact, validate it, and understand which CloudEvents messages the BB sends or receives.
 
-**Applies to:** AsyncAPI surface.
+**Applies to:** AsyncAPI surface. This page is part of the [draft profile for broker events and signed delivery](README.md). It applies only to a BB that publishes an AsyncAPI document and is outside the core rules.
 {% endhint %}
 
 ## 3.1 Qualified AsyncAPI 3 version required <a href="#31-asyncapi-300-required" id="31-asyncapi-300-required"></a>
 
 <!-- rule-class: M -->
 
-An event-driven BB surface other than HTTP push webhooks **MUST** be documented in AsyncAPI 3 and **MUST** declare an explicit, published AsyncAPI 3 version qualified by the pinned GovStack ruleset. Guide and ruleset version `0.3.0-draft` qualify `asyncapi: 3.0.0` and `asyncapi: 3.1.0`; every rule in the guide applies identically to both. AsyncAPI 2.x and earlier **MUST NOT** be used for new GovStack event-driven surfaces. A later AsyncAPI version **MUST NOT** be used until a GovStack guide and ruleset version explicitly qualifies it.
+An event-driven BB surface other than HTTP push webhooks **MUST** be documented in AsyncAPI 3 and **MUST** declare an explicit, published AsyncAPI 3 version qualified by the pinned GovStack ruleset. Guide and ruleset version `0.4.0-draft` qualify `asyncapi: 3.0.0` and `asyncapi: 3.1.0`; every rule in the guide applies identically to both. AsyncAPI 2.x and earlier **MUST NOT** be used for new GovStack event-driven surfaces. A later AsyncAPI version **MUST NOT** be used until a GovStack guide and ruleset version explicitly qualifies it.
 
 <!-- verification:start -->
 **Verification:** Automated specification check.
@@ -26,7 +26,7 @@ The linter flags any `asyncapi` value other than 3.0.0 or 3.1.0, which also reje
 
 <!-- rule-class: M+R -->
 
-In the absence of `api/index.yaml`, the canonical AsyncAPI entrypoint **MUST** be located at `api/asyncapi.yaml`, in YAML. A BB with a custom canonical path or multiple independently versioned event-driven surfaces **MUST** enumerate every surface in `api/index.yaml` using [§4.5](../part-a/4-documentation-requirements.md#45-api-surface-inventory). Either discovery form **MUST** identify exactly one canonical artifact per surface.
+In the absence of `api/index.yaml`, the canonical AsyncAPI entrypoint **MUST** be located at `api/asyncapi.yaml`, in YAML. A BB with a custom canonical path or multiple independently versioned event-driven surfaces **MUST** enumerate every surface in `api/index.yaml` as described in the [API surface inventory](../part-e/20-conformance-and-validation.md#api-surface-inventory) repository convention. Either discovery form **MUST** identify exactly one canonical artifact per surface.
 
 The canonical entrypoint **MAY** `$ref`-compose other repository files provided every reference resolves.
 
@@ -44,9 +44,9 @@ Other locations (`spec/.gitbook/assets/`, alternative filenames, JSON copies) **
 
 An operation-free shared component library under `api/common/` is referenced support material, not a canonical API surface or a divergent copy.
 
-An AsyncAPI document under `api/examples/` that declares channels or operations is an example contract on the same terms as [§2.3](2-openapi-document-standards.md#23-no-divergent-openapi-copies) and is validated under [§20](../part-e/20-conformance-and-validation.md).
+An AsyncAPI document under `api/examples/` that declares channels or operations is an example contract on the same terms as an OpenAPI example contract under the [no divergent OpenAPI copies](../part-e/20-conformance-and-validation.md#no-divergent-openapi-copies) repository convention, and is validated under [§3.4](#34-passes-an-asyncapi-validator).
 
-A BB **MAY** retain clearly documented historical contracts under `api/legacy/` on the same terms as [§2.3](2-openapi-document-standards.md#23-no-divergent-openapi-copies). They are excluded from discovery of undeclared current surfaces, but an explicitly declared or referenced artifact still participates in validation.
+A BB **MAY** retain clearly documented historical contracts under `api/legacy/` on the same terms as historical OpenAPI contracts under the [no divergent OpenAPI copies](../part-e/20-conformance-and-validation.md#no-divergent-openapi-copies) repository convention. They are excluded from discovery of undeclared current surfaces, but an explicitly declared or referenced artifact still participates in validation.
 
 <!-- verification:start -->
 **Verification:** Automated repository or validator checks.
@@ -100,7 +100,7 @@ The linter flags an empty or missing `servers`, `channels`, `operations` or `com
 
 Every AsyncAPI operation **MUST** have a stable operation identifier (the key under `operations`), an `action` (`send` or `receive`), an accurate `description`, a referenced `channel`, and at least one referenced message. In AsyncAPI 3, root-level operation `messages` **MUST** reference message entries defined on the operation's referenced channel.
 
-A concise `summary` and at least one useful `tag` **SHOULD** be present when they improve navigation or generated documentation. Channel message entries **MAY** in turn reference reusable message definitions under `components.messages`. [§17.6](../part-d/17-asyncapi-channel-rules.md#176-structured-cloudevents-json-payloads)–[§17.7](../part-d/17-asyncapi-channel-rules.md#177-shared-cloudevents-envelope-schema) define which domain messages use CloudEvents and how asynchronous rejection messages reuse the common error schema.
+A concise `summary` and at least one useful `tag` **SHOULD** be present when they improve navigation or generated documentation. Channel message entries **MAY** in turn reference reusable message definitions under `components.messages`. [§17.6](17-asyncapi-channel-rules.md#176-structured-cloudevents-json-payloads)–[§17.7](17-asyncapi-channel-rules.md#177-shared-cloudevents-envelope-schema) define which domain messages use CloudEvents and how asynchronous rejection messages reuse the common error schema.
 
 <!-- verification:start -->
 **Verification:** Automated specification check. Semantic review is also required.
@@ -112,9 +112,9 @@ The linter flags an operation without `action` set to `send` or `receive`, a `de
 
 <!-- rule-class: M -->
 
-A BB that documents GovStack domain events **MUST** use a CloudEvents-conforming envelope as specified in [§17.6](../part-d/17-asyncapi-channel-rules.md#176-structured-cloudevents-json-payloads)–[§17.7](../part-d/17-asyncapi-channel-rules.md#177-shared-cloudevents-envelope-schema). A BB that documents asynchronous rejections **MUST** reference `GovStackAsyncError`, and **MUST** reuse `AsyncFieldError` when it exposes field-level errors. When shared components are used, `govstack-asyncapi-common.yaml` **MUST** be vendored locally at `api/common/govstack-asyncapi-common.yaml`, and the pinned version **MUST** be explicit. BB specifications own their Message Objects, security schemes, headers, examples, and protocol bindings because those objects require BB- and transport-specific values.
+A BB that documents GovStack domain events **MUST** use a CloudEvents-conforming envelope as specified in [§17.6](17-asyncapi-channel-rules.md#176-structured-cloudevents-json-payloads)–[§17.7](17-asyncapi-channel-rules.md#177-shared-cloudevents-envelope-schema). A BB that documents asynchronous rejections **MUST** reference `GovStackAsyncError`, and **MUST** reuse `AsyncFieldError` when it exposes field-level errors. When shared components are used, `govstack-asyncapi-common.yaml` **MUST** be vendored locally at `api/common/govstack-asyncapi-common.yaml`, and the pinned version **MUST** be explicit. BB specifications own their Message Objects, security schemes, headers, examples, and protocol bindings because those objects require BB- and transport-specific values.
 
-The shared `CloudEventEnvelope` **SHOULD** be reused when its event-type constraints fit the BB contract. A BB **MAY** define a local CloudEvents-conforming envelope for another stable event-type namespace permitted by [§16.3](../part-d/16-cloudevents-and-webhooks.md#163-reverse-dns-event-types).
+The shared `CloudEventEnvelope` **SHOULD** be reused when its event-type constraints fit the BB contract. A BB **MAY** define a local CloudEvents-conforming envelope for another stable event-type namespace permitted by [§16.2](../part-d/16-cloudevents-and-webhooks.md#162-cloudevents-envelope-required).
 
 <!-- verification:start -->
 **Verification:** Additional context required for verification.

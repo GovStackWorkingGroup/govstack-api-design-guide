@@ -3,7 +3,7 @@ import { isObject } from './lib/util.js';
 const POLL_PATH = /^\/v\d+\/operations\/\{[^}]+\}$/;
 
 /**
- * operationsPolling — proxy for §15.4. When a spec uses the asynchronous
+ * operationsPolling — proxy for §15.1. When a spec uses the asynchronous
  * Operations pattern, clients poll via `GET /v{N}/operations/{operationId}`.
  * This flags a spec that uses Operations but does not declare that canonical
  * poll endpoint.

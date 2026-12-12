@@ -3,7 +3,7 @@ import { isObject } from './lib/util.js';
 const LEGACY_RATE_LIMIT_HEADERS = ['ratelimit-limit', 'ratelimit-remaining', 'ratelimit-reset'];
 
 /**
- * s08 rateLimitHeaders — proxy for guide 8.7: a 429 response SHOULD declare
+ * s08 rateLimitHeaders — proxy for the chapter 8 good practice: a 429 response should declare
  * Retry-After. Legacy three-header names are flagged in `forbidLegacy` mode.
  * Declaring the advisory structured RateLimit header is optional (MAY), so
  * its presence is not checked.
@@ -50,7 +50,7 @@ export default function rateLimitHeaders(targetVal, options, context) {
     ? Object.keys(response429.headers).map((h) => h.toLowerCase())
     : [];
   if (!declared429.includes('retry-after')) {
-    results.push({ message: '429 response must declare a "Retry-After" header', path: [...base, '429'] });
+    results.push({ message: '429 response should declare a "Retry-After" header (chapter 8 good practice)', path: [...base, '429'] });
   }
 
   return results.length ? results : undefined;

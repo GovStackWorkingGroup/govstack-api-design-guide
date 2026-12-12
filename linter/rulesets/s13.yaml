@@ -1,6 +1,10 @@
 # Rules for §13 authentication and authorisation — generated from the guide.
 #
-# Implements 13.1, 13.5 (implemented) and 13.2, 13.3, 13.4, 13.6 (partial-proxy).
+# Guide version 0.4.0-draft. Check names keep their 0.3.0 rule numbers. The
+# message prefix and documentationUrl name what each check reports against.
+#   core rules: 13.1, 13.2, 13.3, 13.4, 13.5, 13.6.
+#
+# Check names: 13.1, 13.5 (implemented) and 13.2, 13.3, 13.4, 13.6 (partial-proxy).
 # Source text: ../../rules.yaml. Severity/formats per ../README.md#rule-naming-and-severities.
 #
 # Surface note: §13 rules are "Universal", but the mechanical checks here target

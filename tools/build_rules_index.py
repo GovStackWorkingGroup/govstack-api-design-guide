@@ -1,15 +1,30 @@
 #!/usr/bin/env python3
 """Build the machine-readable rules index for the GovStack Cross-BB API Design Guide.
 
-This script is part of the guide's machine layer. It scans every rule page under
-`part-*/` and regenerates two artifacts at the book root:
+This script is part of the guide's machine layer. It scans two rule sets and
+regenerates two artifacts at the book root:
 
-  * `rules.yaml`       - one structured entry per rule (id, class, level, kinds,
-                         surface, page, anchor, and rule text).
-  * `all-rules.md`     - a human-facing "rules at a glance" page with one GFM
-                         table per section.
-  * `rules-by-kind.md` - the same rules grouped by the kind of API they apply
-                         to (read, write, events) plus the deployment profile.
+  * core rules           - every rule page under `part-*/`.
+  * draft profile rules  - every numbered rule page `profile-events/<n>-*.md`
+                           (the profile's `README.md` holds no rules and is
+                           not scanned).
+
+A rule id is unique across both sets, and each rule's section number matches
+its page's number in either set. A page may hold no numbered rules.
+
+  * `rules.yaml`   - one structured entry per rule (id, class, level, kinds,
+                     surface, page, anchor, and rule text): core rules under
+                     `rules`, draft profile rules under `profile_rules`.
+  * `all-rules.md` - a human-facing "rules at a glance" page with one GFM
+                     table per section, core first, then the draft profile.
+                     Its introduction lists the core rules that apply only to
+                     HTTP APIs with mutations, computed from the API kinds.
+
+A rule body runs from its `## ` heading to the next `## ` heading or the end
+of the page. Lines inside fenced code blocks are never headings. Unnumbered
+anchored headings are not rules. A deeper heading that carries an anchor tag
+(such as `### Note <a ...>`) may only sit under an unnumbered `## ` heading
+(for example "Good practice"). Inside a numbered rule it is an error.
 
 Rule bodies follow one convention: hidden rule-class metadata and the first
 paragraph carry the requirement, and that paragraph uses keywords of exactly
@@ -19,7 +34,7 @@ may only use weaker keywords. The level of the first paragraph is the rule's
 per-rule overrides).
 
 Each rule's generated verification block is presentation metadata sourced from
-`linter/coverage.yaml`. It is retained for the human indexes but excluded from
+`linter/coverage.yaml`. It is retained for the human index but excluded from
 the normative rule text and level calculation. Historical visible class badges
 remain readable so older fixtures and branches can still be checked.
 
@@ -28,13 +43,13 @@ re-run this script instead. Output is byte-reproducible: no timestamps, no
 machine-specific paths, stable ordering.
 
 Modes:
-  (default)   regenerate both files on disk and report what changed.
-  --check     regenerate in memory and diff against disk; exit 1 if either file
+  (default)   regenerate the two files on disk and report what changed.
+  --check     regenerate in memory and diff against disk; exit 1 if any file
               is stale (a missing file counts as stale), 0 otherwise.
 
 The script fails loudly (non-zero exit, message on stderr) on any malformed
 page: an anchor id that does not equal the expected stable anchor, an href that does not
-equal its id, a duplicate rule id, a rule id whose section does not match its
+equal its id, a rule id used twice (within or across the two rule sets), a rule id whose section does not match its
 page filename, an unrecognised surface, a first paragraph that mixes levels, a
 later paragraph stronger than the first, or a rule without an API kind.
 """
@@ -49,7 +64,7 @@ from pathlib import Path
 from anchors import expected_anchor
 
 GUIDE_NAME = "GovStack Cross-BB API Design Guide"
-GUIDE_VERSION = "0.3.0-draft"
+GUIDE_VERSION = "0.4.0-draft"
 
 # Regex for a heading line carrying an explicit anchor tag, e.g.
 #   ## 2.1 OpenAPI 3.1.0 required <a href="#21-openapi-310-required" id="21-openapi-310-required"></a>
@@ -61,6 +76,13 @@ RULE_TEXT_RE = re.compile(r"^(?P<id>\d+\.\d+) (?P<title>.+)$")
 # A line that looks like the start of a rule heading (used to detect a rule
 # heading whose anchor is missing or malformed).
 LOOKS_LIKE_RULE_RE = re.compile(r"^## \d+\.\d+(\s|$)")
+# A heading deeper than `##` that carries an anchor tag (href equal to id). It
+# is never a rule and may only sit under an unnumbered `## ` heading.
+DEEPER_ANCHORED_HEADING_RE = re.compile(
+    r'^#{3,6} .+ <a href="#(?P<href>[^"]+)" id="(?P=href)"></a>[ \t]*$'
+)
+# Opening of a fenced code block: three or more backticks or tildes.
+FENCE_OPEN_RE = re.compile(r"^[ \t]{0,3}(`{3,}|~{3,})")
 # Enforcement-class badge at the very start of a rule body.
 BADGE_RE = re.compile(r"^\*\*\[(?P<cls>M\+R|M|R)\]\*\* ")
 # Hidden enforcement-class metadata used by badge-free source pages.
@@ -89,13 +111,10 @@ LEVEL_RANK = {None: 0, "MAY": 1, "SHOULD": 2, "MUST": 3}
 # Kinds of API a rule applies to. `deployment` marks runtime obligations;
 # mixed rules also carry the API kinds for their specification declarations.
 KINDS = ("read", "write", "events", "deployment")
-KIND_LABELS = {
-    "read": "Read-only HTTP APIs",
-    "write": "HTTP APIs with mutations (in addition to the read-only rules)",
-    "events": "Event and webhook surfaces",
-    "deployment": "Deployment profile (runtime obligations)",
-}
 RULE_KINDS_FILE = "rule-kinds.json"
+PROFILE_DIR = "profile-events"
+PROFILE_TITLE = "Draft profile: broker events and signed delivery"
+PROFILE_README = f"{PROFILE_DIR}/README.md"
 
 class BuildError(Exception):
     """Raised when a page violates the format contract."""
@@ -385,7 +404,7 @@ def rule_kinds(rule_id, table):
 
 
 def check_kind_overrides(table, rule_ids):
-    """Every per-rule override must name a rule that exists."""
+    """Every per-rule override must name a rule that exists in either rule set."""
     stale = sorted(set(table["rules"]) - set(rule_ids))
     if stale:
         raise BuildError(f"{RULE_KINDS_FILE}: overrides for unknown rules: {', '.join(stale)}")
@@ -426,13 +445,58 @@ def compute_surface(lines, page_rel):
     raise BuildError(f"{page_rel}: no '**Applies to:**' line found in hint block")
 
 
-def discover_rule_pages(book_root):
-    pages = list(book_root.glob("part-*/*.md"))
+def sort_pages(pages):
     return sorted(pages, key=lambda p: (parse_section_number(p.name), p.name))
 
 
-def heading_indices(lines):
-    return [i for i, line in enumerate(lines) if line.startswith("## ")]
+def discover_rule_pages(book_root):
+    """Core rule pages."""
+    return sort_pages(book_root.glob("part-*/*.md"))
+
+
+def discover_profile_pages(book_root):
+    """Draft profile rule pages: numbered pages only, so the README is skipped."""
+    return sort_pages(book_root.glob(f"{PROFILE_DIR}/[0-9]*-*.md"))
+
+
+def indices_outside_fences(lines):
+    """Indices of the lines that are not inside a fenced code block. Fence
+    lines themselves are excluded too."""
+    kept = []
+    fence = None
+    for i, line in enumerate(lines):
+        if fence:
+            if re.match(rf"^[ \t]{{0,3}}{re.escape(fence[0])}{{{len(fence)},}}[ \t]*$", line):
+                fence = None
+            continue
+        opening = FENCE_OPEN_RE.match(line)
+        if opening:
+            fence = opening.group(1)
+            continue
+        kept.append(i)
+    return kept
+
+
+def heading_indices(lines, page_rel, outside):
+    """Lines that end a rule body: every `## ` heading outside fenced code.
+
+    Raises when a deeper anchored heading sits inside a numbered rule, because
+    its text would otherwise be part of that rule's body unnoticed."""
+    heads = []
+    enclosing_rule = None
+    for i in outside:
+        line = lines[i]
+        if line.startswith("## "):
+            heads.append(i)
+            rule = LOOKS_LIKE_RULE_RE.match(line)
+            enclosing_rule = line[3:].split(" ", 1)[0] if rule else None
+        elif enclosing_rule and DEEPER_ANCHORED_HEADING_RE.match(line):
+            raise BuildError(
+                f"{page_rel}:{i + 1}: anchored heading inside rule {enclosing_rule}: "
+                f"{line.strip()!r}. Remove the anchor or move the section under an "
+                "unnumbered '## ' heading such as 'Good practice'"
+            )
+    return heads
 
 
 def collect_page(book_root, page, seen_ids, kinds_table, errors=None):
@@ -445,12 +509,12 @@ def collect_page(book_root, page, seen_ids, kinds_table, errors=None):
     lines = page.read_text(encoding="utf-8").split("\n")
     h1_title = extract_h1(lines, page_rel)
     surface = compute_surface(lines, page_rel)
-    all_heads = heading_indices(lines)
+    outside = indices_outside_fences(lines)
+    all_heads = heading_indices(lines, page_rel, outside)
 
     rules = []
-    for idx, line in enumerate(lines):
-        if not line.startswith("## "):
-            continue
+    for idx in all_heads:
+        line = lines[idx]
         match = ANCHORED_HEADING_RE.match(line)
         if not match:
             if LOOKS_LIKE_RULE_RE.match(line):
@@ -491,7 +555,7 @@ def collect_page(book_root, page, seen_ids, kinds_table, errors=None):
                 f"section number {section_num}"
             )
 
-        # Body runs from after this heading to the next '## ' heading or EOF.
+        # Body runs from after this heading to the next body-ending heading or EOF.
         next_heads = [h for h in all_heads if h > idx]
         end = next_heads[0] if next_heads else len(lines)
         body_lines = lines[idx + 1 : end]
@@ -524,17 +588,24 @@ def collect_page(book_root, page, seen_ids, kinds_table, errors=None):
 
 
 def collect(book_root):
+    """Parse both rule sets.
+
+    Returns `((rules, page_infos), (profile_rules, profile_page_infos))`: the
+    core set and the draft profile set. Rule ids are unique across both."""
     seen_ids = set()
-    page_infos = []
     errors = []
     kinds_table = load_rule_kinds(book_root)
-    for page in discover_rule_pages(book_root):
-        page_infos.append(collect_page(book_root, page, seen_ids, kinds_table, errors))
+    rule_sets = []
+    for pages in (discover_rule_pages(book_root), discover_profile_pages(book_root)):
+        page_infos = [
+            collect_page(book_root, page, seen_ids, kinds_table, errors) for page in pages
+        ]
+        rules = [rule for info in page_infos for rule in info["rules"]]
+        rule_sets.append((rules, page_infos))
     if errors:
         raise BuildError(f"{len(errors)} rule bodies break the level convention:\n  " + "\n  ".join(errors))
     check_kind_overrides(kinds_table, seen_ids)
-    rules = [rule for info in page_infos for rule in info["rules"]]
-    return rules, page_infos
+    return tuple(rule_sets)
 
 
 def js(value):
@@ -548,18 +619,11 @@ def inline_list(items):
     return "[" + ", ".join(js(item) for item in items) + "]"
 
 
-def render_rules_yaml(rules):
-    lines = [
-        "# GENERATED FILE. DO NOT HAND-EDIT.",
-        "# Regenerate with: python3 tools/build_rules_index.py",
-        "#",
-        "# Invariant: for each rule, `page` + `anchor` locate it in the book.",
-        "# The same `#anchor` fragment resolves on both GitHub and GitBook.",
-        f"guide: {GUIDE_NAME}",
-        f"version: {GUIDE_VERSION}",
-        f"rule_count: {len(rules)}",
-        "rules:",
-    ]
+def yaml_rule_list(key, rules):
+    """A top-level YAML list of rule entries; an empty list renders as `[]`."""
+    if not rules:
+        return [f"{key}: []"]
+    lines = [f"{key}:"]
     for rule in rules:
         lines.append(f"- id: {js(rule['id'])}")
         lines.append(f"  title: {js(rule['title'])}")
@@ -570,6 +634,25 @@ def render_rules_yaml(rules):
         lines.append(f"  page: {rule['page']}")
         lines.append(f"  anchor: {rule['anchor']}")
         lines.append(f"  text: {js(rule['text'])}")
+    return lines
+
+
+def render_rules_yaml(rules, profile_rules=()):
+    lines = [
+        "# GENERATED FILE. DO NOT HAND-EDIT.",
+        "# Regenerate with: python3 tools/build_rules_index.py",
+        "#",
+        "# Invariant: for each rule, `page` + `anchor` locate it in the book.",
+        "# The same `#anchor` fragment resolves on both GitHub and GitBook.",
+        "# `rules` holds the core rules. `profile_rules` holds the rules of the",
+        f"# draft profile in {PROFILE_DIR}/, which are not part of the core.",
+        f"guide: {GUIDE_NAME}",
+        f"version: {GUIDE_VERSION}",
+        f"rule_count: {len(rules)}",
+        f"profile_rule_count: {len(profile_rules)}",
+    ]
+    lines += yaml_rule_list("rules", rules)
+    lines += yaml_rule_list("profile_rules", profile_rules)
     return "\n".join(lines) + "\n"
 
 
@@ -577,34 +660,24 @@ def escape_cell(text):
     return text.replace("\\", "\\\\").replace("|", "\\|")
 
 
-def render_all_rules_md(page_infos):
-    lines = [
-        "---",
-        'description: "Every rule in the guide: verification approach, level, '
-        'API kinds, surface, and a link."',
-        "---",
-        "",
-        "# Rules at a glance",
-        "",
-        "This page is generated from the section pages by `tools/build_rules_index.py`; "
-        "do not edit it by hand. Verification summaries come from "
-        "[`linter/coverage.yaml`](linter/coverage.yaml). The coverage check, "
-        "`node linter/scripts/generate-verification.mjs --check`, keeps the source "
-        "details aligned with that manifest; see "
-        "[§1.9](1-introduction.md#19-rule-enforcement-classes).",
-        "",
-    ]
+def plural_rules(count):
+    return f"{count} rule{'s' if count != 1 else ''}"
+
+
+def all_rules_tables(page_infos, heading_level):
+    """One table per page that holds rules; pages without rules are skipped."""
+    lines = []
     for info in page_infos:
         if not info["rules"]:
             continue
-        lines.append(f"## {info['h1_title']}")
+        lines.append(f"{heading_level} {info['h1_title']}")
         lines.append("")
         lines.append("| Rule | Verification | Level | Applies to | Surface | Title |")
         lines.append("| --- | --- | --- | --- | --- | --- |")
         for rule in info["rules"]:
-            rule_cell = f"[{rule['id']}]({rule['page']}#{rule['anchor']})"
+            rule_cell = rule_link(rule)
             verification_cell = escape_cell(rule.get("verification_summary") or "—")
-            level_cell = rule["level"] or "—"
+            level_cell = rule["level"] or "none"
             kinds_cell = ", ".join(rule["kinds"])
             surface_cell = rule["surface"]
             title_cell = escape_cell(rule["title"])
@@ -613,46 +686,108 @@ def render_all_rules_md(page_infos):
                 f"{kinds_cell} | {surface_cell} | {title_cell} |"
             )
         lines.append("")
-    return "\n".join(lines).rstrip("\n") + "\n"
+    return lines
 
 
-def render_rules_by_kind_md(rules):
+def rule_link(rule):
+    return f"[{rule['id']}]({rule['page']}#{rule['anchor']})"
+
+
+def join_words(items):
+    """`a`, `a and b`, or `a, b and c`."""
+    if len(items) <= 2:
+        return " and ".join(items)
+    return ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def mutation_only_sentence(rules):
+    """The sentence naming the core rules whose only kind is `write`, or None."""
+    selected = [rule_link(rule) for rule in rules if rule["kinds"] == ["write"]]
+    if not selected:
+        return None
+    if len(selected) == 1:
+        return f"One core rule applies only to HTTP APIs with mutations: {selected[0]}."
+    return (
+        f"These {len(selected)} core rules apply only to HTTP APIs with mutations: "
+        f"{join_words(selected)}."
+    )
+
+
+def all_rules_intro(rules, profile_rules):
+    core_count = len(rules)
+    profile_count = len(profile_rules)
+    core = f"all {core_count} core rules" if core_count != 1 else "the 1 core rule"
+    profile_link = f"[draft profile for broker events and signed delivery]({PROFILE_README})"
+    if profile_count:
+        scope = (
+            f"This page lists {core} of the guide, then the "
+            f"{plural_rules(profile_count)} of the {profile_link} in their own section at the end. "
+        )
+    else:
+        scope = f"This page lists {core} of the guide. "
+    paragraphs = [
+        scope
+        + "For each rule it gives the requirement level, the kinds of API the rule applies to, "
+        "and how it is verified. The Verification column summarises the Verification details "
+        "written under each rule, described in "
+        "[§1.9](1-introduction.md#19-rule-enforcement-classes).",
+    ]
+    applies = [
+        "The Applies to column names the kinds of API a rule covers: read for read-only HTTP APIs, "
+        "write for HTTP APIs that create, change or delete data, and events for event and "
+        "webhook surfaces. A rule marked read and write applies to every HTTP API."
+    ]
+    sentence = mutation_only_sentence(rules)
+    if sentence:
+        applies.append(sentence)
+    if any("deployment" in rule["kinds"] for rule in profile_rules):
+        applies.append(
+            "In the draft profile, deployment marks a run-time obligation that is checked "
+            "against an implementation, not against the specification."
+        )
+    applies.append(
+        "[§1.11](1-introduction.md#111-which-rules-apply-to-your-api) explains how to find "
+        "the rules that apply to your API."
+    )
+    paragraphs.append(" ".join(applies))
+    return paragraphs
+
+
+def render_all_rules_md(page_infos, profile_page_infos=()):
+    rules = [rule for info in page_infos for rule in info["rules"]]
+    profile_rules = [rule for info in profile_page_infos for rule in info["rules"]]
     lines = [
         "---",
-        'description: "The rules that apply to each kind of API: read-only, read-write, events, and the deployment profile."',
+        'description: "Every core rule and draft profile rule with its level, the kinds of API '
+        'it applies to, how it is verified, and a link."',
         "---",
         "",
-        "# Rules by API kind",
+        "<!-- generated by tools/build_rules_index.py, do not edit by hand -->",
         "",
-        "This page is generated from the section pages and `tools/rule-kinds.json` by "
-        "`tools/build_rules_index.py`; do not edit it by hand. A read-write HTTP API "
-        "follows the read-only list plus the mutations list. Rules apply where their "
-        "stated conditions hold. A rule listed for both an API kind and deployment "
-        "has specification declarations and runtime obligations assessed separately. "
-        "Verification summaries come from [`linter/coverage.yaml`](linter/coverage.yaml); "
-        "the coverage check, `node linter/scripts/generate-verification.mjs --check`, "
-        "keeps the generated source details aligned with that manifest. Level is the requirement "
-        "level of the rule's first paragraph; see "
-        "[§1.11](1-introduction.md#111-which-rules-apply-to-your-api).",
+        "# Rules at a glance",
         "",
     ]
-    for kind in KINDS:
-        selected = [rule for rule in rules if kind in rule["kinds"]]
-        lines.append(f"## {KIND_LABELS[kind]}")
+    for paragraph in all_rules_intro(rules, profile_rules):
+        lines += [paragraph, ""]
+    lines += all_rules_tables(page_infos, "##")
+    if profile_rules:
+        lines.append(f"## {PROFILE_TITLE}")
         lines.append("")
-        lines.append(f"{len(selected)} rule{'s' if len(selected) != 1 else ''}.")
+        lines.append(
+            f"These rules belong to the [draft profile]({PROFILE_README}). "
+            "They are not part of the core rules."
+        )
         lines.append("")
-        lines.append("| Rule | Level | Verification | Title |")
-        lines.append("| --- | --- | --- | --- |")
-        for rule in selected:
-            rule_cell = f"[{rule['id']}]({rule['page']}#{rule['anchor']})"
-            verification_cell = escape_cell(rule.get("verification_summary") or "—")
-            lines.append(
-                f"| {rule_cell} | {rule['level'] or '—'} | {verification_cell} | "
-                f"{escape_cell(rule['title'])} |"
-            )
-        lines.append("")
+        lines += all_rules_tables(profile_page_infos, "###")
     return "\n".join(lines).rstrip("\n") + "\n"
+
+
+def render_targets(book_root, rules, page_infos, profile_rules, profile_page_infos):
+    """The generated files and their content, in write order."""
+    return [
+        (book_root / "rules.yaml", render_rules_yaml(rules, profile_rules)),
+        (book_root / "all-rules.md", render_all_rules_md(page_infos, profile_page_infos)),
+    ]
 
 
 def write_lf(path, content):
@@ -660,7 +795,11 @@ def write_lf(path, content):
         handle.write(content)
 
 
-def run_check(targets, rule_count):
+def count_summary(rule_count, profile_rule_count):
+    return f"{rule_count} core rules, {profile_rule_count} draft profile rules"
+
+
+def run_check(targets, rule_count, profile_rule_count):
     mismatch = False
     for path, content in targets:
         if not path.exists():
@@ -687,11 +826,14 @@ def run_check(targets, rule_count):
             file=sys.stderr,
         )
         return 1
-    print(f"check passed: generated rule pages are up to date ({rule_count} rules)")
+    print(
+        "check passed: generated rule pages are up to date "
+        f"({count_summary(rule_count, profile_rule_count)})"
+    )
     return 0
 
 
-def run_write(targets, page_infos, rule_count):
+def run_write(targets, page_infos, rule_count, profile_rule_count):
     for path, content in targets:
         if not path.exists():
             status = "created"
@@ -702,7 +844,7 @@ def run_write(targets, page_infos, rule_count):
         write_lf(path, content)
         print(f"{status}: {path.name}")
     page_count = len([info for info in page_infos if info["rules"]])
-    print(f"wrote {rule_count} rules across {page_count} pages")
+    print(f"wrote {count_summary(rule_count, profile_rule_count)} across {page_count} pages")
     return 0
 
 
@@ -717,20 +859,18 @@ def main(argv=None):
 
     book_root = Path(__file__).resolve().parent.parent
     try:
-        rules, page_infos = collect(book_root)
+        (rules, page_infos), (profile_rules, profile_page_infos) = collect(book_root)
     except BuildError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
-    targets = [
-        (book_root / "rules.yaml", render_rules_yaml(rules)),
-        (book_root / "all-rules.md", render_all_rules_md(page_infos)),
-        (book_root / "rules-by-kind.md", render_rules_by_kind_md(rules)),
-    ]
+    targets = render_targets(book_root, rules, page_infos, profile_rules, profile_page_infos)
 
     if args.check:
-        return run_check(targets, len(rules))
-    return run_write(targets, page_infos, len(rules))
+        return run_check(targets, len(rules), len(profile_rules))
+    return run_write(
+        targets, page_infos + profile_page_infos, len(rules), len(profile_rules)
+    )
 
 
 if __name__ == "__main__":

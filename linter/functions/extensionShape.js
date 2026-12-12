@@ -3,7 +3,7 @@ import { isObject, toRegExp, SEMVER_PATTERN } from './lib/util.js';
 /**
  * extensionShape — validate the presence and shape of an `x-govstack-*`
  * extension on a container object (operation, info, message, …). Drives the
- * §18.7 deprecation metadata and §20.3 guide metadata.
+ * §18.7 deprecation metadata and the chapter 20 repository convention for guide metadata.
  *
  * `given` should select the container that carries the extension (e.g. an
  * operation, or `$.info`).

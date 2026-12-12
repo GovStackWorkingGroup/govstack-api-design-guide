@@ -46,7 +46,7 @@ function checkEnums(schema, path, results) {
 }
 
 /**
- * bodyExamplesAndEnums — guide 4.2 (proxy): every request/response body (and
+ * bodyExamplesAndEnums — guide 4.1 (proxy): every request/response body (and
  * AsyncAPI message) SHOULD have at least one example; every `enum` MUST
  * document what its values mean.
  *

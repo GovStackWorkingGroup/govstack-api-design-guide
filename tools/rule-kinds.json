@@ -17,29 +17,14 @@
     "16": ["events"],
     "17": ["events"],
     "18": ["read", "write", "events"],
-    "19": ["read", "write", "events"],
-    "20": ["read", "write", "events"]
+    "19": ["read", "write", "events"]
   },
   "rules": {
     "6.1": ["read", "write"],
-    "6.3": ["deployment"],
     "6.6": ["read", "write"],
     "7.2": ["write"],
-    "7.3": ["write"],
-    "7.4": ["write"],
-    "7.9": ["write"],
-    "7.15": ["write"],
-    "7.17": ["write"],
-    "7.19": ["write"],
-    "8.3": ["write"],
-    "11.5": ["deployment"],
     "11.6": ["events"],
-    "14.2": ["read", "write", "deployment"],
-    "14.4": ["deployment"],
-    "14.5": ["deployment"],
     "16.7": ["deployment"],
-    "18.7": ["events"],
-    "19.1": ["deployment"],
-    "19.2": ["deployment"]
+    "18.7": ["events"]
   }
 }

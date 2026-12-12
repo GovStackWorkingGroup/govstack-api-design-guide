@@ -198,6 +198,159 @@ test('--check reports drift, while write mode converges and then passes', async 
   assert.match(await readFile(join(partDir, '1-fixture.md'), 'utf8'), /Automated specification check\./);
 });
 
+const SECTIONED_COVERAGE = `
+guide_version: "test"
+rules:
+  - id: "1.1"
+    class: "M"
+    status: implemented
+    spectral_rules: [govstack-1.1]
+    note: "maintainer evidence: checks the declaration"
+    detail: "checks the declaration"
+profile_rules:
+  - id: "17.1"
+    class: "M+R"
+    status: implemented
+    spectral_rules: [govstack-17.1]
+    note: "maintainer evidence: checks the operation action"
+    detail: "checks the operation action"
+conventions:
+  - id: one-canonical-openapi-entrypoint
+    was: "2.2"
+    status: driver
+    spectral_rules: []
+    note: "maintainer evidence: repository file tree"
+    detail: "checks the canonical entrypoint"
+advisory_checks:
+  - check: govstack-7.18
+    was: "7.18"
+    topic: "405 with an Allow header"
+    page: part-b/7-http-status-codes.md
+    anchor: good-practice
+    strict: false
+    note: "maintainer evidence: every 405 response declares Allow"
+`;
+
+test('takes rule entries from rules and profile_rules, and none from conventions or advisory checks', () => {
+  assert.deepEqual([...parseCoverage(SECTIONED_COVERAGE).keys()], ['1.1', '17.1']);
+});
+
+test('rejects an id listed in both rules and profile_rules', () => {
+  const source = SECTIONED_COVERAGE.replace('  - id: "17.1"', '  - id: "1.1"');
+  assert.throws(() => parseCoverage(source), /duplicate coverage entry.*1\.1/i);
+});
+
+test('rejects a profile_rules section that is not an array', () => {
+  assert.throws(
+    () => parseCoverage('rules: []\nprofile_rules: {}\n'),
+    /profile_rules must be an array/i,
+  );
+});
+
+test('rejects a convention detail that breaks the reader-text rules', () => {
+  const source = SECTIONED_COVERAGE.replace('checks the canonical entrypoint', 'checks the entrypoint — and copies');
+  assert.throws(
+    () => parseCoverage(source),
+    /coverage entry one-canonical-openapi-entrypoint detail must not contain an em dash/i,
+  );
+});
+
+test('keeps unanchored sub-headings in the rule and anchored ones under an unnumbered H2 outside it', () => {
+  const coverage = parseCoverage(SECTIONED_COVERAGE);
+  const source = `## 1.1 Rule <a href="#11-rule" id="11-rule"></a>
+
+**[M]** Normative text.
+
+### Worked example
+
+The unanchored sub-heading stays inside the rule.
+
+## Good practice <a href="#good-practice" id="good-practice"></a>
+
+### Keep path nesting shallow <a href="#keep-path-nesting-shallow" id="keep-path-nesting-shallow"></a>
+
+A good-practice item is not part of the rule.
+`;
+  const result = transformGuideFile(source, coverage, 'fixture.md');
+
+  assert.equal(result.match(/<!-- verification:start -->/g)?.length, 1);
+  assert.ok(result.indexOf('### Worked example') < result.indexOf('<!-- verification:start -->'));
+  assert.match(result, /<!-- verification:end -->\n\n## Good practice <a /);
+  assert.match(result, /### Keep path nesting shallow <a [^\n]*\n\nA good-practice item is not part of the rule\.\n$/);
+  assert.equal(transformGuideFile(result, coverage, 'fixture.md'), result);
+});
+
+test('rejects an anchored sub-heading directly under a numbered rule', () => {
+  const source = `## 1.1 Rule <a href="#11-rule" id="11-rule"></a>
+
+**[M]** Normative text.
+
+#### Leave no placeholder text <a href="#leave-no-placeholder-text" id="leave-no-placeholder-text"></a>
+
+Text that would otherwise belong to no rule.
+`;
+  assert.throws(
+    () => transformGuideFile(source, parseCoverage(SECTIONED_COVERAGE), 'part-a/fixture.md'),
+    (error) => /part-a\/fixture\.md/.test(error.message)
+      && /rule 1\.1/.test(error.message)
+      && /Leave no placeholder text/.test(error.message)
+      && /remove the anchor or move the section under an unnumbered H2/i.test(error.message),
+  );
+});
+
+test('leaves a page with no numbered rules unchanged', () => {
+  const source = `# Conformance
+
+## Repository conventions <a href="#repository-conventions" id="repository-conventions"></a>
+
+### One canonical OpenAPI entrypoint <a href="#one-canonical-openapi-entrypoint" id="one-canonical-openapi-entrypoint"></a>
+
+**[M+R]** The specification **MUST** have one entrypoint.
+`;
+  assert.equal(transformGuideFile(source, parseCoverage(SECTIONED_COVERAGE), 'fixture.md'), source);
+});
+
+test('processes profile pages but not the profile README', async (t) => {
+  const root = await mkdtemp(join(tmpdir(), 'govstack-verification-profile-test-'));
+  t.after(async () => rm(root, { recursive: true, force: true }));
+  await mkdir(join(root, 'linter'), { recursive: true });
+  await mkdir(join(root, 'part-a'), { recursive: true });
+  await mkdir(join(root, 'part-e'), { recursive: true });
+  await mkdir(join(root, 'profile-events'), { recursive: true });
+  const readme = '# Draft profile\n\n## 3.1 Listed in the index <a href="#31-listed" id="31-listed"></a>\n\nIndex text.\n';
+  await writeFile(join(root, 'linter', 'coverage.yaml'), SECTIONED_COVERAGE);
+  await writeFile(join(root, 'part-a', '1-fixture.md'), '## 1.1 Rule <a href="#11-rule" id="11-rule"></a>\n\n**[M]** Text.\n');
+  await writeFile(join(root, 'part-e', '20-fixture.md'), '# No numbered rules\n\nConventions only.\n');
+  await writeFile(join(root, 'profile-events', '17-fixture.md'), '## 17.1 Action <a href="#171-action" id="171-action"></a>\n\n**[M+R]** Text.\n');
+  await writeFile(join(root, 'profile-events', 'README.md'), readme);
+
+  await assert.rejects(
+    generateVerificationDetails({ guideDir: root, check: true }),
+    /verification details are out of date: part-a\/1-fixture\.md, profile-events\/17-fixture\.md$/,
+  );
+  assert.deepEqual(await generateVerificationDetails({ guideDir: root }), [
+    'part-a/1-fixture.md',
+    'profile-events/17-fixture.md',
+  ]);
+  assert.deepEqual(await generateVerificationDetails({ guideDir: root, check: true }), []);
+  assert.match(await readFile(join(root, 'profile-events', '17-fixture.md'), 'utf8'), /checks the operation action/);
+  assert.equal(await readFile(join(root, 'profile-events', 'README.md'), 'utf8'), readme);
+});
+
+test('rejects a profile coverage entry without a profile page', async (t) => {
+  const root = await mkdtemp(join(tmpdir(), 'govstack-verification-profile-missing-test-'));
+  t.after(async () => rm(root, { recursive: true, force: true }));
+  await mkdir(join(root, 'linter'), { recursive: true });
+  await mkdir(join(root, 'part-a'), { recursive: true });
+  await writeFile(join(root, 'linter', 'coverage.yaml'), SECTIONED_COVERAGE);
+  await writeFile(join(root, 'part-a', '1-fixture.md'), '## 1.1 Rule <a href="#11-rule" id="11-rule"></a>\n\n**[M]** Text.\n');
+
+  await assert.rejects(
+    generateVerificationDetails({ guideDir: root, check: true }),
+    /coverage entry 17\.1 has no matching source rule/,
+  );
+});
+
 function entryWith(fields) {
   const lines = Object.entries(fields).map(([key, value]) => `    ${key}: ${JSON.stringify(value)}`);
   return `rules:\n  - id: "3.4"\n    class: "M"\n    status: implemented\n${lines.join('\n')}\n`;

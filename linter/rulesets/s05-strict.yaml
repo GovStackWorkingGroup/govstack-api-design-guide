@@ -1,5 +1,10 @@
-# STRICT-only rules for §5 — noisy lexical heuristics, opt-in via
-# ../strict.yaml. All at severity `warn` per
+# STRICT-only rules for §5 — noisy lexical heuristics, opt-in via ../strict.yaml.
+#
+# Guide version 0.4.0-draft. Check names keep their 0.3.0 rule numbers. The
+# message prefix and documentationUrl name what each check reports against.
+#   core rules: 5.2 (govstack-5.7).
+#
+# All at severity `warn` per
 # ../README.md#rule-naming-and-severities, regardless of the guide rule's own
 # strength. Source text: ../../rules.yaml.
 functionsDir: "../functions"
@@ -27,13 +32,14 @@ rules:
         exceptions: [health, ready]
         actionLeaves: [search, lookup]
 
+  # Reports against rule 5.2 [M+R]. The check keeps its 5.7 name: that content is part of rule 5.2.
   # 5.7 [M+R] SHOULD NOT — verbs in CRUD paths. Lexical dictionary heuristic;
   # see functions/s05-actionVerbs.js. Domain actions use action sub-resources
   # under 5.8; their semantics require review.
   govstack-5.7:
-    description: "Verbs should not appear in paths for CRUD operations (guide 5.7, [M+R], strict heuristic)."
-    message: "[5.7][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/5-url-structure-and-versioning.md#57-no-verbs-in-crud-paths
+    description: "Verbs should not appear in paths for CRUD operations (guide 5.2, [M+R], strict heuristic)."
+    message: "[5.2][M+R] {{error}}"
+    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/5-url-structure-and-versioning.md#52-plural-noun-resources
     severity: warn
     formats: [oas3_1]
     given: $.paths

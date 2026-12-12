@@ -7,13 +7,13 @@ info:
     name: Sample BB Team
     url: https://example.org/contact
   x-govstack-api-guide:
-    version: 0.3.0-draft
-    rulesetVersion: 0.3.0-draft
+    version: 0.4.0-draft
+    rulesetVersion: 0.4.0-draft
     exceptions:
-      - rule: "9.3"
+      - rule: "9.2"
         scope: /components/schemas/Legacy/properties/enabled
-        rationale: Temporary compatibility exception for a reviewed legacy boolean field.
-        record: https://example.org/exceptions/RULE-9.3
+        rationale: Temporary compatibility exception for a reviewed legacy field name.
+        record: https://example.org/exceptions/RULE-9.2
         reviewedBy: API Working Group
         reviewedAt: "2026-07-10"
         expiresAt: "2099-12-31"

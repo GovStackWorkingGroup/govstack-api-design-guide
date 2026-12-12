@@ -1,5 +1,5 @@
 ---
-description: "Rules governing AsyncAPI channel addressing, payload structure, message headers, protocol bindings, and examples for brokered and event-stream surfaces."
+description: "Draft profile for broker events: rules for AsyncAPI channel addressing, payload structure, message headers, protocol bindings, and examples on brokered and event-stream surfaces."
 ---
 
 # 17. AsyncAPI channel documentation rules
@@ -7,7 +7,7 @@ description: "Rules governing AsyncAPI channel addressing, payload structure, me
 {% hint style="info" %}
 **Intent.** AsyncAPI documents brokered CloudEvents channels and event streams other than HTTP push webhooks. It does not replace CloudEvents or turn broker operations into a universal abstraction. It makes the portable contract complete enough that an integrator can see what a BB publishes or consumes, on which channels, under which security model, and which transport behaviours are safe to rely on.
 
-**Applies to:** AsyncAPI surface. If a BB exposes no brokered or event-stream surface (only synchronous REST and/or HTTP push webhooks), [§3](../part-a/3-asyncapi-document-standards.md) and [§17](../part-d/17-asyncapi-channel-rules.md) do not apply.
+**Applies to:** AsyncAPI surface. This page is part of the [draft profile for broker events and signed delivery](README.md) and is outside the core rules. If a BB exposes no brokered or event-stream surface (only synchronous REST and/or HTTP push webhooks), [§3](3-asyncapi-document-standards.md) and §17 do not apply.
 {% endhint %}
 
 ## 17.1 Send and receive perspective <a href="#171-send-and-receive-perspective" id="171-send-and-receive-perspective"></a>
@@ -26,7 +26,7 @@ The linter checks that every operation sets `action` to `send` or `receive`. A r
 
 <!-- rule-class: M+R -->
 
-Each entry under AsyncAPI `channels` **MUST** use a stable logical ID and document its mapping to the protocol-native address. The Channel Object `address` **MUST** use the chosen protocol's native destination syntax, such as an MQTT topic, AMQP routing key, Kafka topic, or WebSocket/SSE path, and **MUST NOT** be forced into reverse-DNS form when that would change protocol semantics.
+Each entry under AsyncAPI `channels` **MUST** use a stable logical ID and document its mapping to the protocol-native address. The Channel Object `address` **MUST** use the chosen protocol's native destination syntax, such as an MQTT topic, AMQP routing key, Kafka topic, or WebSocket/SSE path, and **MUST NOT** be forced into reverse-DNS form when that would change protocol semantics. A major version increment **MUST** be visible in the canonical AsyncAPI document through the surface's declared versioning mechanism. Protocol-native addresses **MUST NOT** be rewritten solely to carry a guide-specific version shape.
 
 New GovStack channel IDs **SHOULD** use `global.govstack.{bb-code}.v{major}.{resource}.{event}`, with the registered code from [§9.11](../part-c/9-json-conventions-and-naming.md#911-single-registered-bb-code).
 
@@ -92,7 +92,7 @@ For messages that look like CloudEvents, the linter checks `contentType` is `app
 
 Each BB **MUST** define its Message Objects locally. A domain-event message payload **MUST** use a CloudEvents-conforming envelope with a local schema that specialises the event `type` and, when present, `data`. A rejection message **MUST** either reference the shared `GovStackAsyncError` schema directly or use it as CloudEvent `data`. Operation message references **MUST** point to the relevant message entries under the operation's referenced channel, per AsyncAPI 3. Security schemes, headers, examples, correlation, and protocol bindings remain local because they require BB- or transport-specific values.
 
-The payload **SHOULD** compose `#/components/schemas/CloudEventEnvelope` from the pinned, vendored `govstack-asyncapi-common.yaml` when its constraints fit the BB contract. A BB **MAY** define a local envelope for another stable event-type namespace permitted by [§16.3](16-cloudevents-and-webhooks.md#163-reverse-dns-event-types); the shared envelope constrains `type` to the `global.govstack` namespace. Both choices follow [§17.6](#176-structured-cloudevents-json-payloads). Bare `GovStackAsyncError` messages use `application/json`; CloudEvents wrapping that error under `data` use `application/cloudevents+json`, as described in [§11.6](../part-c/11-errors.md#116-transport-neutral-asynchronous-errors).
+The payload **SHOULD** compose `#/components/schemas/CloudEventEnvelope` from the pinned, vendored `govstack-asyncapi-common.yaml` when its constraints fit the BB contract. A BB **MAY** define a local envelope for another stable event-type namespace permitted by [§16.2](../part-d/16-cloudevents-and-webhooks.md#162-cloudevents-envelope-required); the shared envelope constrains `type` to the `global.govstack` namespace. Both choices follow [§17.6](#176-structured-cloudevents-json-payloads). Bare `GovStackAsyncError` messages use `application/json`; CloudEvents wrapping that error under `data` use `application/cloudevents+json`, as described in [§11.6](11-asynchronous-errors.md#116-transport-neutral-asynchronous-errors).
 
 **Example (informative).** A local Message Object using the shared envelope:
 
@@ -125,7 +125,7 @@ The linter checks that a payload recognisable as an asynchronous error, or one t
 
 <!-- rule-class: M+R -->
 
-GovStack-owned transport/application message headers **MUST NOT** use the `X-` prefix. Structured CloudEvents messages that participate in a distributed trace **MUST** carry the standard CloudEvents distributed-tracing extension attribute `traceparent`. If optional signing is adopted, signature metadata **MUST** follow [§16.6](../part-d/16-cloudevents-and-webhooks.md#166-signature-metadata-when-used). Command-like messages that create resources, move value, or trigger non-idempotent processing **MUST** carry an idempotency key: structured CloudEvents commands **MUST** use `idempotencykey`.
+GovStack-owned transport/application message headers **MUST NOT** use the `X-` prefix. Structured CloudEvents messages that participate in a distributed trace **MUST** carry the standard CloudEvents distributed-tracing extension attribute `traceparent`. If optional signing is adopted, signature metadata **MUST** follow [§16.6](16-signed-event-delivery.md#166-signature-metadata-when-used). Command-like messages that create resources, move value, or trigger non-idempotent processing **MUST** carry an idempotency key: structured CloudEvents commands **MUST** use `idempotencykey`.
 
 GovStack-owned transport/application message headers **SHOULD** use camelCase. Structured CloudEvents messages that participate in a distributed trace **MAY** also carry `tracestate`; workflow metadata **MAY** use the extension attributes `correlationid` and `causationid`. CloudEvents extension names are lowercase. Transport headers **MAY** mirror these values where broker tooling requires it, but the CloudEvent remains normative. Non-CloudEvents commands **SHOULD** use `idempotencyKey`.
 
@@ -151,7 +151,7 @@ The linter warns when a component message header is a near miss for the localisa
 
 <!-- rule-class: M+R -->
 
-AsyncAPI security schemes **MUST** be declared under `components.securitySchemes` and applied on `servers`, `operations`, or both so every operation is covered. Optional message signing ([§16.5](../part-d/16-cloudevents-and-webhooks.md#165-optional-signed-event-delivery)) is message-level integrity and **MUST NOT** be treated as a substitute for broker, server, or operation authentication.
+AsyncAPI security schemes **MUST** be declared under `components.securitySchemes` and applied on `servers`, `operations`, or both so every operation is covered. Optional message signing ([§16.5](16-signed-event-delivery.md#165-optional-signed-event-delivery)) is message-level integrity and **MUST NOT** be treated as a substitute for broker, server, or operation authentication.
 
 <!-- verification:start -->
 **Verification:** Automated specification check. Semantic review is also required.
@@ -227,7 +227,7 @@ The linter does not check this rule. A reviewer checks that standard bindings co
 
 <!-- rule-class: M+R -->
 
-Command-like messages that can be rejected asynchronously **MUST** define a rejection or failure message using `GovStackAsyncError` from [§11.6](../part-c/11-errors.md#116-transport-neutral-asynchronous-errors), not an artificial RFC 9457 HTTP `status`. The error message **MUST** be correlated to the original message using [§17.8](#178-message-headers-and-idempotency-metadata) or an equivalent protocol binding.
+Command-like messages that can be rejected asynchronously **MUST** define a rejection or failure message using `GovStackAsyncError` from [§11.6](11-asynchronous-errors.md#116-transport-neutral-asynchronous-errors), not an artificial RFC 9457 HTTP `status`. The error message **MUST** be correlated to the original message using [§17.8](#178-message-headers-and-idempotency-metadata) or an equivalent protocol binding.
 
 <!-- verification:start -->
 **Verification:** Partial linter check. Remaining clauses need separate verification. Semantic review is also required.

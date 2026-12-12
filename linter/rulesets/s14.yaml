@@ -1,7 +1,12 @@
 # Rules for §14 idempotency — generated from the guide.
 #
-# Implements 14.1 (partial-proxy). 14.2/14.4/14.5 are runtime and 14.3/14.6 are
-# human review (see coverage.yaml). Source text: ../../rules.yaml.
+# Guide version 0.4.0-draft. Check names keep their 0.3.0 rule numbers. The
+# message prefix and documentationUrl name what each check reports against.
+#   core rules: 14.1.
+#
+# Check names: 14.1 (partial-proxy). 14.2/14.4/14.5 are runtime (proposed for
+# the GovStack CFR) and 14.3/14.6 (part of 14.1) are human review (see
+# coverage.yaml). Source text: ../../rules.yaml.
 functionsDir: "../functions"
 functions:
   - s14-idempotencyKey

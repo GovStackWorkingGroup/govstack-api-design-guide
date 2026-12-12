@@ -15,6 +15,11 @@ content) and enforces the book's internal-consistency contract:
   5. No page is an orphan (unreachable from SUMMARY.md).
   6. Every page opens with `---`, carries a double-quoted `description:` line, and
      closes its frontmatter.
+  7. No page links to a repository-only file (see REPOSITORY_ONLY_FILES).
+
+Repository-only Markdown files, such as `CONTRIBUTING.md`, live in the
+repository but are not published on the site. They are not pages: they need no
+frontmatter and no SUMMARY.md entry. Their own links are still checked.
 
 Exit status is 0 with a one-line summary when everything passes, or 1 with every
 failure listed on stderr. There are no silent skips: if a check cannot run (for
@@ -34,6 +39,10 @@ ANCHOR_RE = re.compile(r'<a href="#(?P<href>[^"]*)" id="(?P<id>[^"]*)"></a>')
 DESCRIPTION_RE = re.compile(r'^description:\s*".*"\s*$')
 
 SKIP_LINK_PREFIXES = ("http://", "https://", "mailto:")
+
+# Markdown files, relative to the book root, that belong to the repository and
+# are not published as site pages.
+REPOSITORY_ONLY_FILES = ("CONTRIBUTING.md",)
 
 def iter_markdown_links(line):
     """Yield (target, column) for every `[text](target)` link on a line.
@@ -89,6 +98,8 @@ class Checker:
             for p in book_root.rglob("*.md")
             if p.relative_to(book_root).parts[0] != "linter"
         )
+        self.repository_only = {book_root / rel for rel in REPOSITORY_ONLY_FILES}
+        self.pages = [p for p in self.md_files if p not in self.repository_only]
         # Per-file data keyed by absolute Path.
         self.anchors = {}  # path -> set of anchor ids
         self.links = []  # (path, lineno, target)
@@ -110,7 +121,7 @@ class Checker:
         for path in self.md_files:
             lines = path.read_text(encoding="utf-8").split("\n")
             is_summary = self.rel(path) == "SUMMARY.md"
-            if not is_summary:
+            if not is_summary and path not in self.repository_only:
                 self.check_frontmatter(path, lines)
             self.collect_anchors(path, lines)
             self.collect_links(path, lines)
@@ -193,6 +204,13 @@ class Checker:
                     f"link target does not exist: {target}",
                 )
                 continue
+            if resolved in self.repository_only and path not in self.repository_only:
+                self.fail(
+                    path,
+                    lineno,
+                    f"links to {self.rel(resolved)}, which is not published on the site",
+                )
+                continue
             if fragment:
                 self.validate_fragment(path, lineno, resolved, fragment)
 
@@ -270,7 +288,7 @@ class Checker:
                 seen[resolved] = lineno
 
         # Every page (except SUMMARY.md itself) must be listed exactly once.
-        universe = {p for p in self.md_files if self.rel(p) != "SUMMARY.md"}
+        universe = {p for p in self.pages if self.rel(p) != "SUMMARY.md"}
         listed = set(seen)
         for page in sorted(universe - listed):
             self.fail(page, None, "page is not listed in SUMMARY.md (orphan)")

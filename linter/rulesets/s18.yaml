@@ -1,6 +1,13 @@
 # Rules for §18 compatibility and lifecycle — generated from the guide; see coverage.yaml.
 #
-# Implements guide rules 18.1, 18.2, 18.5, 18.7. Source text: ../../rules.yaml.
+# Guide version 0.4.0-draft. Check names keep their 0.3.0 rule numbers. The
+# message prefix and documentationUrl name what each check reports against.
+#   core rules: 5.1 (govstack-18.2-openapi, govstack-18.2-asyncapi), 18.1,
+#                 18.5.
+#   draft events profile (profile-events/): govstack-18.7,
+#                                             govstack-18.7-description.
+#
+# Check names: 18.1, 18.2, 18.5, 18.7. Source text: ../../rules.yaml.
 # Severity policy and formats follow ../README.md#rule-naming-and-severities.
 # 18.3/18.4 (backward-/breaking-change diffing against a previous version) and
 # 18.6 (informative) are out of scope for this fragment.
@@ -38,13 +45,14 @@ rules:
         name: info.version
         match: '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z-.]+)?(?:\+[0-9A-Za-z-.]+)?$'
 
+  # Reports against rule 5.1 [M]. The check keeps its 18.2 name: that content is part of rule 5.1.
   # 18.2 [M] OpenAPI half — a path's /v{N}/ prefix (when present) MUST match
   # info.version's major segment. Paths lacking a version prefix entirely are
   # guide 5.1's concern, not this rule's.
   govstack-18.2-openapi:
-    description: "OpenAPI path version prefixes should match info.version's major segment (guide 18.2, [M], default convention)."
-    message: "[18.2][M] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-d/18-compatibility-and-lifecycle.md#182-major-version-in-path-or-channel
+    description: "OpenAPI path version prefixes should match info.version's major segment (guide 5.1, [M], default convention)."
+    message: "[5.1][M] {{error}}"
+    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/5-url-structure-and-versioning.md#51-major-version-in-the-path
     severity: warn
     formats: [oas3_1]
     given: $
@@ -53,15 +61,16 @@ rules:
       functionOptions:
         surface: openapi
 
+  # Reports against rule 5.1 [M]. The check keeps its 18.2 name: that content is part of rule 5.1.
   # 18.2 [M] AsyncAPI half — a logical channel ID MUST include the major version,
   # consistent with info.version's major segment. Does NOT verify the text's
   # alternative "equivalent machine-readable version field documented in
   # govstack-asyncapi-common.yaml" (needs the vendored common file, out of
   # scope here); only the logical-ID convention is checked.
   govstack-18.2-asyncapi:
-    description: "AsyncAPI logical channel IDs should include a major version matching info.version (guide 18.2, [M], default convention)."
-    message: "[18.2][M] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-d/18-compatibility-and-lifecycle.md#182-major-version-in-path-or-channel
+    description: "AsyncAPI logical channel IDs should include a major version matching info.version (guide 5.1, [M], default convention)."
+    message: "[5.1][M] {{error}}"
+    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/5-url-structure-and-versioning.md#51-major-version-in-the-path
     severity: warn
     formats: [aas3]
     given: $
@@ -86,6 +95,7 @@ rules:
     then:
       function: s18-deprecatedHeaders
 
+  # Draft events profile: 18.7 lives in profile-events/, not in the core guide.
   # 18.7 [M+R] — AsyncAPI channels/operations/messages that declare
   # x-govstack-deprecated MUST shape it as {since, sunset, replacement,
   # reason}. Detecting "is this deprecated" relies on the extension's own
@@ -95,7 +105,7 @@ rules:
   govstack-18.7:
     description: "x-govstack-deprecated must declare since, sunset, replacement, and reason (guide 18.7, [M+R])."
     message: "[18.7][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-d/18-compatibility-and-lifecycle.md#187-asyncapi-deprecation-metadata
+    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/profile-events/18-asyncapi-deprecation.md#187-asyncapi-deprecation-metadata
     severity: error
     formats: [aas3]
     given:
@@ -109,6 +119,7 @@ rules:
         valueType: object
         requiredKeys: [since, sunset, replacement, reason]
 
+  # Draft events profile: 18.7 lives in profile-events/, not in the core guide.
   # 18.7 [M+R] — the same deprecated channels/operations/messages MUST also
   # note the deprecation in their description. Plain-text presence check for
   # a "deprecat*" mention; cannot verify the description is substantively
@@ -116,7 +127,7 @@ rules:
   govstack-18.7-description:
     description: "deprecated channels/operations/messages must mention the deprecation in their description (guide 18.7, [M+R])."
     message: "[18.7][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-d/18-compatibility-and-lifecycle.md#187-asyncapi-deprecation-metadata
+    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/profile-events/18-asyncapi-deprecation.md#187-asyncapi-deprecation-metadata
     severity: error
     formats: [aas3]
     given:

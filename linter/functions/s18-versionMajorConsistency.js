@@ -4,7 +4,7 @@ const OPENAPI_VERSION_SEG = /^\/v(\d+)(?:\/|$)/;
 const ASYNCAPI_VERSION_SEG = /(?:^|\.)v(\d+)(?:\.|$)/;
 
 /**
- * s18-versionMajorConsistency — guide 18.2: a major version increment MUST be
+ * s18-versionMajorConsistency — guide 5.1: a major version increment MUST be
  * reflected in the OpenAPI URL path (`/v2/`) or AsyncAPI logical channel ID,
  * and that reflected major MUST match `info.version`'s major segment.
  *
@@ -15,7 +15,7 @@ const ASYNCAPI_VERSION_SEG = /(?:^|\.)v(\d+)(?:\.|$)/;
  *   surface {string} required, "openapi" | "asyncapi".
  *     "openapi"  - every `paths` key that already carries a `/v{N}/` prefix
  *                  must have N == info.version's major. Paths with no version
- *                  prefix at all are guide 5.1's concern, not this rule's.
+ *                  prefix at all are the versionPrefix check's concern, not this one's.
  *     "asyncapi" - every logical ID (key under `channels`) must embed a `.v{N}.`
  *                  segment matching info.version's major. Does NOT verify the
  *                  text's alternative "equivalent machine-readable version

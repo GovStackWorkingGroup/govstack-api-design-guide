@@ -1,6 +1,10 @@
 # Rules for §11 error handling — generated from the guide; see coverage.yaml.
 #
-# Implements the mechanically checkable portions of guide rules 11.1-11.4.
+# Guide version 0.4.0-draft. Check names keep their 0.3.0 rule numbers. The
+# message prefix and documentationUrl name what each check reports against.
+#   core rules: 11.1, 11.2 (govstack-11.3), 11.4.
+#
+# Check names: the mechanically checkable portions of 11.1-11.4.
 # Field-error applicability and identifier stability remain review/runtime
 # concerns as documented in coverage.yaml.
 #
@@ -53,13 +57,14 @@ rules:
         optionalProperties:
           code: { type: string }
 
+  # Reports against rule 11.2 [M+R]. The check keeps its 11.3 name: that content is part of rule 11.2.
   # 11.3 [M] — traceId is the sole required GovStack extension. `resolved`
   # defaults to true, so a shared Problem schema referenced from the vendored
   # common file is inspected after reference resolution.
   govstack-11.3:
-    description: "problem+json schema must declare traceId (guide 11.3, [M])."
-    message: "[11.3][M] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/11-errors.md#113-trace-identifier
+    description: "problem+json schema must declare traceId (guide 11.2, [M+R])."
+    message: "[11.2][M+R] {{error}}"
+    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/11-errors.md#112-stable-http-problem-type-uri
     severity: error
     formats: [oas3_1]
     given: '$.paths[*][get,put,post,delete,options,head,patch,trace].responses[?(@property.match(/^(?:[45]|default$)/))].content[?(@property.match(/^application\/problem\+json(?:\s*;|$)/))].schema'

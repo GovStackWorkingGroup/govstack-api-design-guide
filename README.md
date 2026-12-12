@@ -4,36 +4,31 @@ description: "Design and review API contracts for GovStack Building Block specif
 
 # GovStack Cross-BB API Design Guide
 
-Design an API as part of a GovStack Building Block (BB) specification. This guide helps specification authors define the operations, data, errors, and client-visible behaviour in the specification repository.
+This guide helps the authors of a GovStack Building Block (BB) specification design its API contract: the operations, data, errors, and client-visible behaviour that the specification repository defines.
 
-**Draft `0.3.0-draft`, for feedback.** Unofficial and not yet ratified.
+**Version `0.4.0-draft`.** Unofficial and not yet ratified. For ratified material, see the [official GovStack specifications](https://specs.govstack.global/).
 
 ## Start here
 
 1. **Design or revise an API.** [How to use this guide](how-to-use-this-guide.md) takes you from the specification's requirements to the contract files and the rules that apply.
-2. **Review a specification.** Use the [spec editor checklist](guides/spec-editor-checklist.md) to check the contract before submitting it for review.
-3. **Validate the files.** [Validating your spec](guides/validating-your-spec.md) gives the setup, commands, and checks that still need a reviewer.
+2. **Validate the files.** [Validating your spec](guides/validating-your-spec.md) gives the setup, the commands, and what a passing run does not prove.
+3. **Check before you submit.** The [spec editor checklist](guides/spec-editor-checklist.md) lists every core rule and repository convention as a tick box.
 
-You can use the guide as a reference while you write. There is no need to read every chapter first.
+In short: consistent API contracts reduce the differences integrators must handle across BBs. For your specification:
+
+- **You must satisfy** the core rules where their conditions hold, the [repository conventions](part-e/20-conformance-and-validation.md#repository-conventions), and the [draft profile](profile-events/README.md) only if you publish an AsyncAPI document or sign event deliveries. The [Introduction](1-introduction.md#what-this-guide-contains) explains each kind of content.
+- **You can treat as optional** the good practice sections (advice, which never fails a check) and the [run-time statements proposed for the CFR](appendix/proposed-for-cfr.md).
+- **To check**, follow [Validating your spec](guides/validating-your-spec.md), then read the Verification details of each rule that applies to see what a reviewer still checks.
 
 ## Find a rule
 
-- [Rules by API kind](rules-by-kind.md): find the rules for HTTP reads, mutations, and events. Apply each rule where its stated conditions hold.
-- [Rules at a glance](all-rules.md): look up a rule by number, title, or requirement level.
+- [Rules at a glance](all-rules.md): look up a rule by number, title, or requirement level, and see whether it applies to HTTP reads, HTTP mutations, or events.
 - Common topics: [errors](part-c/11-errors.md), [pagination](part-c/12-pagination-filtering-sorting.md), [authentication](part-d/13-authentication-and-authorisation.md), [safe retries](part-d/14-idempotency.md), and [asynchronous operations](part-d/15-asynchronous-operations.md).
 
-## Executive summary
+## About this guide
 
-Consistent API contracts reduce the differences integrators must handle across Building Blocks. This guide covers OpenAPI 3.1, CloudEvents, HTTP webhooks, and AsyncAPI 3, with common conventions for data, errors, authentication, pagination, events, and compatibility.
+**Author and maintainer:** Jeremi Joslin.
 
-The work happens in the specification: choose one canonical contract for each API surface, describe what a client can rely on, link the contract to functional requirements, and validate the files. Running and operating an implementation is a separate activity. The [Introduction](1-introduction.md) explains the scope, requirement levels, and relationship to other standards.
+**Specification identifier:** `govstack-cfr-api`.
 
-## About this draft
-
-**Author and maintainer:** Jeremi Joslin. This incubation repository is not an official GovStack publication. See the [official GovStack specifications](https://specs.govstack.global/).
-
-**Specification:** `govstack-cfr-api` · **Version:** `0.3.0-draft`.
-
-The proposed parent is the Cross-Functional Requirements specification, `govstack-cfr`. That relationship depends on CFR issues [#7](https://github.com/GovStackWorkingGroup/cfr-architecture/issues/7) and [#8](https://github.com/GovStackWorkingGroup/cfr-architecture/issues/8), as explained in [§1.3](1-introduction.md#13-relationship-to-existing-govstack-documents).
-
-See [draft changes](draft-changes.md) for revision history and [how to review this draft](how-to-use-this-guide.md#how-to-review-this-draft) for the feedback needed before ratification.
+The guide is intended to extend the Cross-Functional Requirements specification, `govstack-cfr` ([§1.3](1-introduction.md#13-relationship-to-existing-govstack-documents)).

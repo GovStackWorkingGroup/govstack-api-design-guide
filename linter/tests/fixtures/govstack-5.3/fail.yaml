@@ -16,3 +16,13 @@ paths:
       responses:
         "200":
           description: A page of event subscriptions.
+  # A literal segment carries no file extension.
+  /v1/reports.csv:
+    get:
+      operationId: getReportsCsv
+      summary: Reports export
+      description: Returns the reports as CSV.
+      tags: [Reports]
+      responses:
+        "200":
+          description: The reports.

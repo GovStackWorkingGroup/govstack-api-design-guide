@@ -2,10 +2,10 @@
 #
 # Guide version 0.4.0-draft. Check names keep their 0.3.0 rule numbers. The
 # message prefix and documentationUrl name what each check reports against.
-#   core rules: 5.1, 5.3, 5.5, 5.10, 9.2 (govstack-5.6).
+#   core rules: 5.1, 5.3, 5.5, 5.10, 5.11, 9.2 (govstack-5.6).
 #   advice, good practice (at most warn): govstack-5.4.
 #
-# Check names: 5.1, 5.3, 5.6, 5.10 (implemented) and 5.4, 5.5
+# Check names: 5.1, 5.3, 5.6, 5.10, 5.11 (implemented) and 5.4, 5.5
 # (partial-proxy). Section 5.9 is an informative CFR reference.
 # Strict-only siblings 5.2 and 5.7 live in
 # rulesets/s05-strict.yaml. Severity policy and formats follow
@@ -16,7 +16,7 @@ functions:
   - valuePattern
 rules:
   # 5.1 [M] SHOULD — major version prefix /v{N}/... on GovStack resource paths. The guide 5.10
-  # standard unversioned endpoints cannot carry a /v{N}/ prefix and are skipped
+  # standard endpoints need no /v{N}/ prefix of their own and are skipped
   # inside `pathSegments` (functions/lib/standardEndpoints.js), which is the one
   # place that closed set is written down.
   govstack-5.1:
@@ -30,14 +30,16 @@ rules:
       function: pathSegments
       functionOptions: { check: versionPrefix }
 
-  # 5.3 [M] SHOULD — literal path segments use kebab-case. A colon custom
-  # method (`/v1/events:search`) is not kebab-case; its finding points the
-  # author to the action sub-resource convention of 5.8.
+  # 5.3 [M] MUST — literal path segments use lower-case kebab-case: lower-case
+  # letters, digits and hyphens, so a segment carries no file extension. A
+  # colon custom method (`/v1/events:search`) is not kebab-case; its finding
+  # points the author to the action sub-resource convention of 5.8. The 5.10
+  # set keeps the spelling fixed elsewhere (`.well-known`, `openapi.json`).
   govstack-5.3:
-    description: "Literal path segments should be kebab-case; custom operations use action sub-resources, not colon custom methods (guide 5.3, 5.8, [M])."
+    description: "Literal path segments must be lower-case kebab-case; custom operations use action sub-resources, not colon custom methods (guide 5.3, 5.8, [M])."
     message: "[5.3][M] {{error}}"
     documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/5-url-structure-and-versioning.md#53-kebab-case-path-segments
-    severity: warn
+    severity: error
     formats: [oas3_1]
     given: $.paths
     then:
@@ -89,14 +91,17 @@ rules:
         forbidPattern: '(^id$)|([a-z0-9]Id$)|(_id$)'
 
   # Reports against rule 9.2 [M]. The check keeps its 5.6 name: that content is part of rule 9.2.
-  # 5.6 [M] SHOULD — query parameter names follow the §9 JSON naming
-  # convention (camelCase). Covers both path-item-level (shared) and
-  # operation-level query parameters.
+  # 9.2 [M] MUST — GovStack-owned query parameter names use camelCase: ASCII
+  # letters and digits only, starting with a lower-case letter. Covers both
+  # path-item-level (shared) and operation-level query parameters. A name
+  # adopted from an external standard keeps that standard's spelling; the
+  # linter cannot tell such a name from an owned one, so the author declares
+  # an exception on rule 9.2 scoped to the parameter.
   govstack-5.6:
-    description: "Query parameter names should be camelCase per §9 (guide 9.2, [M])."
+    description: "Query parameter names must be camelCase per §9 (guide 9.2, [M])."
     message: "[9.2][M] {{error}}"
     documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/9-json-conventions-and-naming.md#92-camelcase-field-names
-    severity: warn
+    severity: error
     formats: [oas3_1]
     given:
       - "$.paths[*].parameters[?(@.in=='query')].name"
@@ -126,3 +131,16 @@ rules:
     then:
       function: pathSegments
       functionOptions: { check: standardEndpointsReadOnly }
+
+  # 5.11 [M] MUST NOT — a path key ends with no slash; the root path `/` is
+  # the only exception. Applies to every path key, the 5.10 set included.
+  govstack-5.11:
+    description: "Path keys must not end with a slash, except the root path / (guide 5.11, [M])."
+    message: "[5.11][M] {{error}}"
+    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/5-url-structure-and-versioning.md#511-no-trailing-slash
+    severity: error
+    formats: [oas3_1]
+    given: $.paths
+    then:
+      function: pathSegments
+      functionOptions: { check: noTrailingSlash }

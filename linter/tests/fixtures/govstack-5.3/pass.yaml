@@ -16,3 +16,14 @@ paths:
       responses:
         "200":
           description: A page of event subscriptions.
+  # The discovery document of 5.10 keeps its conventional spelling.
+  /v1/openapi.json:
+    get:
+      operationId: getOpenApiDocument
+      summary: OpenAPI document
+      description: The OpenAPI document of the v1 surface.
+      tags: [Discovery]
+      security: []
+      responses:
+        "200":
+          description: The OpenAPI document.

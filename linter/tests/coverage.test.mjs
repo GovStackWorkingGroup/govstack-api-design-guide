@@ -21,7 +21,7 @@ const FIXTURES = join(HERE, 'fixtures');
 const enforce = process.env.COVERAGE_ENFORCE === '1';
 const opts = enforce ? {} : { skip: 'set COVERAGE_ENFORCE=1 to run coverage drift checks' };
 
-const CORE_RULE_COUNT = 54;
+const CORE_RULE_COUNT = 56;
 const PROFILE_RULE_COUNT = 36;
 const CHECKED_STATUSES = new Set(['implemented', 'partial-proxy', 'strict-only']);
 
@@ -126,7 +126,7 @@ test('(e) every check name has exactly one owner', opts, () => {
   assert.equal(shared.length, 0, `check names with more than one owner:\n  ${shared.join('\n  ')}`);
 });
 
-test('(f) rules.yaml holds the 54 core rules and the 36 profile rules', opts, () => {
+test('(f) rules.yaml holds the 56 core rules and the 36 profile rules', opts, () => {
   const catalogue = loadCatalogue();
   assert.equal(catalogue.rule_count, CORE_RULE_COUNT);
   assert.equal(catalogue.profile_rule_count, PROFILE_RULE_COUNT);

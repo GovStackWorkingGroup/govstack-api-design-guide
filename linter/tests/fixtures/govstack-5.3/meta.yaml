@@ -1,0 +1,2 @@
+# fail.yaml: a camelCase segment (1) and a segment with a file extension (1).
+expect_fail_count: 2

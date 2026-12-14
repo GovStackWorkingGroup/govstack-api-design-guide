@@ -15,8 +15,8 @@ its page's number in either set. A page may hold no numbered rules.
   * `rules.yaml`   - one structured entry per rule (id, class, level, kinds,
                      surface, page, anchor, and rule text): core rules under
                      `rules`, draft profile rules under `profile_rules`.
-  * `all-rules.md` - a human-facing "rules at a glance" page with one GFM
-                     table per section, core first, then the draft profile.
+  * `all-rules.md` - a human-facing "rules at a glance" page with one linked
+                     list per section, core first, then the draft profile.
                      Its introduction lists the core rules that apply only to
                      HTTP APIs with mutations, computed from the API kinds.
 
@@ -29,12 +29,12 @@ anchored headings are not rules. A deeper heading that carries an anchor tag
 Rule bodies follow one convention: hidden rule-class metadata and the first
 paragraph carry the requirement, and that paragraph uses keywords of exactly
 one level family (MUST/MUST NOT, SHOULD/SHOULD NOT, or MAY). Later paragraphs
-may only use weaker keywords. The level of the first paragraph is the rule's
+may use the same or weaker keywords. The level of the first paragraph is the rule's
 `level`. API kinds come from `tools/rule-kinds.json` (section defaults plus
 per-rule overrides).
 
 Each rule's generated verification block is presentation metadata sourced from
-`linter/coverage.yaml`. It is retained for the human index but excluded from
+`linter/coverage.yaml`. It is checked for structure but excluded from
 the normative rule text and level calculation. Historical visible class badges
 remain readable so older fixtures and branches can still be checked.
 
@@ -168,26 +168,21 @@ def unwrap_links(text):
 
 
 def strip_example_blocks(body_lines):
-    """Drop each informative Example block: from a line starting with
-    `**Example (informative).**` through the end of its fenced code block."""
+    """Drop the informative paragraph and its optional fenced example."""
+    outside = set(indices_outside_fences(body_lines))
     kept = []
-    in_example = False
-    fence_open = False
-    for line in body_lines:
-        if not in_example:
-            if line.startswith("**Example (informative).**"):
-                in_example = True
-                fence_open = False
-                continue
-            kept.append(line)
-        else:
-            if line.lstrip().startswith("```"):
-                if not fence_open:
-                    fence_open = True
-                else:
-                    in_example = False
-                    fence_open = False
-            # every line inside the example is dropped
+    i = 0
+    while i < len(body_lines):
+        if i not in outside or not body_lines[i].startswith("**Example (informative).**"):
+            kept.append(body_lines[i])
+            i += 1
+            continue
+        while i in outside and body_lines[i].strip():
+            i += 1
+        while i in outside and not body_lines[i].strip():
+            i += 1
+        while i < len(body_lines) and i not in outside:
+            i += 1
     return kept
 
 
@@ -222,7 +217,7 @@ def level_families(text):
 
 
 def rule_level(paragraphs):
-    """The level of the first paragraph; later paragraphs must be weaker."""
+    """The level of the first paragraph; later paragraphs cannot be stronger."""
     if not paragraphs:
         return None
     families = level_families(paragraphs[0])
@@ -656,100 +651,41 @@ def render_rules_yaml(rules, profile_rules=()):
     return "\n".join(lines) + "\n"
 
 
-def escape_cell(text):
-    return text.replace("\\", "\\\\").replace("|", "\\|")
-
-
-def plural_rules(count):
-    return f"{count} rule{'s' if count != 1 else ''}"
-
-
-def all_rules_tables(page_infos, heading_level):
-    """One table per page that holds rules; pages without rules are skipped."""
+def all_rules_lists(page_infos, heading_level):
+    """Keep the title and applicability together even on narrow screens."""
     lines = []
     for info in page_infos:
         if not info["rules"]:
             continue
-        lines.append(f"{heading_level} {info['h1_title']}")
-        lines.append("")
-        lines.append("| Rule | Verification | Level | Applies to | Surface | Title |")
-        lines.append("| --- | --- | --- | --- | --- | --- |")
+        lines.extend([f"{heading_level} {info['h1_title']}", ""])
         for rule in info["rules"]:
-            rule_cell = rule_link(rule)
-            verification_cell = escape_cell(rule.get("verification_summary") or "—")
-            level_cell = rule["level"] or "none"
-            kinds_cell = ", ".join(rule["kinds"])
-            surface_cell = rule["surface"]
-            title_cell = escape_cell(rule["title"])
-            lines.append(
-                f"| {rule_cell} | {verification_cell} | {level_cell} | "
-                f"{kinds_cell} | {surface_cell} | {title_cell} |"
-            )
+            title = rule["title"].replace("[", r"\[").replace("]", r"\]")
+            link = f"[{rule['id']} {title}]({rule['page']}#{rule['anchor']})"
+            kinds = ", ".join(rule["kinds"])
+            lines.append(f"- {link} · {rule['level'] or 'none'} · {kinds} · {rule['surface']}")
         lines.append("")
     return lines
 
 
-def rule_link(rule):
-    return f"[{rule['id']}]({rule['page']}#{rule['anchor']})"
-
-
-def join_words(items):
-    """`a`, `a and b`, or `a, b and c`."""
-    if len(items) <= 2:
-        return " and ".join(items)
-    return ", ".join(items[:-1]) + " and " + items[-1]
-
-
-def mutation_only_sentence(rules):
-    """The sentence naming the core rules whose only kind is `write`, or None."""
-    selected = [rule_link(rule) for rule in rules if rule["kinds"] == ["write"]]
-    if not selected:
-        return None
-    if len(selected) == 1:
-        return f"One core rule applies only to HTTP APIs with mutations: {selected[0]}."
-    return (
-        f"These {len(selected)} core rules apply only to HTTP APIs with mutations: "
-        f"{join_words(selected)}."
-    )
-
-
 def all_rules_intro(rules, profile_rules):
-    core_count = len(rules)
-    profile_count = len(profile_rules)
-    core = f"all {core_count} core rules" if core_count != 1 else "the 1 core rule"
-    profile_link = f"[draft profile for broker events and signed delivery]({PROFILE_README})"
-    if profile_count:
-        scope = (
-            f"This page lists {core} of the guide, then the "
-            f"{plural_rules(profile_count)} of the {profile_link} in their own section at the end. "
-        )
-    else:
-        scope = f"This page lists {core} of the guide. "
+    count = len(rules)
+    scope = f"{count} core rule{'s' if count != 1 else ''}."
+    if profile_rules:
+        count = len(profile_rules)
+        scope += f" The [draft profile]({PROFILE_README}) adds {count} rule{'s' if count != 1 else ''} for broker events and signed delivery."
     paragraphs = [
-        scope
-        + "For each rule it gives the requirement level, the kinds of API the rule applies to, "
-        "and how it is verified. The Verification column summarises the Verification details "
-        "written under each rule, described in "
-        "[§1.9](1-introduction.md#19-rule-enforcement-classes).",
+        scope,
+        "Choose **read** for read-only HTTP APIs, **write** for APIs that change data "
+        "and **events** for events or webhooks. "
+        "Check each rule's [conditions](1-introduction.md#111-which-rules-apply-to-your-api) "
+        "and [Verification details](1-introduction.md#19-rule-enforcement-classes).",
     ]
-    applies = [
-        "The Applies to column names the kinds of API a rule covers: read for read-only HTTP APIs, "
-        "write for HTTP APIs that create, change or delete data, and events for event and "
-        "webhook surfaces. A rule marked read and write applies to every HTTP API."
+    write_only = [
+        f"[{rule['id']}]({rule['page']}#{rule['anchor']})"
+        for rule in rules if rule["kinds"] == ["write"]
     ]
-    sentence = mutation_only_sentence(rules)
-    if sentence:
-        applies.append(sentence)
-    if any("deployment" in rule["kinds"] for rule in profile_rules):
-        applies.append(
-            "In the draft profile, deployment marks a run-time obligation that is checked "
-            "against an implementation, not against the specification."
-        )
-    applies.append(
-        "[§1.11](1-introduction.md#111-which-rules-apply-to-your-api) explains how to find "
-        "the rules that apply to your API."
-    )
-    paragraphs.append(" ".join(applies))
+    if write_only:
+        paragraphs.append("**Writes only** · " + ", ".join(write_only))
     return paragraphs
 
 
@@ -758,8 +694,7 @@ def render_all_rules_md(page_infos, profile_page_infos=()):
     profile_rules = [rule for info in profile_page_infos for rule in info["rules"]]
     lines = [
         "---",
-        'description: "Every core rule and draft profile rule with its level, the kinds of API '
-        'it applies to, how it is verified, and a link."',
+        'description: "Find API rules by subject, requirement level and type of interface."',
         "---",
         "",
         "<!-- generated by tools/build_rules_index.py, do not edit by hand -->",
@@ -769,16 +704,16 @@ def render_all_rules_md(page_infos, profile_page_infos=()):
     ]
     for paragraph in all_rules_intro(rules, profile_rules):
         lines += [paragraph, ""]
-    lines += all_rules_tables(page_infos, "##")
+    lines += all_rules_lists(page_infos, "##")
     if profile_rules:
         lines.append(f"## {PROFILE_TITLE}")
         lines.append("")
         lines.append(
-            f"These rules belong to the [draft profile]({PROFILE_README}). "
-            "They are not part of the core rules."
+            f"Use the [draft profile]({PROFILE_README}) if you publish an AsyncAPI document "
+            "or sign event deliveries. Check **deployment** rules against a running implementation."
         )
         lines.append("")
-        lines += all_rules_tables(profile_page_infos, "###")
+        lines += all_rules_lists(profile_page_infos, "###")
     return "\n".join(lines).rstrip("\n") + "\n"
 
 

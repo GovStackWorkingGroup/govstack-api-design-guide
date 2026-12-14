@@ -16,9 +16,8 @@ import { collectionShape } from './lib/collectionShape.js';
  * `$.paths[?(!@property.match(/\/\{[^}]+\}$/))][get]` (a "collection" path:
  * one that does not end in a `{param}` segment).
  *
- * An operation is considered to have opted into offset pagination when its
- * `parameters` array declares a parameter named `offset`, or its JSON request
- * body schema declares an `offset` property (a §12.8 body-based search).
+ * Offset pagination uses an `offset` query parameter for GET or an `offset`
+ * property in the JSON request body for POST search (§12.8).
  *
  * Three carve-outs apply to every mode, so that the whole of §12's collection
  * surface answers them the same way:
@@ -41,8 +40,8 @@ import { collectionShape } from './lib/collectionShape.js';
  *                       nullable non-empty cursor and no declared `hasMore`
  *                       member.
  *                       No-op when the operation has an `offset` parameter.
- *     - pageSizeBounds: the `pageSize` parameter MUST exist and declare both a
- *                       `default` and a `maximum` (guide §12.2).
+ *     - pageSizeBounds: cursor pagination requires `pageSize`. Check its
+ *                       `default` and `maximum` whenever declared (guide §12.2).
  *     - offsetEnvelope: the 200 response body schema MUST declare the §12.6
  *                       flat envelope `{ items, offset, limit, total? }`;
  *                       `total` is optional and, when declared, an integer.
@@ -135,7 +134,8 @@ export default function collectionPagination(targetVal, options, context) {
   if (isStandardUnversionedPath(pathKey)) return undefined;
 
   const shape = collectionShape(responseSchema);
-  const params = asArray(targetVal.parameters).filter(isObject);
+  const parameters = asArray(targetVal.parameters);
+  const params = parameters.filter((p) => isObject(p) && p.in === 'query');
   const paginationNames = new Set(['pageSize', 'cursor', 'offset', 'limit']);
   const declaresPagination = params.some((parameter) => paginationNames.has(parameter.name));
 
@@ -156,7 +156,9 @@ export default function collectionPagination(targetVal, options, context) {
 
   const bodySchema = targetVal.requestBody?.content?.[mediaType]?.schema;
   const bodyProperties = isObject(bodySchema) ? effective(bodySchema).properties : {};
-  const offsetMode = params.some((p) => p.name === 'offset') || 'offset' in bodyProperties;
+  const offsetMode = base.at(-1) === 'post' || opts.mode === 'searchBody'
+    ? 'offset' in bodyProperties
+    : params.some((p) => p.name === 'offset');
 
   if (opts.mode === 'searchBody') {
     if (!isObject(bodySchema)) return undefined;
@@ -183,6 +185,7 @@ export default function collectionPagination(targetVal, options, context) {
   if (opts.mode === 'pageSizeBounds') {
     const pageSize = params.find((p) => p.name === 'pageSize');
     if (!pageSize) {
+      if (offsetMode) return undefined;
       return [{
         message: 'collection endpoint must declare a "pageSize" query parameter with a documented default and maximum (guide 12.2)',
         path: [...base, 'parameters'],
@@ -193,7 +196,7 @@ export default function collectionPagination(targetVal, options, context) {
     if (missing.length === 0) return undefined;
     return [{
       message: `"pageSize" parameter schema must declare ${missing.join(' and ')} (guide 12.2)`,
-      path: [...base, 'parameters', params.indexOf(pageSize)],
+      path: [...base, 'parameters', parameters.indexOf(pageSize)],
     }];
   }
 

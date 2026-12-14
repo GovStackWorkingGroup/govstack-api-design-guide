@@ -1,0 +1,3 @@
+# fail.yaml: POST on a well-known URI (1) and PUT on a versioned discovery
+# document (1).
+expect_fail_count: 2

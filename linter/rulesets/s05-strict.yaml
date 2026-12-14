@@ -12,15 +12,18 @@ functions:
   - s05-pluralNoun
   - s05-actionVerbs
 rules:
-  # 5.2 [M+R] SHOULD — resource paths use plural nouns. Lexical "last word ends
-  # in s" heuristic; see functions/s05-pluralNoun.js for known false
+  # 5.2 [M+R] MUST — a collection uses the plural form. Lexical "last word
+  # ends in s" heuristic; see functions/s05-pluralNoun.js for known false
   # positives (e.g. "status") and false negatives (irregular plurals not
-  # listed). The guide 5.10 standard unversioned endpoints are skipped. The
-  # search and lookup action sub-resources of 5.8 and 6.6 are accepted as the
-  # final segment; other action leaves (for example `cancel`) are a known
-  # false positive.
+  # listed). A stand-alone resource outside any collection uses the singular
+  # form (`/v1/profile`), which the heuristic cannot tell from a wrongly
+  # singular collection, so it is flagged and a reviewer decides. The guide
+  # 5.10 standard endpoints are skipped. The search and lookup action
+  # sub-resources of 5.8 and 6.6 are accepted as the final segment; other
+  # action leaves (for example `cancel`), which keep their verb under 5.8,
+  # are a known false positive.
   govstack-5.2:
-    description: "Resource path segments should look like plural nouns (guide 5.2, [M+R], strict heuristic)."
+    description: "Collection path segments must be plural nouns (guide 5.2, [M+R], strict heuristic)."
     message: "[5.2][M+R] {{error}}"
     documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/5-url-structure-and-versioning.md#52-plural-noun-resources
     severity: warn
@@ -33,11 +36,11 @@ rules:
         actionLeaves: [search, lookup]
 
   # Reports against rule 5.2 [M+R]. The check keeps its 5.7 name: that content is part of rule 5.2.
-  # 5.7 [M+R] SHOULD NOT — verbs in CRUD paths. Lexical dictionary heuristic;
+  # 5.7 [M+R] MUST NOT — verbs in CRUD paths. Lexical dictionary heuristic;
   # see functions/s05-actionVerbs.js. Domain actions use action sub-resources
   # under 5.8; their semantics require review.
   govstack-5.7:
-    description: "Verbs should not appear in paths for CRUD operations (guide 5.2, [M+R], strict heuristic)."
+    description: "Verbs must not appear in paths for CRUD operations (guide 5.2, [M+R], strict heuristic)."
     message: "[5.2][M+R] {{error}}"
     documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/5-url-structure-and-versioning.md#52-plural-noun-resources
     severity: warn

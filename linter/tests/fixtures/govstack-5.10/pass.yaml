@@ -41,6 +41,23 @@ paths:
                 type: object
                 properties:
                   description: { type: string }
+  # A runtime specification-discovery document under the version prefix.
+  /v1/openapi.json:
+    get:
+      operationId: getOpenApiDocument
+      summary: OpenAPI document
+      description: The OpenAPI document of the v1 surface.
+      tags: [Discovery]
+      security: []
+      responses:
+        "200":
+          description: The OpenAPI document.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  openapi: { type: string }
   # A mutating method is fine where it belongs: on the versioned surface.
   /v1/registrants:
     post:

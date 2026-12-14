@@ -7,486 +7,504 @@
 # draft profile in profile-events/, which are not part of the core.
 guide: GovStack Cross-BB API Design Guide
 version: 0.4.0-draft
-rule_count: 54
+rule_count: 56
 profile_rule_count: 36
 rules:
 - id: "2.1"
-  title: "OpenAPI 3.1 required"
+  title: "Use a supported OpenAPI 3.1 version"
   class: M
   level: MUST
   kinds: ["read", "write"]
   surface: OpenAPI
   page: part-a/2-openapi-document-standards.md
   anchor: 21-openapi-31-required
-  text: "The spec **MUST** declare an explicit, published OpenAPI 3.1 patch version qualified by the pinned GovStack ruleset. Guide and ruleset version `0.4.0-draft` qualify `openapi: 3.1.0`, `3.1.1`, and `3.1.2`. Tooling **MUST** treat those patches as the same OAS 3.1 feature set. OpenAPI 3.0 and earlier **MUST NOT** be used. A later OpenAPI minor version, including 3.2, **MUST NOT** be used until a GovStack guide and ruleset version explicitly qualifies it.\nEvery canonical OpenAPI entrypoint and every OpenAPI example contract (an OpenAPI document under `api/examples/` that declares operations, see the repository conventions) **MUST** pass `openapi-spec-validator` for its declared OpenAPI 3.1 patch version, with every local reference resolved. A referenced JSON Schema fragment **MUST** validate against its own declared dialect and **MUST NOT** be rejected merely because it is not a standalone OpenAPI document."
+  text: "The specification **MUST** declare a published OpenAPI 3.1 patch version that the pinned GovStack ruleset supports. Guide and ruleset `0.4.0-draft` support `3.1.0`, `3.1.1` and `3.1.2`. Tools **MUST** treat all three as the same OpenAPI 3.1 feature set.\nSpecifications **MUST NOT** use OpenAPI 3.0 or earlier. They **MUST NOT** use a later minor version such as 3.2 until a guide and ruleset release explicitly supports it.\nEach canonical OpenAPI file and each example contract **MUST** pass `openapi-spec-validator` for its declared patch version, with every local reference resolved.\nA referenced JSON Schema fragment **MUST** validate against its declared dialect. A validator **MUST NOT** reject it solely because it is not a standalone OpenAPI document."
 - id: "2.5"
-  title: "Complete info block"
+  title: "Identify and describe the API in info"
   class: M
   level: MUST
   kinds: ["read", "write"]
   surface: OpenAPI
   page: part-a/2-openapi-document-standards.md
   anchor: 25-complete-info-block
-  text: "The `info` block of each canonical file **MUST** include `title`, `version` (SemVer), and a useful `description`. Where a BB ships per-surface canonical files (repository conventions), each surface carries its own `info.version` and versions independently.\nThe info block **SHOULD** include `contact`; repository governance may supply the maintainer contact when it does not belong in the API contract."
+  text: "The `info` block of each canonical file **MUST** include `title`, `version` (SemVer), and a useful `description`. When a Building Block (BB) publishes separate files for different interfaces, each interface has its own `info.version` and release cycle.\nThe `info` block **SHOULD** include `contact`. If contact details do not belong in the API contract, the repository can identify the maintainer instead."
 - id: "2.6"
-  title: "Meaningful servers block"
+  title: "Describe the base URL for each server"
   class: M+R
   level: MUST
   kinds: ["read", "write"]
   surface: OpenAPI
   page: part-a/2-openapi-document-standards.md
   anchor: 26-meaningful-servers-block
-  text: "The `servers` block **MUST** be non-empty and **MUST** describe the intended deployment base URL pattern for the API. Every non-local server URL **MUST** use `https`. When an OpenAPI path key includes `/v{N}` as recommended by §5.1, a server URL **MUST NOT** repeat that version segment. Server URLs **MUST NOT** point to `localhost`, personal developer machines, undocumented placeholders, or fake production domains. Reserved documentation domains **MUST** be labelled as non-production.\nReference specifications that are not tied to a live implementation **SHOULD** use parameterised template URLs with documented variables (for example, `https://{gatewayHost}`). A stable deployment routing prefix **MAY** be included, such as `https://{gatewayHost}/registry`. The API's resource hierarchy belongs in its path keys: that server combined with `/v1/households/{householdId}` produces `/registry/v1/households/{householdId}`. Reserved documentation domains (for example, `example.org`) **MAY** be used only as variable defaults or examples.\nRun-time transport protection, including the minimum TLS version and `https` for subscriber webhook endpoints, is specified outside this guide (proposed for the CFR). Per-request callback URLs are covered by §15.8."
+  text: "The `servers` block **MUST** contain at least one entry and **MUST** describe the intended base URL pattern. Every non-local server URL **MUST** use `https`. If the path keys include `/v{N}` as §5.1 recommends, the server URL **MUST NOT** repeat it.\nServer URLs **MUST NOT** point to `localhost`, personal developer machines, undocumented placeholders or fake production domains. The specification **MUST** label reserved documentation domains as non-production.\nReference specifications without a live implementation **SHOULD** use URL templates with documented variables, such as `https://{gatewayHost}`. The URL **MAY** include a stable routing prefix. Reserved documentation domains such as `example.org` **MAY** appear only as variable defaults or examples.\nSee protected transport for the minimum TLS version and subscriber webhook URLs, and §15.8 for per-request callback URLs."
 - id: "2.7"
-  title: "Complete operation metadata"
+  title: "Identify and describe each operation"
   class: M+R
   level: MUST
   kinds: ["read", "write"]
   surface: OpenAPI
   page: part-a/2-openapi-document-standards.md
   anchor: 27-complete-operation-metadata
-  text: "Every operation **MUST** include a stable, non-empty `operationId` and an accurate `description`.\nAn `operationId` **SHOULD** use a readable camelCase verb-noun form. A concise `summary` and at least one useful `tag` **SHOULD** be present when they improve navigation or generated documentation."
+  text: "Every operation **MUST** include a stable, non-empty `operationId` and an accurate `description`.\nAn `operationId` **SHOULD** use a readable camelCase verb and noun, such as `retrieveApplication`. A concise `summary` and at least one useful `tag` **SHOULD** be present when they improve navigation or generated documentation."
 - id: "4.1"
-  title: "Useful descriptions and examples"
+  title: "Explain operations, schemas and enum values"
   class: M
   level: MUST
   kinds: ["read", "write", "events"]
   surface: Universal
   page: part-a/4-documentation-requirements.md
   anchor: 41-useful-schema-descriptions
-  text: "A schema **MUST** have a `description` when its name and structure do not make its semantics clear. Every `enum` whose values are not self-explanatory **MUST** document what its values mean. An example alone is not enough. Every operation `description` **MUST** describe what that operation actually does.\nOther schemas **SHOULD** have concise descriptions. Request and response bodies **SHOULD** have representative examples, especially when conditional fields or multi-step behaviour are involved.\nFiller text added only to satisfy a universal presence check is not useful documentation. Copy-pasted descriptions that document a different endpoint than the one they sit on are a recurring problem in existing BB specifications."
+  text: "A schema **MUST** have a `description` when its name and structure do not make its semantics clear. Every `enum` whose values are not self-explanatory **MUST** document what its values mean. An example alone does not explain the values. Every operation `description` **MUST** describe what that operation actually does. Filler text added only to pass a presence check does not satisfy this rule.\nOther schemas **SHOULD** have concise descriptions. Request and response bodies **SHOULD** have representative examples, especially when conditional fields or multi-step behaviour are involved."
 - id: "4.7"
-  title: "Operation metadata extensions"
+  title: "Use standard names for optional operation metadata"
   class: M+R
   level: MUST
   kinds: ["read", "write", "events"]
   surface: Universal
   page: part-a/4-documentation-requirements.md
   anchor: 47-operation-metadata-extensions
-  text: "When present on an OpenAPI operation or an AsyncAPI operation or message, `x-govstack-use-case` **MUST** be a string or a non-empty array of strings, each a GovStack use-case or requirement identifier (for example `UC-C-PIC-A-001`, or a `govstack-...#req-<number>` identifier as used in repository conventions), and `x-govstack-pii` **MUST** be a boolean whose value `true` states that the operation's request or response carries personal data as defined in §8.6. An operation marked `x-govstack-pii: true` **MUST NOT** declare an API key security scheme (§13.6).\nAn operation **MAY** declare either extension. For new surfaces, these names replace the ad hoc extensions seen in existing BB specifications (`x-specification-usecase`, `x-specification-scenario`, `x-specification-pii-or-sensitive`). The linter uses `x-govstack-pii` to sharpen its §13.6 check. Advice on naming `x-govstack-` extensions is in §9 good practice."
+  text: "On an OpenAPI operation, AsyncAPI operation or AsyncAPI message, `x-govstack-use-case`, when present, **MUST** be a string or a non-empty array of strings. Each string identifies a GovStack use case or requirement.\nWhen present, `x-govstack-pii` **MUST** be a boolean. A value of `true` means the request or response carries personal data. An operation marked `x-govstack-pii: true` **MUST NOT** declare an API key security scheme.\nAn operation **MAY** declare either extension. For new interfaces, these names replace `x-specification-usecase`, `x-specification-scenario` and `x-specification-pii-or-sensitive`. See extension naming for other extensions."
 - id: "5.1"
-  title: "Major version in the path"
+  title: "Show the major version"
   class: M
   level: MUST
   kinds: ["read", "write"]
   surface: OpenAPI
   page: part-b/5-url-structure-and-versioning.md
   anchor: 51-major-version-in-the-path
-  text: "A versioned HTTP surface **MUST** expose its major contract version unambiguously, through the surface's declared versioning mechanism, and a major version increment **MUST** be visible in the canonical contract. The major version applies to the API contract. Independently exposed API surfaces can version separately (see the one canonical OpenAPI entrypoint repository convention). A recognised protocol standard may use its own version-negotiation mechanism, and its protocol-native addresses **MUST NOT** be rewritten solely to carry a guide-specific version shape. The standard unversioned endpoints of §5.10 do not carry the API major version.\nNew GovStack resource APIs **SHOULD** place it before the resource hierarchy as `/v{N}/...` (for example, `/v1/policies`), in each versioned path key rather than duplicated in `servers`. A stable deployment routing prefix can precede this path, as described in §2.6."
+  text: "A versioned HTTP API **MUST** show its major contract version unambiguously through its declared versioning mechanism. The canonical contract **MUST** show each increase in the major version. A recognised protocol standard may use its own version negotiation. Its native addresses **MUST NOT** be rewritten solely to match this guide's version format.\nNew GovStack resource APIs **SHOULD** put the major version before the resource hierarchy in each versioned path key, using `/v{N}/...` (for example, `/v1/policies`) without duplicating the version in `servers`. A stable deployment routing prefix can precede the path (see §2.6).\nPutting the major version in every server URL (for example, `https://{gatewayHost}/v1`) also meets the requirement. The client sends the same URL either way. Using path keys lets one OpenAPI document describe both the versioned resources and the unversioned endpoints in §5.10.\nThe major version belongs to the API contract. Independently exposed APIs can have separate versions (see one canonical OpenAPI entrypoint). The standard endpoints in §5.10 omit the API major version, except that a specification document sits under the version prefix of the API it describes."
 - id: "5.2"
-  title: "Plural noun resources"
+  title: "Use plural nouns for collections and singular nouns for singletons"
   class: M+R
-  level: SHOULD
+  level: MUST
   kinds: ["read", "write"]
   surface: OpenAPI
   page: part-b/5-url-structure-and-versioning.md
   anchor: 52-plural-noun-resources
-  text: "Resource paths **SHOULD** use plural nouns (`/policies`, not `/policy`). Paths for CRUD operations **SHOULD NOT** contain verbs (`POST /v1/events`, not `POST /v1/event/new`).\nOne API can expose several collections, each with its documented resource scope and schemas. HTTP methods can offer different operations on the same resource URI. API families and tags group capabilities without requiring matching URL prefixes; resource names are coordinated within the API's shared path namespace."
+  text: "Paths **MUST** name resources with nouns. Collections **MUST** use plural nouns. A resource that occurs exactly once in its context (a singleton) **MUST** use a singular noun. A path for a create, read, update or delete (CRUD) operation **MUST NOT** contain a verb.\n- Use `/policies` for a collection. `/policy` is singular. - Use `/v1/profile` for the authenticated caller's profile or `/v1/persons/{personId}/photo` for a person's single photo. - Use `POST /v1/events` to create an event. Avoid `POST /v1/event/new`, which puts the action in the path.\nAn action sub-resource keeps its verb under §5.8. A name fixed by an external standard keeps the form that standard specifies.\nAn API can expose several collections. Each has its own documented resource scope and schemas. Different HTTP methods can act on the same resource URI. API families and tags can group capabilities without matching URL prefixes. Coordinate resource names across the API's shared paths."
 - id: "5.3"
-  title: "Kebab-case path segments"
+  title: "Use kebab-case for literal path segments"
   class: M
-  level: SHOULD
+  level: MUST
   kinds: ["read", "write"]
   surface: OpenAPI
   page: part-b/5-url-structure-and-versioning.md
   anchor: 53-kebab-case-path-segments
-  text: "Multi-word literal path segments **SHOULD** use kebab-case (`/event-subscriptions`). A surface governed by an external standard keeps that standard's spelling, including the `.well-known` prefix that RFC 8615 fixes."
+  text: "Literal path segments **MUST** use lower-case kebab-case. Use only lower-case letters, digits and hyphens. Place hyphens only between words, as in `/event-subscriptions`. This excludes file extensions.\nAn API governed by an external standard keeps the spelling that standard specifies. For example, RFC 8615 fixes the `.well-known` prefix."
 - id: "5.5"
-  title: "Identifiers as path parameters"
+  title: "Put resource identifiers in the path"
   class: M+R
   level: MUST
   kinds: ["read", "write"]
   surface: OpenAPI
   page: part-b/5-url-structure-and-versioning.md
   anchor: 55-identifiers-as-path-parameters
-  text: "Resource identifiers **MUST** be path parameters, not query parameters. (`DELETE /v1/events/{eventId}`, not `DELETE /v1/event?event_id=...`.)"
+  text: "Resource identifiers **MUST** be path parameters. A query parameter cannot take the place of a path parameter.\nFor example, use `DELETE /v1/events/{eventId}`. The form `DELETE /v1/event?event_id=...` puts the identifier in the query."
 - id: "5.8"
-  title: "Custom operations"
+  title: "Use action sub-resources for custom operations"
   class: R
   level: MUST
   kinds: ["read", "write"]
   surface: OpenAPI
   page: part-b/5-url-structure-and-versioning.md
   anchor: 58-actions-as-sub-resources
-  text: "An operation that does not fit a standard CRUD method **MUST** be expressed as an action sub-resource and **MUST NOT** use a colon custom method (a `:verb` suffix on a path segment): `POST /v1/events/{eventId}/cancel` acts on one resource, and `POST /v1/events/search` or `POST /v1/events/lookup` acts on a collection. An action name used on a collection, such as `search` or `lookup`, **MUST NOT** be a valid identifier in that collection: the identifier's documented format excludes it (for example a UUID format, or a schema pattern that rejects the reserved names), or the specification states that the name is reserved.\nOpenAPI path templating matches a concrete path before a templated one, so `/v1/events/search` always routes to the action, never to an event whose identifier is `search`. Reserving the action name keeps every event addressable.\nEach operation retains the HTTP semantics of §6. A body-based lookup or search follows §6.6; an action sub-resource does not imply a mutation."
+  text: "An operation that does not fit a standard CRUD method **MUST** use an action sub-resource. It **MUST NOT** append a colon and verb (`:verb`) to a path segment. A collection action name **MUST NOT** be a valid identifier in that collection.\n- `POST /v1/events/{eventId}/cancel` acts on one event. - `POST /v1/events/search` and `POST /v1/events/lookup` act on the collection.\nOpenAPI matches a concrete path before a templated path. A request to `/v1/events/search` therefore always selects the action. A client could never reach an event with the identifier `search` at that path.\nExclude action names such as `search` and `lookup` through the documented identifier format (for example, a UUID or a schema pattern that rejects those names) or explicitly reserve them in the specification.\nEach operation keeps the HTTP semantics in §6. An action can be read-only. A lookup or search with a request body follows §6.6."
 - id: "5.10"
-  title: "Standard unversioned endpoints"
+  title: "Reserve standard endpoints for their stated purposes"
   class: M
   level: MUST
   kinds: ["read", "write"]
   surface: OpenAPI
   page: part-b/5-url-structure-and-versioning.md
   anchor: 510-standard-unversioned-endpoints
-  text: "A closed set of endpoints sits outside the versioned business surface, because their location or spelling is fixed by something other than the guide. That set is: well-known URIs under `/.well-known/`, whose location RFC 8615 roots at that exact prefix (for example the RFC 9727 API catalog at `/.well-known/api-catalog`); the operational endpoints `/health` and `/ready` where a BB exposes them (health check requirements belong to the Cross-Functional Requirements, Architecture requirement 15, Observability and monitoring, identified as `govstack-cfr-architecture#req-15`); and a runtime specification-discovery endpoint where a BB serves one, conventionally `/openapi.json` or `/asyncapi.json`. These endpoints are exempt from §5.1, §5.2, §5.3, and the collection rules of §12, and they satisfy §13.1 with an explicit empty security requirement (`security: []`) where they are unauthenticated. A BB **MUST NOT** place a business resource under one of these paths in order to escape the rules above: they are read-only and **MUST NOT** declare `POST`, `PUT`, `PATCH`, or `DELETE`.\nNo other endpoint **MAY** claim this exemption. A static document that a well-known URI links to, such as a metadata document or a linkset, is published content rather than an operation of the business surface; it **MAY** be served from any stable HTTPS location and does not need to appear in the OpenAPI document."
+  text: "A Building Block **MUST NOT** place a business resource under a standard endpoint to avoid §5.1 to §5.3 or §12. These endpoints are read-only and **MUST NOT** declare `POST`, `PUT`, `PATCH` or `DELETE`.\nOnly the following endpoints sit outside the business API because other conventions or standards fix their location or spelling.\n| Endpoint | Where the exemption applies | | --- | --- | | Well-known URI | Under `/.well-known/` (RFC 8615). For example, the RFC 9727 API catalog uses `/.well-known/api-catalog`. | | Health or readiness check | At `/health` or `/ready`, when the Building Block exposes the check. | | Specification discovery | For specifications served at runtime, the document sits directly under the API version prefix (for example, `/v1/openapi.json`) so each major version has its own document. Without a prefix, serve it at the root (for example, `/openapi.json`). The conventional names are `openapi.json` and `asyncapi.json`. |\nThese endpoints are exempt from §5.1, §5.2, §5.3 and the collection rules in §12. No other endpoint **MAY** claim this exemption. For an unauthenticated endpoint in the table, an explicit empty security requirement (`security: []`) satisfies §13.1.\nThe Cross-Functional Requirements cover health checks in Architecture requirement 15, Observability and monitoring (`govstack-cfr-architecture#req-15`).\nA static document linked from a well-known URI, such as a metadata document or linkset, is published content outside the business API. It **MAY** be served from any stable HTTPS location and need not appear in the OpenAPI document."
+- id: "5.11"
+  title: "Omit the trailing slash"
+  class: M
+  level: MUST
+  kinds: ["read", "write"]
+  surface: OpenAPI
+  page: part-b/5-url-structure-and-versioning.md
+  anchor: 511-no-trailing-slash
+  text: "A path key **MUST NOT** end with a slash. The root path `/` is the only exception.\nUse `/v1/policies`. Under RFC 3986, `/v1/policies/` is a different URI. Declaring both gives one resource two addresses. How a running product responds when a client adds a trailing slash is outside this guide."
 - id: "6.1"
-  title: "GET is safe and idempotent"
+  title: "Respect HTTP method safety and idempotency"
   class: M+R
   level: MUST
   kinds: ["read", "write"]
   surface: OpenAPI
   page: part-b/6-http-methods.md
   anchor: 61-get-is-safe-and-idempotent
-  text: "`GET` **MUST** be safe and idempotent. Requests **MUST NOT** carry a body."
+  text: "The documented effect of an operation **MUST NOT** violate the safety or idempotency guarantees that RFC 9110 gives its HTTP method. A `GET` request **MUST NOT** carry a body.\n| Method | Safe | Idempotent | | --- | --- | --- | | `GET`, `HEAD`, `OPTIONS`, `TRACE` | Yes | Yes | | `PUT`, `DELETE` | No | Yes | | `POST`, `PATCH` | No | No |\nWith a safe method, the client requests no change to server state. For example, reading an application with `GET` cannot be the action that approves it. The server can still log the request.\nAn idempotent method has the same intended effect on the server whether the client sends an identical request once or several times. A repeated `DELETE` can return a different response while leaving the resource deleted.\n“No” means the method gives no such guarantee. An individual operation can still be safe or idempotent, as with a `POST` search under §6.6. See §14.1 for how to make a `POST` safe to retry."
 - id: "6.4"
-  title: "PATCH uses a registered patch format"
+  title: "Use a registered patch format for PATCH"
   class: M+R
   level: MUST
   kinds: ["write"]
   surface: OpenAPI
   page: part-b/6-http-methods.md
   anchor: 64-patch-uses-a-registered-patch-format
-  text: "`PATCH` partially updates a resource. Its request body **MUST** use a registered patch media type and the operation **MUST** document the selected patch semantics. A request that does not use one of the patch media types the operation documents **MUST** be rejected with `415 Unsupported Media Type`, a status the operation declares under §7.14.\nJSON Merge Patch (RFC 7396) with `application/merge-patch+json` **SHOULD** be the default for simple object updates. Under RFC 7396 a member set to `null` means \"remove this member\", so Merge Patch cannot set a nullable field *to* JSON `null`. It can only remove it.\nEndpoints where setting a field to `null` must be distinguishable from removing it, or which need element-wise array mutation, **MAY** use RFC 6902 JSON Patch via `application/json-patch+json` or another registered format suited to the contract."
+  text: "A `PATCH` request body **MUST** use a registered patch media type. The operation **MUST** document how the patch applies a partial update to the resource. If the request does not use one of the patch media types the operation documents, the server **MUST** reject it with `415 Unsupported Media Type`. The operation declares this response under §7.14.\nFor simple object updates, the default **SHOULD** be JSON Merge Patch (RFC 7396) with `application/merge-patch+json`. Under RFC 7396, setting a member to `null` in a merge patch removes that member. Even for a nullable field, this cannot set the field's value to JSON `null`.\nAn endpoint **MAY** use JSON Patch (RFC 6902) with `application/json-patch+json` or another suitable registered patch format if it needs to distinguish setting a field to `null` from removing it, or to update individual array elements."
 - id: "6.6"
-  title: "POST search for complex queries"
+  title: "Return 200 when a successful read returns a representation"
   class: M+R
   level: MUST
   kinds: ["read", "write"]
   surface: OpenAPI
   page: part-b/6-http-methods.md
   anchor: 66-post-search-for-complex-queries
-  text: "A successful read returning a representation **MUST** return `200`, not `201`, also when it uses `POST`.\nA read operation **MAY** use `POST` with a request body when inputs are sensitive, structured, too large for a URL, or governed by a documented body-based contract. This includes exact lookup or resolution returning a single resource, as well as collection search. The path is an action sub-resource under §5.8, for example `POST /v1/policies/lookup` or `POST /v1/policies/search`.\nExact lookup is a single-resource operation: it does not acquire pagination merely because it uses POST. Collection search follows §12.8. The operation description states its selection and result semantics; its request schema can define named selectors without requiring a generic query language. Read-only POSTs do not require an `Idempotency-Key` under §14.1. Read-only describes the operation's effects; it does not change the HTTP method semantics or make POST automatically cacheable."
+  text: "A successful read that returns a representation **MUST** return `200`. This also applies to a read that uses `POST`. A `201` response indicates creation.\nA read operation **MAY** use `POST` with a request body if the inputs are sensitive, structured, too large for a URL or governed by a documented contract that puts them in the body. Use an action sub-resource under §5.8.\n- `POST /v1/policies/lookup` illustrates an exact lookup or resolution that returns one resource. Using `POST` alone does not introduce pagination. - `POST /v1/policies/search` illustrates a collection search. It follows §12.8.\nThe operation description explains how the operation selects records and what it returns. Its request schema can define named selectors without a generic query language.\nA read-only `POST` needs no `Idempotency-Key` under §14.1. “Read-only” describes the operation's effects. It does not change the HTTP semantics of `POST` or make the response automatically cacheable."
 - id: "7.2"
-  title: "201 Created with Location"
+  title: "Return 201 and Location when creation completes"
   class: M+R
   level: MUST
   kinds: ["write"]
   surface: OpenAPI
   page: part-b/7-http-status-codes.md
   anchor: 72-201-created-with-location
-  text: "A resource creation that completes during the request **MUST** use `201 Created`. The response **MUST** include a `Location` header pointing to the created resource. An operation that has only been accepted for later processing **MUST NOT** return `201`; it **MUST** use `202` under §15.1.\nWhether an operation creates a resource or merely accepts work requires semantic review. The linter checks declared response structure; an operation's name alone does not establish its creation semantics.\nWhen the requested operation is the creation of a job or Operation resource and that resource is addressable when the response returns, the creation is complete: `201 Created` with `Location` applies even though the work the job represents is still running. `202` under §15.1 is for the case where the request has only been accepted and the requested resource is not yet addressable. In both cases the running state of the job does not imply that the business work succeeded (RFC 9110 §15.3.2 and §15.3.3)."
+  text: "If the requested resource is created during the request, the operation **MUST** return `201 Created`. The response **MUST** include a `Location` header pointing to that resource. If the operation only accepts work for later processing, it **MUST NOT** return `201`. It **MUST** return `202` under §15.1.\nFor a job that is still running, check which resource the client asked to create.\n- If the client asked to create the job or Operation resource and can already address it when the server returns the response, return `201 Created` with `Location`. Creation is complete even though the job is running. - If the server has only accepted the request and the requested resource is not yet addressable, return `202` under §15.1.\nIn either case, a running job does not establish that the business work succeeded (RFC 9110 §15.3.2 and §15.3.3). An operation's name alone cannot establish whether it creates a resource or only accepts work. A reviewer checks that distinction. The linter checks the declared response structure."
 - id: "7.5"
-  title: "400 for malformed requests"
+  title: "Declare 400 for malformed requests"
   class: R
   level: MUST
   kinds: ["read", "write"]
   surface: OpenAPI
   page: part-b/7-http-status-codes.md
   anchor: 75-400-for-malformed-requests
-  text: "An operation that accepts path, query, header, or body input **MUST** declare `400 Bad Request` for malformed, unparseable, or structurally invalid input.\nA well-formed request that violates domain validation or other semantic constraints **SHOULD** use `422 Unprocessable Content` (RFC 9110, formerly \"Unprocessable Entity\"). The use of `422` for an idempotency key reused with a different request is described in the CFR proposal."
+  text: "An operation that accepts input in the path, query, headers or body **MUST** declare `400 Bad Request` for malformed input, input the server cannot parse or input with an invalid structure.\nIf a well-formed request violates a domain rule or another semantic constraint, the operation **SHOULD** return `422 Unprocessable Content` (RFC 9110, formerly \"Unprocessable Entity\").\nFor the use of `422` when a client reuses an idempotency key with a different request, see the CFR proposal."
 - id: "7.14"
-  title: "All status codes declared"
+  title: "Declare every status code the operation can return"
   class: M
   level: MUST
   kinds: ["read", "write"]
   surface: OpenAPI
   page: part-b/7-http-status-codes.md
   anchor: 714-all-status-codes-declared
-  text: "Every operation **MUST** declare the status codes it can return. Declaring only `200` is forbidden. In particular, an operation **MUST** declare each response in the table below whenever its condition holds, and that response **MUST** carry what the table lists.\n| Status code | Declared when | What the response carries | | --- | --- | --- | | A `2xx` that carries a body | The operation returns a success body. | At least one concrete media type, and a response schema for each declared media type. An empty schema, or a description without a schema, is not a response contract. | | `204`, and any other response whose HTTP semantics prohibit a body | The operation returns such a response. | No response content. | | `401 Unauthorized` | The operation requires authentication. It covers missing or invalid authentication. | A `WWW-Authenticate` header (RFC 9110). | | `403 Forbidden` | The operation is secured and can reject an authenticated caller for insufficient permission. | Nothing beyond the error rules in §11. | | `404 Not Found` | The operation addresses a specific resource. It covers an absent resource and a resource whose existence is intentionally concealed (see the last paragraph). | Nothing beyond the error rules in §11. | | `500 Internal Server Error` | Always. | Nothing beyond the error rules in §11. |\nAn empty collection **MUST** return `200` with an empty `items` array, not `404`.\nA `default` response **MUST NOT** replace an explicitly required status code. Non-error responses **MUST** be declared explicitly. `default`, when used, **MUST** describe only otherwise unspecified errors and follow §11.1.\nOperations exposed through a gateway or dependent service **SHOULD** additionally declare the applicable `502`, `503`, and `504` responses. For an OAuth 2.0 bearer scheme (§13.2), a `401` challenge for an invalid token **SHOULD** carry the RFC 6750 `invalid_token` error, and a challenge for a request containing no authentication credentials **SHOULD NOT** include an OAuth error code.\nA BB **MAY** return `404` instead of `403` when concealing the existence of a forbidden resource is part of its documented security contract, as allowed by RFC 9110."
+  text: "Every operation **MUST** declare the status codes it can return. Declaring only `200` is forbidden. When a condition in the table applies, the operation **MUST** declare the corresponding response. The response **MUST** include the required headers and follow the content rules in that row.\n| Status code | When to declare it and what to include | | --- | --- | | `2xx` with a body | For a success response with a body, declare at least one concrete media type. Give each declared media type a response schema. An empty schema or a description alone is insufficient. | | `204` or any response for which HTTP prohibits a body | If the operation can return this response, omit response content. | | `401 Unauthorized` | When the operation requires authentication, declare this response for missing or invalid credentials. Include a `WWW-Authenticate` header (RFC 9110). | | `403 Forbidden` | When the operation is secured and can refuse an authenticated caller who lacks permission. | | `404 Not Found` | When the operation addresses a specific resource. This covers absent resources and those whose existence the server deliberately conceals. | | `500 Internal Server Error` | Always. |\nThe error rules in §11 apply to `403`, `404` and `500` without additional response requirements here.\nFor an empty collection, the operation **MUST** return `200` with an empty `items` array. The collection still exists, so `404` does not apply.\nA `default` response **MUST NOT** replace an explicitly required code. The operation **MUST** declare each non-error response explicitly. If present, `default` **MUST** cover only otherwise unspecified errors and follow §11.1.\nOperations exposed through a gateway or dependent service **SHOULD** also declare the applicable `502`, `503` and `504` responses.\nFor an OAuth 2.0 bearer scheme (§13.2), a `401` challenge for an invalid token **SHOULD** include the RFC 6750 `invalid_token` error. If the request contains no authentication credentials, the challenge **SHOULD NOT** include an OAuth error code.\nA Building Block **MAY** return `404` instead of `403` if its documented security contract calls for concealing the existence of a forbidden resource. RFC 9110 allows this choice."
 - id: "8.4"
-  title: "W3C Trace Context correlation"
+  title: "Use W3C Trace Context across services"
   class: M+R
   level: MUST
   kinds: ["read", "write"]
   surface: OpenAPI
   page: part-b/8-headers.md
   anchor: 84-w3c-trace-context-correlation
-  text: "Every cross-service HTTP operation **MUST** declare the W3C Trace Context `traceparent` request header. A conforming implementation **MUST** propagate a valid received trace context on downstream calls and **MUST** create a valid new context when none is present or the received value is invalid. `tracestate` **MUST NOT** contain personal data. The RFC 9457 `traceId` extension in §11.2 **MUST** equal the 32-hex-digit trace-id component of the request's effective `traceparent`, except when replaying the stored Problem of an earlier request with the same idempotency key (see the CFR proposal): that unchanged body retains the original failure's `traceId`. A separate business or support correlation identifier **MUST NOT** replace Trace Context.\nThe operation **MAY** also declare `tracestate`. A separate business or support correlation identifier **MAY** be defined."
+  text: "Every cross-service HTTP operation **MUST** declare the W3C Trace Context `traceparent` request header. If a conforming implementation receives a valid trace context, it **MUST** propagate that context on downstream calls. If the context is missing or invalid, the implementation **MUST** create a valid new one. `tracestate` **MUST NOT** contain personal data.\nThe RFC 9457 `traceId` extension in §11.2 **MUST** match the 32-hex-digit trace-id component of the request's effective `traceparent`. The only exception is a replay of a stored Problem from an earlier request with the same idempotency key. The replay keeps the original body unchanged, including the original failure's `traceId` (see the CFR proposal).\nA separate business or support correlation identifier **MUST NOT** replace Trace Context.\nThe operation **MAY** also declare `tracestate`. The specification **MAY** define a separate business or support correlation identifier."
 - id: "8.5"
-  title: "No new X- prefixed headers"
+  title: "Do not introduce X- headers"
   class: M
   level: MUST
   kinds: ["read", "write"]
   surface: OpenAPI
   page: part-b/8-headers.md
   anchor: 85-no-new-x--prefixed-headers
-  text: "New custom headers introduced by the guide or by BBs **MUST NOT** use the `X-` prefix, per RFC 6648. Existing private `X-` headers **MUST NOT** be introduced on a new surface or new major version.\nA custom header defined for use across BBs, whether by the guide, by a shared GovStack component, or by an interoperability mediator, **SHOULD** carry the `GovStack-` prefix, for example `GovStack-Client`. A custom header local to one BB **SHOULD** use a plain descriptive name without a vendor prefix. A header name **SHOULD NOT** embed a BB code or a version number. Business identifiers (record identifiers, case numbers, tenant or organisation identifiers), callback URLs, and personal data **SHOULD NOT** be carried in custom request headers. They belong in the path (§5), the request body, or claims of the presented token. Headers carry transport and cross-cutting concerns such as tracing, idempotency, conditional requests, rate limits, and content negotiation. §8.6 separately forbids personal data in header values, and §15.8 governs per-request callback URLs.\nExisting private `X-` headers **MAY** remain only on an unchanged legacy major version.\nA header required by an interoperability mediator, for example the client-identification header defined by the Information Mediator BB, is defined by that mediator's contract. A BB specification references it and does not redefine it.\nThis rule concerns HTTP header names. Specification metadata keys such as `x-govstack-pii` are not headers. Advice on naming them is in §9 good practice."
+  text: "New custom headers introduced by this guide or by Building Blocks **MUST NOT** use the `X-` prefix (RFC 6648). A new API surface or major version **MUST NOT** introduce an existing private `X-` header.\nA custom header shared across Building Blocks **SHOULD** use the `GovStack-` prefix, as in `GovStack-Client`. This applies whether the guide, a shared GovStack component or an interoperability mediator defines the header.\nA custom header local to one Building Block **SHOULD** have a plain descriptive name without a vendor prefix. A header name **SHOULD NOT** include a Building Block code or a version number.\nCustom request headers **SHOULD NOT** carry business identifiers, callback URLs or personal data. Business identifiers include record identifiers, case numbers and tenant or organisation identifiers. Choose the path (§5), the request body or claims in the presented token according to the data involved. §8.6 restricts personal data in URLs and header values. §15.8 governs per-request callback URLs.\nHeaders carry information for transport and common functions such as tracing, idempotency, conditional requests, rate limits and content negotiation.\nExisting private `X-` headers **MAY** remain only on an unchanged legacy major version.\nAn interoperability mediator's contract defines any header the mediator requires. For example, the Information Mediator Building Block defines its client-identification header. A Building Block Specification references that definition without redefining the header.\nThis rule applies to HTTP headers. For specification metadata keys such as `x-govstack-pii`, see §9 good practice."
 - id: "8.6"
-  title: "No personal data in addressable locations"
+  title: "Keep personal data out of URLs and header values"
   class: R
   level: MUST
   kinds: ["read", "write"]
   surface: OpenAPI
   page: part-b/8-headers.md
   anchor: 86-no-personal-data-in-addressable-locations
-  text: "Personal data (national identifier, phone, email, name, date of birth, exact address) **MUST NOT** appear in path segments, query parameters, or header values other than purpose-specific signed assertions (e.g., an OIDC ID token). Citizen-record references in URLs **MUST** use identifiers satisfying §10.1, including its allowance for stable source-owned IDs; that allowance does not permit personal identifiers in URLs."
+  text: "Personal data **MUST NOT** appear in path segments, query parameters or header values. The only exception is a purpose-specific signed assertion in a header, such as an OIDC ID token. URLs that refer to citizen records **MUST** use identifiers that meet §10.1.\nPersonal data includes national identifiers, phone numbers, email addresses, names, dates of birth and exact addresses. The allowance in §10.1 for stable identifiers owned by the source does not permit personal identifiers in URLs."
 - id: "9.1"
-  title: "JSON as default media type"
+  title: "Use JSON by default in responses"
   class: M+R
   level: MUST
   kinds: ["read", "write", "events"]
   surface: Universal
   page: part-c/9-json-conventions-and-naming.md
   anchor: 91-json-as-default-media-type
-  text: "Default response media type **MUST** be `application/json` unless the resource is binary, a document export, or a document whose media type is fixed by the standard that defines it, such as `application/linkset+json` for an RFC 9727 API catalog or `application/ld+json` for a JSON-LD metadata document."
+  text: "The default response media type **MUST** be `application/json` unless the resource is binary, a document export, or a document whose defining standard fixes its media type.\nFor example, an RFC 9727 API catalog uses `application/linkset+json`. A JSON-LD metadata document uses `application/ld+json`."
 - id: "9.2"
-  title: "Field, parameter and enum value naming"
+  title: "Follow naming conventions for fields, query parameters and enum values"
   class: M
-  level: SHOULD
+  level: MUST
   kinds: ["read", "write", "events"]
   surface: Universal
   page: part-c/9-json-conventions-and-naming.md
   anchor: 92-camelcase-field-names
-  text: "GovStack-owned names **SHOULD** follow the conventions in this table, consistently within a surface. Names adopted from an external standard retain that standard's spelling (see the carve-out). (See note below on the choice of casing.)\n| What is named | Convention | Example | | --- | --- | --- | | JSON field names in request bodies, response bodies and event payloads | `camelCase`, ASCII letters and digits only, no spaces | `birthDate`, `householdId` | | Query parameter names | Same as JSON field names | `pageSize` | | Enum values that name a BB-defined state or category | `SCREAMING_SNAKE_CASE` | `ACTIVE`, `PENDING_REVIEW` |\nEnum values whose form is fixed elsewhere are outside the enum convention and retain the casing their own definition gives them: identifiers built to a shape the guide defines (event types per §16.2, sort keys per §12.7, field-selection names per §12.10), codes drawn from an external standard (BCP 47 language tags and ISO 4217 currency codes per §10.5), and values registered in an IANA registry, including JOSE and COSE algorithm and curve names such as `ES256`, `EdDSA`, and `Ed25519`, and media types."
+  text: "GovStack-owned query parameter names **MUST** use `camelCase`. Start with a lower-case ASCII letter and use only ASCII letters and digits. Names adopted from an external standard keep that standard's spelling under the exception.\nOther GovStack-owned names **SHOULD** follow the conventions below consistently within each API surface. See the note on casing.\n| What is named | Convention | Example | | --- | --- | --- | | JSON field names in request bodies, response bodies and event payloads | `camelCase`, ASCII letters and digits only, no spaces | `birthDate`, `householdId` | | Query parameter names (required, see above) | Same as JSON field names | `pageSize` | | Enum values that name a BB-defined state or category | `SCREAMING_SNAKE_CASE` | `ACTIVE`, `PENDING_REVIEW` |\nEnum values whose format is fixed elsewhere keep their defined casing. This applies to the following values.\n- Identifiers defined by this guide include event types (§16.2), sort keys (§12.7), and field-selection names (§12.10). - External codes include BCP 47 language tags and ISO 4217 currency codes (§10.5). - IANA-registered values include media types and JOSE and COSE algorithm and curve names such as `ES256`, `EdDSA`, and `Ed25519`."
 - id: "9.8"
-  title: "Forward-compatible schemas"
+  title: "Allow clients to ignore unknown fields and enum values"
   class: M
   level: MUST
   kinds: ["read", "write", "events"]
   surface: Universal
   page: part-c/9-json-conventions-and-naming.md
   anchor: 98-forward-compatible-schemas
-  text: "Resource schemas delivered to consumers in responses or emitted events **MUST** be designed for forward-compatibility: unknown fields and unknown enum values **MUST** be safely ignorable by conforming clients. These schemas **MUST NOT** rely on `additionalProperties: false` at the top level of resource bodies, since that prevents adding fields without a breaking change.\nFields whose value set is expected to grow **MUST NOT** be declared as a closed OpenAPI `enum`, because client code generated from a closed enum typically rejects values added later, which would make the \"adding enum values is non-breaking\" guarantee of §18.4 false in practice. Such fields **MUST** either be declared as an open `type: string` annotated with `x-extensible-enum` (carrying the known values), or define an explicit fallback member (e.g., `UNKNOWN`) that conforming clients map unrecognised values to.\nSome schemas **MAY** stay closed:\n- Operation request schemas **MAY** reject unknown fields, including with `additionalProperties: false`, so misspelled selectors or unsupported operation inputs do not silently change request meaning. - A separately governed nested payload **MAY** use a closed schema. - Truly fixed value sets (e.g., ISO-defined codes) **MAY** remain closed enums. - Request-only field-selection and sort-key vocabularies **MAY** use closed enums: adding an accepted input value does not require an existing client to send it. This exemption does not apply to a schema also emitted in a response or event, where consumers still need the forward-compatible handling above.\nThe request and response contracts can therefore use different schemas even when some fields are shared.\n(informative) Conforming clients are expected to ignore unknown JSON fields and unknown enum values in responses and events. This reader expectation is what makes additive changes under §18.4 non-breaking. The schema constraints above are what make it possible.\nNested objects and arrays follow the representation schema. The shallow URL hierarchy recommended by §5 good practice does not limit JSON nesting; the bounds and completeness of embedded arrays follow §12.1."
+  text: "Resource schemas for responses and emitted events **MUST** allow for future additions. The schemas **MUST** let conforming clients safely ignore unknown fields and unknown enum values. These schemas **MUST NOT** rely on `additionalProperties: false` at the top level of a resource body. That restriction would make adding a field a breaking change.\nIf a field's set of values is expected to grow, the schema **MUST NOT** use a closed OpenAPI `enum` for it. The schema **MUST** use one of two approaches.\n- Declare an open `type: string` with `x-extensible-enum` listing the known values. - Define an explicit fallback member such as `UNKNOWN`. Conforming clients map unrecognised values to that member.\nClient code generated from a closed enum often rejects values added later. Adding a value to a closed response enum is a breaking change under §18.4.\nSome schemas **MAY** remain closed in the following cases.\n- Operation request schemas **MAY** reject unknown fields, including with `additionalProperties: false`. This prevents a misspelled selector or unsupported input from silently changing the meaning of a request. - A separately governed nested payload **MAY** use a closed schema. - Truly fixed sets of values, such as fixed ISO codes, **MAY** remain closed enums. - Request-only field-selection names and sort keys **MAY** use closed enums. Existing clients need not send a newly accepted value. This exception does not apply if the schema also defines data in a response or event.\nRequests and responses can therefore use different schemas even when they share fields.\n**Client behaviour (informative).** Conforming clients are expected to ignore unknown JSON fields and enum values in responses and events. The schema rules above make this possible, so additions under §18.4 remain compatible.\nThe representation schema determines how objects and arrays nest. The shallow URL hierarchy recommended in §5 good practice places no limit on JSON nesting. See §12.1 for the bounds and completeness of embedded arrays."
 - id: "9.11"
-  title: "Single registered BB code"
+  title: "Use one registered code for each Building Block"
   class: M+R
   level: MUST
   kinds: ["read", "write", "events"]
   surface: Universal
   page: part-c/9-json-conventions-and-naming.md
   anchor: 911-single-registered-bb-code
-  text: "Every namespace that embeds a BB code (HTTP problem-type URLs §11.2, OAuth scopes §13.4, event types §16.2, logical channel IDs §17.2, and any transport-neutral asynchronous error code that embeds one §11.6) **MUST** use the BB's single registered code, identically in all of them. BB codes **MUST** match `^[a-z][a-z0-9-]{1,30}$` and **MUST** be unique across the ecosystem.\nUntil GovStack publishes a canonical register, codes **SHOULD** be agreed through the API Working Group."
+  text: "Every namespace that includes a BB code **MUST** use the same registered code for that BB. BB codes **MUST** match `^[a-z][a-z0-9-]{1,30}$` and **MUST** be unique across the GovStack ecosystem.\nThis applies to HTTP problem-type URLs (§11.2), OAuth scopes (§13.4), event types (§16.2), logical channel IDs (§17.2), and any transport-neutral asynchronous error code that includes a BB code (§11.6).\nUntil GovStack publishes a canonical register, codes **SHOULD** be agreed through the API Working Group."
+- id: "9.12"
+  title: "Keep implementation details out of the API contract"
+  class: R
+  level: SHOULD
+  kinds: ["read", "write", "events"]
+  surface: Universal
+  page: part-c/9-json-conventions-and-naming.md
+  anchor: 912-no-implementation-details-in-the-contract
+  text: "An API contract **SHOULD NOT** expose implementation details. These include database table or column names, internal class or framework names, storage-specific serialisations, and product or platform names.\nIntegrators can use the same BB specification with different products. A name or structure from one product may have no equivalent in another.\nA stable identifier reused from a source system under §10.1 is part of the contract and does not count as an implementation detail. §11.2 keeps internal details out of problem responses."
 - id: "10.1"
-  title: "Opaque server-generated identifiers"
+  title: "Use unique string identifiers and treat them as opaque"
   class: M+R
   level: MUST
   kinds: ["read", "write", "events"]
   surface: Universal
   page: part-c/10-data-types-and-formats.md
   anchor: 101-opaque-server-generated-identifiers
-  text: "Resource identifiers **MUST** be strings and unique within their resource scope. Identifiers used in URLs **MUST** be URL-safe and satisfy §8.6. Clients **MUST** treat IDs as opaque references, even when their spelling is recognisable.\nNewly assigned identifiers **SHOULD** be server-generated opaque values, with UUID v4 (`format: uuid`) as the default.\nThe default scope is the BB; a specification **MAY** declare a narrower scope, such as a tenant, collection, or source system, where the enclosing endpoint or resource reference identifies that scope unambiguously. ULID, KSUID, or other opaque IDs **MAY** be used. A BB **MAY** reuse stable identifiers assigned by an existing source or governing scheme instead of allocating aliases solely to satisfy the guide.\nThe documented scope and identifier together identify the resource. Reusing a source key is appropriate when the key remains stable for that resource and is not reassigned to a different resource in that scope. This does not require a particular database key type or an identifier mapping service. A statutory identifier can be used in a URL only when it does not constitute personal data; a national ID or passport number instead belongs in a body-based lookup under §6.6. Opaque spelling is not itself evidence that an identifier is safe to disclose."
+  text: "Resource identifiers **MUST** be strings and unique within their resource scope. An identifier in a URL **MUST** be URL-safe and meet §8.6. Clients **MUST** treat identifiers as opaque references, even when they recognise the format.\nServers **SHOULD** generate opaque values for newly assigned identifiers. The default is UUID v4 (`format: uuid`).\nBy default, the scope is the BB. A specification **MAY** define a narrower scope, such as a tenant, collection, or source system, if the enclosing endpoint or resource reference unambiguously identifies that scope. The documented scope and identifier together identify the resource.\nA BB **MAY** use ULID, KSUID, or other opaque IDs. It **MAY** reuse stable identifiers from an existing source or governing scheme without creating aliases solely to satisfy this guide.\nA source key is suitable for reuse when it stays with the same resource and the source never reassigns it to another resource in that scope. No particular database key type or identifier mapping service is required.\nAn opaque identifier can still disclose personal data. A statutory identifier can appear in a URL only if the identifier itself is not personal data. For a national ID or passport number, use a lookup with a request body under §6.6."
 - id: "10.2"
-  title: "RFC 3339 dates and timestamps"
+  title: "Use RFC 3339 for dates, times and timestamps"
   class: M
   level: MUST
   kinds: ["read", "write", "events"]
   surface: Universal
   page: part-c/10-data-types-and-formats.md
   anchor: 102-rfc-3339-timestamps
-  text: "Timestamps and calendar dates **MUST** use the RFC 3339 representation in this table. A non-UTC offset **MUST NOT** be used in an API payload.\n| Value | Representation | Schema | | --- | --- | --- | | Timestamp (a point in time) | RFC 3339 date-time in UTC, serialized with the `Z` designator, such as `2026-03-01T09:30:00Z` | `format: date-time` | | Calendar date without time | RFC 3339 full-date, such as `2026-03-01` | `format: date` |\nWhere a local time zone is significant to the consumer, it is carried in a separate field alongside the UTC value. UTC-only is inherited from `govstack-cfr-data#req-2` and cannot be relaxed by a BB specification."
+  text: "Timestamps, calendar dates and times of day **MUST** use the RFC 3339 formats below. API payloads **MUST NOT** use a non-UTC offset.\n| Value | Representation | Schema | | --- | --- | --- | | Timestamp (a point in time) | RFC 3339 date-time in UTC, serialized with the `Z` designator, such as `2026-03-01T09:30:00Z` | `format: date-time` | | Calendar date without time | RFC 3339 full-date, such as `2026-03-01` | `format: date` | | Time of day without a date | RFC 3339 partial-time, such as `09:30:00` | `format: time-local` |\nWhen the local time zone matters to the consumer, a separate field carries it alongside the UTC value. A time of day represents a reading on a clock and carries no offset.\nA BB specification cannot relax the UTC requirement inherited from `govstack-cfr-data#req-2`."
 - id: "10.4"
-  title: "Decimal-string monetary amounts"
+  title: "Represent money with a decimal string and currency"
   class: M+R
   level: MUST
   kinds: ["read", "write", "events"]
   surface: Universal
   page: part-c/10-data-types-and-formats.md
   anchor: 104-decimal-string-monetary-amounts
-  text: "Monetary amounts **MUST** use the object `{ amount: string (decimal), currency: string (ISO 4217) }`. Floats **MUST NOT** be used for money. Decimal-string is chosen over minor-units because GovStack-adopting countries may include currencies with non-decimal subunits and zero-subunit currencies, which a minor-units convention handles inconsistently."
+  text: "Monetary amounts **MUST** use the object `{ amount: string (decimal), currency: string (ISO 4217) }`. APIs **MUST NOT** use floating-point numbers for money.\nA decimal string avoids inconsistent handling of minor units for currencies with non-decimal subunits or no subunits."
 - id: "10.5"
-  title: "Phone, email, country, language and currency formats"
+  title: "Use standard formats for phone numbers, email addresses and codes"
   class: M+R
   level: MUST
   kinds: ["read", "write", "events"]
   surface: Universal
   page: part-c/10-data-types-and-formats.md
   anchor: 105-e164-phone-numbers
-  text: "Fields carrying the data in this table **MUST** be strings in the format or standard given for it. Email address fields **MUST** also be declared as `format: email`.\n| Data | Format or standard | Schema hint | | --- | --- | --- | | Phone number | ITU-T E.164, such as `+254712345678` | `pattern: '^\\+[1-9]\\d{1,14}$'` | | Email address | RFC 5321 `Mailbox` syntax, as defined by the JSON Schema 2020-12 `email` format | `format: email` | | Country code | ISO 3166-1 alpha-2, such as `KE` | `pattern: '^[A-Z]{2}$'` | | Language code | BCP 47 language tag, such as `fr` or `fr-SN` | a pattern for the common tag forms (see below) | | Currency code | ISO 4217, such as `KES` | `pattern: '^[A-Z]{3}$'` |\nThe schema hint column shows what the linter recognises. Apart from `format: email`, the hints are not part of the requirement. For language codes the linter recognises `pattern: '^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?$'`, which covers the common language, script and region forms and not every BCP 47 tag. Display names belong in separate fields, not in the email address value."
+  text: "Fields for the data below **MUST** use strings in the specified format. Email address fields **MUST** also declare `format: email`.\n| Data | Format or standard | Schema hint | | --- | --- | --- | | Phone number | ITU-T E.164, such as `+254712345678` | `pattern: '^\\+[1-9]\\d{1,14}$'` | | Email address | RFC 5321 `Mailbox` syntax, as defined by the JSON Schema 2020-12 `email` format | `format: email` | | Country code | ISO 3166-1 alpha-2, such as `KE` | `pattern: '^[A-Z]{2}$'` | | Language code | BCP 47 language tag, such as `fr` or `fr-SN` | a pattern for the common tag forms (see below) | | Currency code | ISO 4217, such as `KES` | `pattern: '^[A-Z]{3}$'` |\nOnly `format: email` is a required schema hint. Keep display names in separate fields from email addresses.\nThe other hints show what the linter recognises. For language tags, the linter recognises `pattern: '^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?$'`. This pattern covers common language, script and region forms. Some valid BCP 47 tags fall outside it."
 - id: "10.7"
-  title: "Binary uploads and base64 payloads"
+  title: "Use multipart or a binary endpoint for large uploads"
   class: M+R
   level: MUST
   kinds: ["read", "write", "events"]
   surface: Universal
   page: part-c/10-data-types-and-formats.md
   anchor: 107-binary-uploads-and-base64-payloads
-  text: "Large binary uploads **MUST** use `multipart/form-data` or a dedicated binary endpoint. A base64-encoded field **MUST** then be declared with `contentEncoding: base64` and a documented size limit.\nSmall inline payloads (signatures, certificates, QR codes, attestations) **MAY** be base64-encoded in JSON bodies."
+  text: "Large binary uploads **MUST** use `multipart/form-data` or a dedicated binary endpoint. For a base64-encoded field, the specification **MUST** declare `contentEncoding: base64` and document a size limit.\nJSON bodies **MAY** include small inline payloads encoded in base64, such as signatures, certificates, QR codes, and attestations."
 - id: "11.1"
-  title: "RFC 9457 problem details"
+  title: "Declare RFC 9457 details for HTTP errors"
   class: M
   level: MUST
   kinds: ["read", "write"]
   surface: OpenAPI
   page: part-c/11-errors.md
   anchor: 111-rfc-9457-problem-details
-  text: "HTTP `4xx` and `5xx` responses, including fallback errors declared with `default` under §7.14, **MUST** declare response content using media type `application/problem+json` and the RFC 9457 Problem Details model (RFC 9457 obsoletes RFC 7807 and retains this media type), except where HTTP prohibits response content. A `HEAD` response **MUST NOT** declare content; its applicable error statuses are still declared under §7.14. This rule **MUST NOT** be represented as an RFC 9457 requirement on a non-HTTP message; the events profile (§11.6) defines the separate asynchronous model."
+  text: "Unless HTTP prohibits response content, `4xx` and `5xx` responses **MUST** declare `application/problem+json` content using the RFC 9457 Problem Details model. This includes fallback errors declared with `default` under §7.14. RFC 9457 replaces RFC 7807 and keeps the same media type.\nA `HEAD` response **MUST NOT** declare content. The specification still declares the applicable error statuses under §7.14.\nSpecifications **MUST NOT** present this rule as an RFC 9457 requirement for non-HTTP messages. The events profile defines the asynchronous model in §11.6."
 - id: "11.2"
-  title: "HTTP problem members and type URI"
+  title: "Identify HTTP problems by a stable type URI"
   class: M+R
   level: MUST
   kinds: ["read", "write"]
   surface: OpenAPI
   page: part-c/11-errors.md
   anchor: 112-stable-http-problem-type-uri
-  text: "Every GovStack HTTP problem **MUST** include the standard RFC 9457 fields `type`, `title`, and `status`, and the member `traceId`. `type` **MUST** be the identifier of the problem and **MUST** use `https://govstack.global/problems/{bb-code}/{problem-slug}`. `{bb-code}` is the registered code from §9.11; `{problem-slug}` **MUST** be stable kebab-case, for example `bad-request`, `invalid-field`, or `internal-error`. A GovStack HTTP Problem **MUST NOT** add a machine identifier other than `type`, except an optional string member named exactly `code` that mirrors a machine code already defined by a documented BB domain model or an adopted external standard. `code` **MUST NOT** be the only way to distinguish two problems that share the same `type`, and a specification **MUST NOT** require clients to read `code` to interpret the problem. `status` **MUST** equal the actual HTTP response status. The spec **MUST** declare that these fields carry no personal data and no system-internal details such as stack traces, hostnames, or query fragments. HTTP problems **MUST NOT** add a `timestamp`; use response metadata and trace correlation for occurrence diagnostics. `traceId` **MUST** contain the W3C trace-id defined by §8.4.\nThe URI **SHOULD** dereference to human-readable documentation. `detail` and `instance` **SHOULD** be present when they add diagnostic value.\nA surface that already publishes a legacy `requestId` or `correlationId` member **MAY** keep it in addition to `traceId`. That member does not replace `traceId`, and a new surface does not introduce it.\nHTTP status describes the outcome of the current request; domain status describes the underlying business process. A successful status lookup can return `200` with a failed payment or job state, and a callback reporting that state can be acknowledged successfully. Domain codes in those representations remain business data. Failure of the current request uses an appropriate HTTP error status and the Problem Details contract in §11.1."
+  text: "Every GovStack HTTP problem **MUST** include the RFC 9457 fields `type`, `title`, and `status`, plus `traceId`.\n**Problem type.** The `type` URI **MUST** identify the problem and **MUST** follow `https://govstack.global/problems/{bb-code}/{problem-slug}`. Use the registered `{bb-code}` from §9.11. The `{problem-slug}` **MUST** be stable and use kebab-case, for example `bad-request`, `invalid-field`, or `internal-error`.\n**Existing codes.** An HTTP problem **MUST NOT** include another machine-readable identifier for the problem type except an optional string named exactly `code`. The only permitted use of `code` is to repeat a machine code from a documented BB domain model or an adopted external standard.\nThe `code` member **MUST NOT** be the only way to distinguish two problems with the same `type`. The specification **MUST NOT** require clients to read `code` to interpret a problem.\n**Status and tracing.** The `status` value **MUST** match the actual HTTP response status. The `traceId` member **MUST** contain the W3C trace-id defined by §8.4. HTTP problems **MUST NOT** include a `timestamp`. Use response metadata and trace correlation to determine when a problem occurred.\n**Privacy.** The specification **MUST** state that these fields contain no personal data or internal system details such as stack traces, hostnames, or query fragments.\nOpening the `type` URI **SHOULD** display human-readable documentation. The problem **SHOULD** include `detail` and `instance` when they help diagnose the failure.\nAn API surface that already publishes `requestId` or `correlationId` **MAY** keep that member alongside `traceId`. It cannot replace `traceId`. New API surfaces do not introduce these legacy members.\nHTTP status describes the outcome of the current request. Domain status describes the state of the underlying business process.\nIf the current request itself fails, the response uses an appropriate HTTP error status and the Problem Details model in §11.1."
 - id: "11.4"
-  title: "Field-level errors array"
+  title: "Report JSON body validation errors by field"
   class: M+R
   level: MUST
   kinds: ["read", "write"]
   surface: OpenAPI
   page: part-c/11-errors.md
   anchor: 114-field-level-errors-array
-  text: "Where an HTTP failure is attributable to specific fields in a JSON request body, those field-level validation errors **MUST** appear in an `errors` array; each entry **MUST** contain `pointer` (JSON Pointer, relative to that body) and `message`. It **MUST NOT** add a field-level `code`; the enclosing Problem `type` identifies the problem class. The `errors` array is omitted for failures not attributable to a field (for example, an idempotency-key fingerprint mismatch, described in the CFR proposal).\nFor query, path, or header parameters, a BB **MAY** use field errors when its contract defines the JSON document against which their pointers are evaluated. Otherwise it **MAY** describe the invalid parameter in the Problem `detail` without an `errors` array."
+  text: "If an HTTP request fails because of specific fields in its JSON body, the problem **MUST** report those field errors in an `errors` array. Each entry **MUST** include `pointer` (a JSON Pointer relative to the request body) and `message`. An entry **MUST NOT** include a field-level `code`. The enclosing problem's `type` identifies the problem class.\nFor failures unrelated to a field, the response omits `errors`. One example is an idempotency-key fingerprint mismatch, described in the CFR proposal.\nFor query, path, or header parameters, a BB **MAY** report field errors if its contract defines the JSON document the pointers refer to. Otherwise, it **MAY** describe the invalid parameter in `detail` and omit `errors`."
 - id: "12.1"
-  title: "Collections must paginate"
+  title: "Paginate collection responses"
   class: M+R
   level: MUST
   kinds: ["read", "write"]
   surface: OpenAPI
   page: part-c/12-pagination-filtering-sorting.md
   anchor: 121-collections-must-paginate
-  text: "Endpoints returning collections **MUST** paginate. Unbounded responses are forbidden. The standard unversioned endpoints of §5.10 are not collections and this section does not apply to them.\nA collection whose size is fixed by the specification itself **MAY** be returned unpaginated, provided the bound is declared in the schema with `maxItems`; an undeclared expectation that a collection stays small does not qualify, because an integrator cannot see it and a linter cannot check it.\nA single resource **MAY** contain schema-defined subobjects and bounded embedded arrays without a separate Page envelope around each one. The applicable representation schema or domain profile declares the bounds, using `maxItems` for an array where JSON Schema expresses the contract. No universal relationship cardinalities are prescribed. A bounded complete embedded view **MAY** return a documented overflow failure when the complete permitted result exceeds its bound. Growth in the underlying relationships does not by itself require pagination inside that view. If traversal beyond the embedded-view bound is offered, it follows the collection-pagination contract through a documented paginated relationship, resource, or query. Separately exposed unbounded collection endpoints remain subject to the pagination requirement above.\nThe representation contract distinguishes an embedded array that is complete for the declared selection and the caller's permitted view from a partial or selected subset. It identifies the selection or continuation behavior without requiring disclosure of hidden relationships. Applying a size limit does not justify silently truncating an array represented as complete. Omitted or empty relationship data is interpreted under the documented selection and disclosure rules; it does not by itself establish that no underlying relationship exists."
+  text: "Endpoints that return collections **MUST** paginate. Unbounded responses are forbidden. The standard endpoints in §5.10 are outside this section because they do not return collections.\nAn endpoint **MAY** return a collection without pagination if the specification fixes its size and the schema declares the bound with `maxItems`. An expectation that the collection will stay small gives integrators and linters no limit to check.\nA single resource **MAY** include schema-defined subobjects and bounded arrays without a separate Page envelope for each. The representation schema or domain profile defines the bounds. For arrays in JSON Schema, it uses `maxItems`. GovStack sets no universal limit on the number of related resources.\nIf the complete result permitted for the caller exceeds the bound, a complete embedded view **MAY** return a documented overflow error. Adding relationships does not by itself require pagination within the view. If callers can continue beyond the bound, they do so through a documented relationship, resource, or query that follows §12.2 or §12.6. Separate endpoints for unbounded collections still require pagination.\nThe contract states whether an embedded array is complete for the declared selection and the caller's permissions, or contains only a subset. It describes how selection or continuation works without requiring disclosure of hidden relationships.\nAn API cannot silently truncate an array it describes as complete. The documented selection and disclosure rules determine what an absent or empty array means. Other relationships may still exist."
 - id: "12.2"
-  title: "Cursor pagination by default"
+  title: "Use cursor pagination by default"
   class: M+R
   level: MUST
   kinds: ["read", "write"]
   surface: OpenAPI
   page: part-c/12-pagination-filtering-sorting.md
   anchor: 122-cursor-pagination-by-default
-  text: "Default pagination **MUST** be cursor-based, modelled on Google AIP-158, with optional query parameters `pageSize` and `cursor`. The `cursor` name is used in place of AIP-158's `pageToken`. `pageSize` **MUST** have a documented default and maximum. Specific numeric values are per-BB. A cursor **MUST** be URL-safe, opaque, and integrity-protected; base64 encoding of a transparent internal value is not sufficient. It **MUST NOT** contain personal data, grant authority, or bypass authorization on a later request. Clients **MUST NOT** parse or construct cursor values, and servers **MUST** re-authorize every page request. Filter and sort arguments on a follow-up request **MUST** equal those that produced the cursor; a mismatch, malformed cursor, or expired cursor **MUST** return `400` with a stable Problem `type`. The specification **MUST** document cursor expiry and a deterministic default order with a unique tie-breaker so concurrent records do not create ambiguous page boundaries.\nThe response envelope **MUST** be `{ items: [...], pageInfo: { nextCursor, total? } }`. `nextCursor` **MUST** be a non-empty string when traversal can continue and **MUST** be `null` on the final page, so its schema **MUST** declare explicit nullability (`type: [string, \"null\"]`). `total`, when present, **MUST** state whether it is exact or estimated and whether it reflects the first-page snapshot or the current collection. The `pageInfo` wrapper is inspired by GraphQL Relay Connections but deliberately uses flat `items` and one continuation field.\n`total` **MAY** be omitted when computing it is expensive. This applies to the offset envelope of §12.6 as well. A page **MAY** contain fewer than `pageSize` items, including no items, while still carrying a continuation cursor. Clients determine completion from `nextCursor`, not the number of returned items, and no separate `hasMore` field is used. A continuation cursor does not guarantee that a later page contains matching items. A specification **MAY** bind the effective `pageSize` to the traversal and document how omitted or changed values are handled. Otherwise the client can change `pageSize` between requests.\n§12.6 describes offset pagination, the alternative an operation can use instead when its backing source supports stable offsets.\nCursor pagination defines continuation, not an implementation technique or a snapshot guarantee. A cursor can wrap an upstream continuation token or refer to adapter-managed state. The operation description can state whether traversal observes a live collection or a snapshot and how concurrent changes affect results. Supporting a deterministic default order does not require caller-selectable sorting."
+  text: "Pagination **MUST** use cursors by default, with optional query parameters `pageSize` and `cursor`. This follows Google AIP-158 with `cursor` in place of `pageToken`. For searches that use a request body, §12.8 places the controls in that body.\n**Specification.** For cursor pagination, the specification **MUST** document the default and maximum values for `pageSize`. Each BB chooses these values. Offset pagination uses `limit` instead (§12.6).\nThe specification **MUST** document when cursors expire and define a deterministic default order with a unique tie-breaker. This makes page boundaries clear even when records arrive at the same time. The API can define that order without letting callers choose a sort order.\n**Cursor.** A cursor **MUST** be URL-safe, opaque, and protected against tampering. Encoding a readable internal value in base64 is insufficient. A cursor **MUST NOT** contain personal data, grant authority, or bypass authorization on a later request.\n**Client.** Clients **MUST NOT** parse or construct cursors. On the next request, the filter and sort arguments **MUST** match those that produced the cursor.\n**Server.** The server **MUST** re-authorize each page request. If the filter or sort arguments differ, or if the cursor is malformed or expired, the server **MUST** return `400` with a stable Problem `type`.\n**Response.** The response envelope **MUST** be `{ items: [...], pageInfo: { nextCursor, total? } }`. GraphQL Relay Connections inspired the `pageInfo` wrapper. GovStack uses a flat `items` array and one field for continuation.\n`nextCursor` **MUST** be a non-empty string when the client can continue. It **MUST** be `null` on the final page. The schema **MUST** explicitly allow `null` (`type: [string, \"null\"]`).\nWhen present, `total` **MUST** state whether the count is exact or estimated and whether it describes the collection as it was on the first page or as it is now.\nThe response **MAY** omit `total` when the count is expensive to compute. This also applies to the offset envelope in §12.6.\n**Finding the last page.** A page **MAY** contain fewer than `pageSize` items, even zero items, and still include a continuation cursor. Clients use `nextCursor` to determine when to stop. There is no separate `hasMore` field. A continuation cursor does not guarantee that a later page has matching items.\n**Changing page size.** A specification **MAY** fix the effective `pageSize` for the sequence of requests and document what happens if the client omits or changes it. Otherwise, the client can change `pageSize` between requests.\nAn operation can use offset pagination instead if its data source supports stable offsets and the specification documents the choice. See §12.6.\nA cursor can contain an upstream continuation token or refer to state that an adapter maintains. Cursor pagination does not prescribe an implementation or guarantee a snapshot. The operation description can explain whether clients read a live collection or a snapshot and how concurrent changes affect results."
 - id: "12.6"
-  title: "Offset pagination envelope"
+  title: "Return offset and limit for offset pagination"
   class: M+R
   level: MUST
   kinds: ["read", "write"]
   surface: OpenAPI
   page: part-c/12-pagination-filtering-sorting.md
   anchor: 126-offset-pagination-envelope
-  text: "Where offset pagination is used, the envelope **MUST** be the flat shape `{ items, offset, limit, total? }`, distinct from the cursor `pageInfo` envelope in §12.2. `total` is optional under §12.2; when it is omitted, the specification **MUST** state so, and a page holding fewer than `limit` items, including an empty page, ends traversal.\nAn operation **MAY** use offset pagination instead of cursor pagination when its backing source supports stable offsets and the specification documents the choice. An operation supports exactly one pagination contract; clients do not negotiate between the two envelopes."
+  text: "An operation that uses offset pagination **MUST** return the flat envelope `{ items, offset, limit, total? }`. The cursor envelope in §12.2 uses `pageInfo` instead.\nIf the operation omits `total` as allowed by §12.2, the specification **MUST** state that it does so. In that case, a page with fewer than `limit` items ends the sequence. This includes an empty page.\nAn operation **MAY** use offset pagination if its data source supports stable offsets and the specification documents the choice. Each operation supports exactly one pagination contract. Clients cannot negotiate which envelope they receive."
 - id: "12.7"
-  title: "Sort parameter convention"
+  title: "Document sort fields and order"
   class: M
   level: MUST
   kinds: ["read", "write"]
   surface: OpenAPI
   page: part-c/12-pagination-filtering-sorting.md
   anchor: 127-sort-parameter-convention
-  text: "An API that supports sorting **MUST** document the parameter, allowed fields, direction syntax, default order, and a stable tie-breaker.\nThe GovStack default **SHOULD** be `sort`, with `field` for ascending, `-field` for descending, and commas between multiple criteria."
+  text: "If an API supports sorting, it **MUST** document the parameter, allowed fields, direction syntax, default order, and a stable tie-breaker.\nThe default parameter **SHOULD** be `sort`, with `field` for ascending order, `-field` for descending order, and commas between criteria."
 - id: "12.8"
-  title: "Filtering and body-based search"
+  title: "Filter with query parameters or a body-based search"
   class: M+R
   level: MUST
   kinds: ["read", "write"]
   surface: OpenAPI
   page: part-c/12-pagination-filtering-sorting.md
   anchor: 128-simple-equality-filtering
-  text: "A filter containing personal data or another value prohibited from URLs by §8.6 **MUST NOT** use a query parameter and **MUST** use a documented body-based search contract.\nWhen a body-based search is used, its pagination controls **MUST** be carried in the request body: `pageSize` and `cursor` for cursor pagination, or `offset` and `limit` where the operation uses offset pagination under §12.6. The response **MUST** use the matching envelope: §12.2 for cursor pagination, §12.6 for offset pagination. A follow-up request **MUST** retain the same search criteria and sort values as the request that produced its cursor; under offset pagination, each subsequent page request repeats the search criteria and sort values of the first page request.\nSimple equality filtering on non-personal, non-secret fields **SHOULD** use one query parameter per field. Complex filtering and any filtering that contains personal data **SHOULD** use a request body, for example at `POST /v1/policies/search` per §6.6. Filter parameters do not reuse `pageSize`, `cursor`, `offset`, `limit`, `sort`, or `fields`, which keep their pagination, sorting, and field-selection meaning; a field with one of those names uses another documented parameter name."
+  text: "A filter that contains personal data or another value that §8.6 prohibits in URLs **MUST NOT** use a query parameter. It **MUST** use a documented search operation that takes the filter in the request body.\nFor a body-based search, the request body **MUST** carry the pagination controls. The response **MUST** use the corresponding envelope.\n- **Cursor pagination.** Use `pageSize` and `cursor` with the envelope in §12.2. Each follow-up request **MUST** repeat the search criteria and sort values that produced its cursor. - **Offset pagination.** Use `offset` and `limit` with the envelope in §12.6. Each subsequent page request repeats the first request's search criteria and sort values.\nSimple equality filters on fields that contain neither personal data nor secrets **SHOULD** use one query parameter per field. Complex filters and any filters containing personal data **SHOULD** use a request body, for example at `POST /v1/policies/search` under §6.6. The prohibition on personal data in query parameters still applies.\nThe names `pageSize`, `cursor`, `offset`, `limit`, `sort`, and `fields` retain their pagination, sorting, and field-selection meanings. If a field has one of these names, its filter uses a different, documented parameter name."
 - id: "12.10"
-  title: "Response field selection"
+  title: "Reserve fields for top-level response selection"
   class: M+R
   level: MUST
   kinds: ["read", "write"]
   surface: OpenAPI
   page: part-c/12-pagination-filtering-sorting.md
   anchor: 1210-sparse-fieldsets-out-of-scope
-  text: "The query parameter name `fields` is reserved for top-level response field selection and **MUST NOT** be used for any other purpose. An API that supports field selection **MUST** accept `fields` as a comma-separated list of top-level property names of the response representation (for a collection, of each item), **MUST** return the selected properties plus any properties the representation always carries (identifiers and pagination envelope members), and **MUST** return `400` with a stable Problem `type` for an unknown name. Where a representation separates its identifiers and source metadata from a single payload member (for example `{ \"recordId\": ..., \"data\": { ... } }`), the selectable names are the top-level property names of that member, the API **MUST** document which member is selectable, and the identifiers and other envelope members are always returned. Field selection **MUST NOT** widen what the caller is authorised to see (§13), and it does not by itself satisfy data-minimisation obligations.\nAn API **MAY** support `fields`; support is optional in GovStack, and where it is offered it matches the TM Forum first-level `fields` convention. Nested projection and query languages such as JSONPath are out of scope."
+  text: "The query parameter `fields` selects top-level response properties and **MUST NOT** serve any other purpose.\nAn API that supports field selection **MUST** accept `fields` as a comma-separated list of top-level response property names. For a collection, the names refer to properties of each item. The API **MUST** return the selected properties and any properties it always includes, such as identifiers and pagination envelope members. For an unknown name, it **MUST** return `400` with a stable Problem `type`.\nSome representations separate identifiers and source metadata from a single payload member, for example `{ \"recordId\": ..., \"data\": { ... } }`. In this case, callers select top-level properties of that member (`data` in the example). The API **MUST** document which member callers can select from. It always returns the identifiers and other envelope members.\nField selection **MUST NOT** give callers access to data they are not authorised to see (§13). Field selection alone does not meet data-minimisation obligations.\nAn API **MAY** support `fields`. APIs that do so follow the TM Forum first-level `fields` convention. Nested projection and query languages such as JSONPath are outside the scope of this rule."
 - id: "13.1"
-  title: "Default security on every operation"
+  title: "Set default security for every operation"
   class: M
   level: MUST
   kinds: ["read", "write", "events"]
   surface: Universal
   page: part-d/13-authentication-and-authorisation.md
   anchor: 131-default-security-on-every-operation
-  text: "Each BB API spec **MUST** declare a security scheme block and apply it by default to every operation. On the OpenAPI surface this is a root-level `security` requirement referencing schemes under `components.securitySchemes`. AsyncAPI 3 has no root-level `security`: schemes are declared under `components.securitySchemes` and applied on the `servers` and `operations` objects, which together **MUST** cover every operation. Per-operation overrides **MUST** be explicit. The standard unversioned endpoints of §5.10 satisfy this rule with an explicit empty security requirement (`security: []`) where they are unauthenticated: they are exempt from carrying a scheme, not from declaring what they carry."
+  text: "Each BB API specification **MUST** declare a security scheme block and apply it by default to every operation. Each override for an individual operation **MUST** be explicit.\n- In OpenAPI, the root `security` requirement references schemes in `components.securitySchemes`. - AsyncAPI 3 has no root `security` requirement. The specification declares schemes in `components.securitySchemes` and applies them on the `servers` and `operations` objects. Together these objects **MUST** cover every operation.\nAn unauthenticated standard endpoint under §5.10 satisfies this rule only if it explicitly declares `security: []`."
 - id: "13.2"
-  title: "OAuth and OIDC for citizen operations"
+  title: "Declare OAuth and OpenID Connect for protected citizen operations"
   class: M+R
   level: MUST
   kinds: ["read", "write", "events"]
   surface: Universal
   page: part-d/13-authentication-and-authorisation.md
   anchor: 132-oauth-and-oidc-for-citizen-operations
-  text: "Citizen-facing protected operations **MUST** declare OAuth 2.0 authorization backed by an OpenID Connect provider. On OpenAPI this is either `type: openIdConnect` with `openIdConnectUrl`, or `type: oauth2` with an `authorizationCode` flow. A resource-server declaration of `type: http` with `scheme: bearer` and `bearerFormat: JWT` **MUST** document, in the scheme description or an adjacent `/.well-known/` metadata document, the issuers it accepts and the audience value it requires, so an integrator can still discover how to obtain a usable token. The security-scheme description **MUST** state that the API accepts access tokens and **MUST NOT** treat an OIDC ID Token as an API access token. Authorization-code clients **MUST** use PKCE with `S256` as required by the RFC 9700 security baseline; the resource-owner password grant **MUST NOT** be declared, and the implicit grant **MUST NOT** be declared for a new surface.\nAn API that is purely a resource server, validating access tokens issued by an authorization server it does not own and whose endpoints are not part of its own contract, **MAY** instead declare `type: http` with `scheme: bearer` and `bearerFormat: JWT`, because declaring an `oauth2` flow it does not operate would misdescribe the deployed API. Reference specifications not tied to a live provider **MAY** use a reserved documentation-domain discovery URL; adopter-specific discovery, authorisation, token, and JWKS endpoints belong in implementation profiles."
+  text: "Protected operations for citizens **MUST** declare OAuth 2.0 authorisation backed by an OpenID Connect (OIDC) provider. In OpenAPI, use `type: openIdConnect` with `openIdConnectUrl` or `type: oauth2` with an `authorizationCode` flow.\nThe security scheme description **MUST** state that the API accepts access tokens and **MUST NOT** treat an OIDC ID Token as an API access token.\nClients using the authorisation code flow **MUST** use PKCE with `S256` under RFC 9700. The specification **MUST NOT** declare the resource-owner password grant. For a new surface, it **MUST NOT** declare the implicit grant.\nAn API that acts only as a resource server **MAY** instead declare `type: http` with `scheme: bearer` and `bearerFormat: JWT` if it validates access tokens from an authorisation server it does not own and the server's endpoints are outside the API contract. Declaring an `oauth2` flow in this case would suggest that the API operates that flow.\nFor this bearer scheme, the specification **MUST** document the accepted issuers and the required audience value in the scheme description or an adjacent `/.well-known/` metadata document. This tells integrators how to obtain a usable token.\nReference specifications that are independent of a live provider **MAY** use a discovery URL on a reserved documentation domain. Discovery, authorisation, token, and JWKS endpoints specific to an adopter belong in implementation profiles."
 - id: "13.3"
-  title: "Distinct scheme for BB-to-BB calls"
+  title: "Distinguish BB-to-BB calls from citizen operations"
   class: M+R
   level: MUST
   kinds: ["read", "write", "events"]
   surface: Universal
   page: part-d/13-authentication-and-authorisation.md
   anchor: 133-distinct-scheme-for-bb-to-bb-calls
-  text: "BB-to-BB operations crossing a service-to-service trust boundary, whether routed directly or through an interoperability mediator, **MUST** declare a distinct security scheme appropriate for service-to-service authentication. On OpenAPI this **MUST** be `type: mutualTLS` or an OAuth client-credentials scheme using confidential-client authentication; on AsyncAPI it **MUST** be `type: X509`, OAuth client credentials, or a documented protocol-specific scheme such as SASL. OAuth access tokens **MUST** be audience-restricted to the intended BB and scope-restricted to the operation. The spec **MUST** distinguish citizen-facing from inter-BB operations.\nSender-constrained access tokens under RFC 8705 or RFC 9449 **SHOULD** be used across an inter-BB trust boundary.\nWhen the GovStack shared component library (`govstack-openapi-common.yaml`, published from the govstack-api-common repository) defines a service-to-service security scheme and a client-identification header for calls routed through the Information Mediator, a BB specification **SHOULD** reference that shared definition by `$ref`, through a vendored copy (see §2 good practice on vendoring), instead of defining its own. No such shared definition is published yet; until one is, the BB defines the scheme locally as the first paragraph requires."
+  text: "The specification **MUST** distinguish citizen-facing operations from calls between BBs. When a call between BBs crosses a service-to-service trust boundary, the operation **MUST** declare a distinct scheme for service-to-service authentication. This applies both to direct calls and to calls through an interoperability mediator.\n- In OpenAPI, the scheme **MUST** be `type: mutualTLS` or OAuth client credentials with confidential-client authentication. - In AsyncAPI, the scheme **MUST** be `type: X509`, OAuth client credentials, or a documented protocol-specific scheme such as SASL.\nOAuth access tokens **MUST** restrict the audience to the intended BB and the scope to the operation.\nSender-constrained access tokens under RFC 8705 or RFC 9449 **SHOULD** be used across an inter-BB trust boundary.\nFor calls through the Information Mediator, the GovStack shared component library has yet to define a service-to-service security scheme and a client-identification header. Until then, the BB defines the scheme locally.\nOnce the library (`govstack-openapi-common.yaml` in the govstack-api-common repository) defines both, the BB specification **SHOULD** use `$ref` to reference the shared definition in a vendored copy instead of defining its own. See §2 good practice."
 - id: "13.4"
-  title: "Namespaced OAuth scopes"
+  title: "Document OAuth scopes or claims for each operation"
   class: M
   level: MUST
   kinds: ["read", "write", "events"]
   surface: Universal
   page: part-d/13-authentication-and-authorisation.md
   anchor: 134-namespaced-oauth-scopes
-  text: "Where an operation's authorization is scope-based, its OAuth scope strings **MUST** be documented per operation and namespaced so one BB's scopes cannot collide with another's. An API that authorizes on verified token claims rather than scopes **MUST** document, per operation, which claims it requires and what values it accepts; it **MUST NOT** declare scope strings it does not enforce.\nNew GovStack scopes **SHOULD** use `bb:{bb-code}:{resource}:{action}`. The `{bb-code}` segment is the BB's single registered code per §9.11."
+  text: "For each operation that uses scopes for authorisation, the specification **MUST** document the OAuth scope strings and give them a namespace that prevents collisions between BBs.\nAn API that uses verified token claims instead of scopes **MUST** document the required claims and accepted values for each operation. It **MUST NOT** declare scopes it does not enforce.\nNew GovStack scopes **SHOULD** use `bb:{bb-code}:{resource}:{action}`. The `{bb-code}` segment is the BB's single registered code per §9.11."
 - id: "13.5"
-  title: "Authorization is the credential channel"
+  title: "Send HTTP tokens in the Authorization header"
   class: M+R
   level: MUST
   kinds: ["read", "write", "events"]
   surface: Universal
   page: part-d/13-authentication-and-authorisation.md
   anchor: 135-authorization-is-the-credential-channel
-  text: "HTTP authentication tokens **MUST** travel in the `Authorization` header. Credentials **MUST NOT** be declared or carried in URL paths, query parameters, cookies, or fragments. Protocol-native authentication, such as broker SASL, uses the credential mechanism of its declared security scheme under §13.3; it does not require an HTTP header. Mutual TLS authenticates at the transport layer. Operational API keys permitted by §13.6 use their declared header."
+  text: "HTTP authentication tokens **MUST** travel in the `Authorization` header. Credentials **MUST NOT** be declared or carried in URL paths, query parameters, cookies, or fragments.\nProtocol-native authentication, such as broker SASL, uses the credential mechanism of its declared security scheme under §13.3. It needs no HTTP header. Mutual TLS authenticates at the transport layer. Operational API keys permitted by §13.6 use their declared header."
 - id: "13.6"
-  title: "API keys only for operational endpoints"
+  title: "Exclude API keys from operations that handle personal data"
   class: R
   level: MUST
   kinds: ["read", "write", "events"]
   surface: Universal
   page: part-d/13-authentication-and-authorisation.md
   anchor: 136-api-keys-only-for-operational-endpoints
-  text: "API keys **MUST NOT** be declared on operations that read or write personal data.\nAPI keys **MAY** be declared on operational endpoints (`/health` and similar per §5.10)."
+  text: "Operations that read or write personal data **MUST NOT** declare API keys.\nOperational endpoints **MAY** declare API keys. Examples include `/health` and similar endpoints in §5.10."
 - id: "14.1"
-  title: "Idempotency-Key on non-idempotent POSTs"
+  title: "Require Idempotency-Key for non-idempotent POST requests"
   class: M+R
   level: MUST
   kinds: ["write"]
   surface: Universal
   page: part-d/14-idempotency.md
   anchor: 141-idempotency-key-on-non-idempotent-posts
-  text: "Except for the naturally idempotent designs described below, POST endpoints that create resources, move value, submit irreversible requests, send messages, create subscriptions, start long-running jobs, or trigger other non-idempotent processing **MUST** require and accept an `Idempotency-Key` header, declared as a header parameter of the operation. The specification **MUST** document the accepted key syntax and maximum length. GovStack pins the header syntax and error semantics from `draft-ietf-httpapi-idempotency-key-header-07`, and the guide is the stable GovStack profile if that work-in-progress draft changes or expires. The key is an opaque, client-generated, high-entropy value, sent as a Structured Field String with the required quotation marks. How a server handles a malformed key, a replay, or a reused key is run-time behaviour, set out in the CFR proposals.\nOther mutating POST actions **SHOULD** support the header unless their naturally idempotent contract documents duplicate handling. The specification **SHOULD** document the replay-window contract: the required minimum replay window or the configuration parameter that controls it, and what happens after expiry. Within the documented window, a retry with the same key and the same request **SHOULD** return the original result instead of repeating the operation, and a request that reuses the key with a different request **SHOULD** be rejected. The key **SHOULD** be a UUID. Concrete retention values belong in implementation profiles. A specification that relies on a naturally idempotent design **SHOULD** document its duplicate-handling behaviour per operation.\nRead-like POSTs such as search **MAY** support the header. After the replay window expires, the server **MAY** process the same key as a new request only if the specification states that behaviour explicitly. Naturally idempotent designs **MAY** meet this rule without an `Idempotency-Key` header when the resource contract already guarantees idempotency, for example `PUT /v1/resources/{clientProvidedId}`, or creation with a documented unique business key that returns the existing resource or a stable conflict on duplicate submission. Because §10.1 makes BB-generated identifiers server-assigned by default, `PUT`-with-client-id creation is available only where the resource is keyed by a client-supplied or statutory identifier."
+  text: "Except for the naturally idempotent designs below, a POST operation **MUST** require and accept `Idempotency-Key` as a declared header parameter if it creates resources, moves value, submits irreversible requests, sends messages, creates subscriptions, starts long-running jobs, or triggers other non-idempotent processing. The specification **MUST** document the accepted key syntax and maximum length.\nThe client generates an opaque, high-entropy key and sends it as a Structured Field String, including the quotation marks. The key **SHOULD** be a UUID.\nGovStack uses the header syntax and error semantics of `draft-ietf-httpapi-idempotency-key-header-07`. This guide remains the GovStack profile if the draft changes or expires. How a server handles a malformed key, a replay, or a reused key is run-time behaviour, set out in the CFR proposals.\nOther POST actions that change state **SHOULD** support the header unless their naturally idempotent contract documents how they handle duplicates. A specification that relies on natural idempotency **SHOULD** document duplicate handling for each operation.\nThe specification **SHOULD** state the minimum replay window or the configuration parameter that controls it, and explain what happens after expiry. Concrete retention periods belong in implementation profiles.\nWithin the window, a retry with the same key and the same request **SHOULD** return the original result without repeating the operation. The server **SHOULD** reject a different request that uses the same key within that window.\nAfter the window expires, the server **MAY** treat the same key as a new request only if the specification explicitly says so.\nPOST operations that act as reads, such as search, **MAY** support the header.\nNaturally idempotent designs **MAY** omit `Idempotency-Key` if the resource contract already guarantees idempotency. Two examples illustrate this exception.\n- `PUT /v1/resources/{clientProvidedId}` can create a resource only where a client-supplied or statutory identifier serves as its key. Under §10.1, the server assigns BB-generated identifiers by default. - Creation with a documented unique business key returns the existing resource or a stable conflict for a duplicate submission."
 - id: "15.1"
-  title: "202 with Operation Location"
+  title: "Return 202 and a polling URI for accepted work"
   class: M+R
   level: MUST
   kinds: ["write"]
   surface: OpenAPI
   page: part-d/15-asynchronous-operations.md
   anchor: 151-202-with-operation-location
-  text: "Work that a BB accepts but does not complete during the request **MUST** be answered with `202 Accepted`. The response **MUST** include a `Location` header pointing to an Operation resource: a resource the BB exposes to report the state and eventual outcome of that work. Where HTTP permits response content, the response **MUST** return the current Operation representation and **MUST** declare that content with a concrete, non-empty schema defined locally by the BB. A `HEAD` response **MUST NOT** declare content. A `202` response **MUST NOT** claim that the requested work succeeded. The specification **MUST** declare a `GET` operation at the URI returned in `Location`, so a client can poll the Operation resource.\nCreating a job or Operation resource that is itself addressable when the response returns is a completed creation, and it uses `201` under §7.2. `202` applies when nothing addressable exists yet beyond the Operation resource.\nThe conventional polling path **SHOULD** be `/v{major}/operations/{operationId}`. A non-terminal polling response **SHOULD** include `Retry-After` when the server can advise a useful minimum polling interval.\nThe guide does not fix the fields of the Operation representation. Good practice below has advice on its shape, lifecycle, cancellation and retention."
+  text: "When a BB accepts work but does not complete it during the request, it **MUST** return `202 Accepted`. The response **MUST** include a `Location` header pointing to an Operation resource and **MUST NOT** claim that the work succeeded.\nThe specification **MUST** declare a `GET` operation at the URI in `Location`. Clients poll this URI for the state and eventual outcome of the work.\nWhere HTTP permits response content, the `202` response **MUST** return the current Operation representation. The specification **MUST** declare that content with a concrete, non-empty schema defined locally by the BB. A `HEAD` response **MUST NOT** declare content.\nIf the request was to create a job or Operation resource and the client can already address it, creation is complete. Use `201` under §7.2. Use `202` for accepted work when only the Operation resource is addressable.\nThe conventional polling path **SHOULD** be `/v{major}/operations/{operationId}`. A non-terminal polling response **SHOULD** include `Retry-After` when the server can advise a useful minimum polling interval.\nThe guide does not fix the fields of the Operation representation. Good practice below has advice on its shape, lifecycle, cancellation and retention."
 - id: "15.8"
-  title: "Per-request callback URL"
+  title: "Put a per-request callback URL in the request body"
   class: M+R
   level: MUST
   kinds: ["write"]
   surface: OpenAPI
   page: part-d/15-asynchronous-operations.md
   anchor: 158-per-request-callback-url
-  text: "When an operation accepts a per-request callback URL (a URL the server calls when the work completes, as opposed to the subscription-managed webhooks of §16), the URL **MUST** be carried in the request body in a property named `callbackUrl`, **MUST** use `https`, and **MUST NOT** be carried in a header or query parameter. The OpenAPI operation **MUST** describe the callback request with an OpenAPI `callbacks` object whose runtime expression references that property (`{$request.body#/callbackUrl}`). The callback request body **MUST** be the Operation representation of §15.1 or a CloudEvent (§16) carrying it, and the callback request **MUST** be authenticated under §13, with the mechanism documented in the specification.\nAn operation **MAY** offer a per-request callback as an alternative to polling (§15.1) or to subscription-managed webhooks (§16). For retries and the delivery-failure contract, see the advice in §16 good practice."
+  text: "If an operation accepts a per-request callback URL, the request **MUST** carry it in the body property `callbackUrl`. The URL **MUST** use `https` and **MUST NOT** appear in a header or query parameter.\nThe server calls this URL when the work finishes. For subscription-managed webhooks, see §16.\nThe OpenAPI operation **MUST** describe the callback request in a `callbacks` object whose runtime expression references the property (`{$request.body#/callbackUrl}`).\nThe callback request body **MUST** be the Operation representation itself or a CloudEvent carrying it. The callback request **MUST** use authentication under §13, with the mechanism documented in the specification.\nAn operation **MAY** offer a per-request callback as an alternative to polling (§15.1) or to subscription-managed webhooks (§16). For retries and the delivery-failure contract, see the advice in §16 good practice."
 - id: "16.2"
-  title: "CloudEvents envelope required"
+  title: "Document HTTP webhooks and use structured CloudEvents JSON"
   class: M+R
   level: MUST
   kinds: ["events"]
   surface: Event-driven
   page: part-d/16-cloudevents-and-webhooks.md
   anchor: 162-cloudevents-envelope-required
-  text: "Event-driven APIs **MUST** be documented. An event pushed over HTTP **MUST** be documented as an OpenAPI 3.1 top-level `webhooks` entry. GovStack domain events **MUST** conform to the CloudEvents v1.0.2 specification (CNCF), with the envelope requirements below. On the HTTP webhooks surface the event **MUST** be delivered in CloudEvents structured content mode with media type `application/cloudevents+json`. Binary content mode **MUST NOT** be used.\n| Attribute | Requirement | | --- | --- | | `specversion` | **MUST** be present, with the CloudEvents wire value `\"1.0\"` for CloudEvents v1.0.x. | | `id` | **MUST** be present. Producers that share one `source` **MUST** coordinate their `id` values so that each distinct event has a unique `source` and `id` pair. | | `source` | **MUST** be a stable, non-empty URI-reference identifying the context in which the event happened. | | `type` | **MUST** be stable, globally collision-resistant, and include the BB's registered code from §9.11. It identifies the semantic event kind and **MUST NOT** include the major API version. Transport-contract versioning is carried separately (§5.1). | | `data` | GovStack-owned domain payload fields **MUST** live under `data`. |\nA stable logical authority, tenant, deployment, or environment is a valid `source` context. An ephemeral runtime instance or transport intermediary, such as a replaceable pod replica or delivery queue, **MUST NOT** be used as `source` unless it is itself the context whose occurrence the event describes. A hostname, IP address, or port is not by itself evidence that a source is unstable.\n`time` and `datacontenttype` **SHOULD** be included. `source` **SHOULD** be an absolute URI, including a URN. New GovStack event types **SHOULD** use the reverse-DNS shape `global.govstack.{bb-code}.{resource}.{action}`. Schema checks can validate pinned or example `source` values as non-empty URI-references, but whether an identity is stable and denotes the occurrence context requires human review.\nThe events profile applies the same envelope to brokered channels and event streams (§17.6)."
+  text: "Event-driven APIs **MUST** have documentation. The specification **MUST** describe each event pushed over HTTP in a top-level OpenAPI 3.1 `webhooks` entry.\nGovStack domain events **MUST** conform to CloudEvents v1.0.2 (CNCF) and the envelope requirements below. HTTP webhooks **MUST** deliver the event in CloudEvents structured content mode with media type `application/cloudevents+json`. They **MUST NOT** use binary content mode.\n| Attribute | Requirement | | --- | --- | | `specversion` | **MUST** be present, with the CloudEvents wire value `\"1.0\"` for CloudEvents v1.0.x. | | `id` | **MUST** be present. Producers that share one `source` **MUST** coordinate their `id` values so that each distinct event has a unique `source` and `id` pair. | | `source` | **MUST** be a stable, non-empty URI-reference identifying the context in which the event happened. | | `type` | **MUST** be stable, globally collision-resistant, and include the BB's registered code from §9.11. It identifies the semantic event kind and **MUST NOT** include the major API version. Transport-contract versioning is carried separately (§5.1). | | `data` | GovStack-owned domain payload fields **MUST** live under `data`. |\nA stable logical authority, tenant, deployment, or environment can identify the context of an event. Producers **MUST NOT** use a temporary runtime instance (such as a replaceable pod replica) or a transport intermediary (such as a delivery queue) as `source` unless the event describes an occurrence in that context itself.\nA hostname, IP address, or port alone does not show that a source is unstable. Schema checks can verify that fixed or example `source` values are non-empty URI-references. A reviewer checks whether the identity is stable and identifies the context in which the event occurred.\nThe envelope **SHOULD** include `time` and `datacontenttype`. The `source` value **SHOULD** be an absolute URI, such as a URN. New GovStack event types **SHOULD** use the reverse-DNS form `global.govstack.{bb-code}.{resource}.{action}`.\n**Events without domain data.** The HTTP webhook linter requires `data` even when the event carries no domain fields. The rule above governs where those fields go. For brokered channels and streams, §17.6 leaves the choice to each AsyncAPI Message Object."
 - id: "16.11"
-  title: "Subscription management interfaces"
+  title: "Expose interfaces to manage subscriptions"
   class: M+R
   level: MUST
   kinds: ["events"]
   surface: Event-driven
   page: part-d/16-cloudevents-and-webhooks.md
   anchor: 1611-subscription-management-interfaces
-  text: "When a BB manages subscriptions as part of its public API, it **MUST** expose documented interfaces to create, list, and delete a subscription. If the subscription adopts message signing, it **MUST** also expose or document how to rotate or redistribute the verification material used by the selected signing profile.\nHTTP subscription management uses OpenAPI endpoints. Subscription management for brokered channels and event streams **MAY** use message-based commands documented in AsyncAPI under the events profile, if that is the BB's chosen control plane."
+  text: "A BB that manages subscriptions through its public API **MUST** expose documented interfaces to create, list, and delete subscriptions.\nIf a subscription uses message signing, the BB **MUST** also expose or document how to rotate or redistribute the verification material for the selected signing profile.\nHTTP subscription management uses OpenAPI endpoints. For brokered channels and event streams, a BB that chooses message-based subscription management **MAY** use commands documented in AsyncAPI under the events profile."
 - id: "18.1"
-  title: "SemVer versioning"
+  title: "Use SemVer for each published API contract"
   class: M
   level: MUST
   kinds: ["read", "write", "events"]
   surface: Universal
   page: part-d/18-compatibility-and-lifecycle.md
   anchor: 181-semver-versioning
-  text: "`info.version` **MUST** follow SemVer and identify the version of that surface's published contract, not the implementation version. When a surface also exposes a major version in a path, channel, or protocol field, the two **MUST** agree. An implementation may therefore be at `0.16.3` while the contract it serves is at `1.4.0`.\nThe GovStack Specification Framework (CFR §5.2.2) versions the specification document that contains a BB's requirements. That document version is independent from `info.version`, which versions the API contract. A specification release **SHOULD** record which `info.version` of each surface it ships with, for example in `api/index.yaml` or in the release notes, so that readers can relate the two numbers."
+  text: "`info.version` **MUST** follow Semantic Versioning (SemVer) and identify the published API contract for that surface. If a path, channel, or protocol field also gives the major version, it **MUST** match the major version in `info.version`.\nThe implementation has its own version. For example, implementation `0.16.3` can serve API contract `1.4.0`.\nThe GovStack Specification Framework (CFR §5.2.2) versions the document containing the Building Block's requirements independently of the API contract. Each specification release **SHOULD** record the `info.version` it includes for each surface, for example in `api/index.yaml` or the release notes. Readers can then match the document version to the API versions."
 - id: "18.4"
-  title: "Breaking changes bump major version"
+  title: "Release breaking changes in a new major version"
   class: M+R
   level: MUST
   kinds: ["read", "write", "events"]
   surface: Universal
   page: part-d/18-compatibility-and-lifecycle.md
   anchor: 184-breaking-changes-bump-major-version
-  text: "Compatibility **MUST** be evaluated as an existing client communicating with a newer server, separately for input and output. For messaging, the same test **MUST** be applied from publisher to existing consumer for sent messages, and from existing publisher to consumer for received messages. A breaking change **MUST** be released as a new major version. A patch increment **MUST** be limited to a backward-compatible correction that does not add public functionality.\nBreaking changes include removing or renaming an endpoint, operation, message, field, or enum value; adding a required request field; rejecting a previously accepted request; widening the type, length, format, or closed-enum values a server may emit beyond the old response schema; ceasing to emit a required response field; changing a success status, media type, default, identifier construction, field presence, pagination or sort behaviour, error-code meaning, idempotency behaviour, security requirement or scope, event meaning, delivery guarantee, or ordering guarantee. Moving a contract component in a way that breaks generated-client references **MUST** also be treated as breaking even when the serialized wire shape is unchanged. Additive syntax **MUST NOT** be called compatible when it changes defaults, pagination boundaries, ordering, authorization, delivery guarantees, or other observable semantics.\nA minor increment **MAY** add an endpoint, add an optional request field whose absence preserves the old behaviour, broaden the values accepted in a request, or add a response field that conforming clients ignore under §9.8. A response enum value **MAY** be added only when the field was declared extensibly under §9.8."
+  text: "A breaking change **MUST** have a new major version. A patch release **MUST** contain only a backward-compatible correction that adds no public functionality.\nCompatibility **MUST** be assessed for an existing client using a newer server, checking input and output separately. Can the client still send its requests? Can it handle every response the server can now return?\nFor messaging, the same test **MUST** apply in both directions. For sent messages, check the publisher against an existing consumer. For received messages, check the consumer against an existing publisher.\nBreaking changes include the following.\n- Removing or renaming an endpoint, operation, message, field, or enum value. - Adding a required request field or rejecting a previously accepted request. - Allowing the server to return a type, length, format, or closed-enum value outside the previous response schema. For example, a client that handles every value of a closed enum can fail on a newly added value. - Omitting a required response field. - Changing a success status, media type, default, identifier construction, or field presence. - Changing pagination, sort behaviour, error-code meaning, or idempotency behaviour. - Changing a security requirement or scope. - Changing an event's meaning, a delivery guarantee, or an ordering guarantee.\nMoving a contract component **MUST** count as breaking if it breaks references in generated clients, even when the serialised data stays the same.\nAn addition **MUST NOT** be classified as compatible if it changes defaults, pagination boundaries, ordering, authorisation, delivery guarantees, or any other observable behaviour.\nA minor increment **MAY** add an endpoint, add an optional request field whose absence preserves the old behaviour, broaden the values accepted in a request, or add a response field that conforming clients ignore under §9.8.\nA minor release **MAY** add a response enum value only if the field was declared extensible under §9.8."
 - id: "18.5"
-  title: "Deprecation and Sunset headers"
+  title: "Signal deprecation and planned removal in HTTP headers"
   class: M+R
   level: MUST
   kinds: ["read", "write", "events"]
   surface: Universal
   page: part-d/18-compatibility-and-lifecycle.md
   anchor: 185-deprecation-and-sunset-headers
-  text: "Deprecated HTTP endpoints **MUST** return a `Deprecation` header per RFC 9745 (a Structured Field date carrying the deprecation timestamp, for example `Deprecation: @1735689600`) and a `Link` with relation `deprecation` pointing to migration documentation. When removal is planned, they **MUST** additionally return a `Sunset` header per RFC 8594; its timestamp **MUST NOT** precede the deprecation timestamp. The GovStack governance process owns the minimum deprecation window and maximum number of concurrent major versions.\nAn incompatible security correction still follows §18.4. When continued operation presents an unacceptable security risk, the responsible authority determines whether immediate retirement is justified under GovStack governance; the guide sets no requirement to keep an unsafe endpoint running until a replacement major exists. Retirement calls for direct notification to affected operators and migration guidance, with the headers above where the old endpoint still responds. Those headers do not replace operational communication."
+  text: "A deprecated HTTP endpoint **MUST** return a `Deprecation` header under RFC 9745 and a `Link` with relation `deprecation` pointing to migration documentation. The `Deprecation` value is a Structured Field date giving the deprecation timestamp, for example `Deprecation: @1735689600`.\nWhen removal is planned, the endpoint **MUST** also return a `Sunset` header under RFC 8594. Its timestamp **MUST NOT** precede the deprecation timestamp.\nGovStack governance sets the minimum deprecation period and the maximum number of major versions available at once.\nAn incompatible security correction still follows §18.4. If continued operation poses an unacceptable security risk, the responsible authority decides under GovStack governance whether to retire the endpoint immediately. This guide does not require an unsafe endpoint to stay available until a replacement major version exists.\nRetirement calls for direct notification to affected operators and guidance on migration. The headers above still apply if the old endpoint responds. They do not replace direct communication."
 - id: "19.4"
   title: "Declare the response language"
   class: M+R
@@ -495,37 +513,37 @@ rules:
   surface: Universal
   page: part-e/19-localisation.md
   anchor: 194-declare-the-response-language
-  text: "The specification **MUST** declare its default response language. Localisation requests **MUST** use the request language header appropriate to the surface. Responses or messages with localised content **MUST** include the response language header appropriate to the surface. On HTTP, `Content-Language` **MUST** identify the language actually selected, which is not necessarily the request's first preference. A cacheable HTTP response selected using `Accept-Language` **MUST** declare `Vary: Accept-Language`.\n| Surface | Request language | Response language | | --- | --- | --- | | HTTP (OpenAPI) | `Accept-Language` | `Content-Language` | | AsyncAPI messages | `acceptLanguage` | `contentLanguage` |\nEnglish **SHOULD** be used as the cross-border fallback when deployment policy or law does not select another default.\nLocalised content means human-readable text such as error `title` and `detail`, enum display labels and free-text status messages. A deployment offering one language declares that language as its default and identifies it in responses. The run-time behaviour, including which content is never translated, is set out in the CFR proposal and its companion."
+  text: "The specification **MUST** declare the default response language. A request for localised content **MUST** use the request language header for its surface. Each response or message with localised content **MUST** include the corresponding response language header.\nOn HTTP, `Content-Language` **MUST** identify the language actually selected. This can differ from the client's first preference. A cacheable HTTP response selected using `Accept-Language` **MUST** declare `Vary: Accept-Language`.\n| Surface | Request language | Response language | | --- | --- | --- | | HTTP (OpenAPI) | `Accept-Language` | `Content-Language` | | AsyncAPI messages | `acceptLanguage` | `contentLanguage` |\nFor cross-border exchanges, English **SHOULD** serve as the fallback unless deployment policy or law sets another default.\nLocalised content is human-readable text such as error `title` and `detail`, enum display labels and free-text status messages. A deployment offering one language declares that language as its default and identifies it in responses.\nFor proposed runtime behaviour, including which content is never translated, see the CFR proposal and its companion."
 profile_rules:
 - id: "3.1"
-  title: "Qualified AsyncAPI 3 version required"
+  title: "Declare a qualified AsyncAPI 3 version"
   class: M
   level: MUST
   kinds: ["events"]
   surface: AsyncAPI
   page: profile-events/3-asyncapi-document-standards.md
   anchor: 31-asyncapi-300-required
-  text: "An event-driven BB surface other than HTTP push webhooks **MUST** be documented in AsyncAPI 3 and **MUST** declare an explicit, published AsyncAPI 3 version qualified by the pinned GovStack ruleset. Guide and ruleset version `0.4.0-draft` qualify `asyncapi: 3.0.0` and `asyncapi: 3.1.0`; every rule in the guide applies identically to both. AsyncAPI 2.x and earlier **MUST NOT** be used for new GovStack event-driven surfaces. A later AsyncAPI version **MUST NOT** be used until a GovStack guide and ruleset version explicitly qualifies it."
+  text: "Except for HTTP push webhooks, the BB **MUST** document each event-driven surface in AsyncAPI 3 and **MUST** explicitly declare a published AsyncAPI 3 version that the pinned GovStack ruleset qualifies. Guide and ruleset version `0.4.0-draft` qualify `asyncapi: 3.0.0` and `asyncapi: 3.1.0`. The same rules apply to both versions. AsyncAPI 2.x and earlier **MUST NOT** be used for new GovStack event-driven surfaces. A later AsyncAPI version **MUST NOT** be used until a GovStack guide and ruleset version explicitly qualifies it."
 - id: "3.2"
-  title: "One canonical AsyncAPI entrypoint"
+  title: "Identify one canonical AsyncAPI file per surface"
   class: M+R
   level: MUST
   kinds: ["events"]
   surface: AsyncAPI
   page: profile-events/3-asyncapi-document-standards.md
   anchor: 32-one-canonical-asyncapi-entrypoint
-  text: "In the absence of `api/index.yaml`, the canonical AsyncAPI entrypoint **MUST** be located at `api/asyncapi.yaml`, in YAML. A BB with a custom canonical path or multiple independently versioned event-driven surfaces **MUST** enumerate every surface in `api/index.yaml` as described in the API surface inventory repository convention. Either discovery form **MUST** identify exactly one canonical artifact per surface.\nThe canonical entrypoint **MAY** `$ref`-compose other repository files provided every reference resolves."
+  text: "Without `api/index.yaml`, the canonical AsyncAPI entrypoint **MUST** be a YAML file at `api/asyncapi.yaml`. A BB with a custom canonical path or multiple independently versioned event-driven surfaces **MUST** enumerate every surface in `api/index.yaml` as described in the API surface inventory repository convention. Either discovery form **MUST** identify exactly one canonical artifact per surface.\nThe canonical entrypoint **MAY** `$ref`-compose other repository files provided every reference resolves."
 - id: "3.3"
-  title: "No divergent AsyncAPI copies"
+  title: "Keep AsyncAPI copies consistent with the canonical file"
   class: R
   level: MUST
   kinds: ["events"]
   surface: AsyncAPI
   page: profile-events/3-asyncapi-document-standards.md
   anchor: 33-no-divergent-asyncapi-copies
-  text: "Other locations (`spec/.gitbook/assets/`, alternative filenames, JSON copies) **MUST NOT** contain divergent AsyncAPI copies. Event snippets in markdown documentation **MUST** load by reference from a canonical file, not duplicate it.\nAn operation-free shared component library under `api/common/` is referenced support material, not a canonical API surface or a divergent copy.\nAn AsyncAPI document under `api/examples/` that declares channels or operations is an example contract on the same terms as an OpenAPI example contract under the no divergent OpenAPI copies repository convention, and is validated under §3.4.\nA BB **MAY** retain clearly documented historical contracts under `api/legacy/` on the same terms as historical OpenAPI contracts under the no divergent OpenAPI copies repository convention. They are excluded from discovery of undeclared current surfaces, but an explicitly declared or referenced artifact still participates in validation."
+  text: "Other locations (`spec/.gitbook/assets/`, alternative filenames, JSON copies) **MUST NOT** contain divergent AsyncAPI copies. Event snippets in markdown documentation **MUST** load by reference from a canonical file, not duplicate it.\nAn operation-free shared component library under `api/common/` is referenced support material, not a canonical API surface or a divergent copy.\nAn AsyncAPI document under `api/examples/` is an example contract if it declares channels or operations. It follows the same terms as an OpenAPI example contract under the no divergent OpenAPI copies repository convention. Validation follows §3.4.\nA BB **MAY** retain clearly documented historical contracts under `api/legacy/` on the same terms as historical OpenAPI contracts under the no divergent OpenAPI copies repository convention. They are excluded from discovery of undeclared current surfaces, but an explicitly declared or referenced artifact still participates in validation."
 - id: "3.4"
-  title: "Passes an AsyncAPI validator"
+  title: "Validate the file against its declared AsyncAPI version"
   class: M
   level: MUST
   kinds: ["events"]
@@ -534,16 +552,16 @@ profile_rules:
   anchor: 34-passes-an-asyncapi-validator
   text: "The file **MUST** pass a parser/validator for its declared AsyncAPI 3 version (for example, `@asyncapi/parser` or the AsyncAPI CLI)."
 - id: "3.5"
-  title: "Complete AsyncAPI info block"
+  title: "Include a title, version and description in AsyncAPI info"
   class: M
   level: MUST
   kinds: ["events"]
   surface: AsyncAPI
   page: profile-events/3-asyncapi-document-standards.md
   anchor: 35-complete-asyncapi-info-block
-  text: "The `info` block of each canonical AsyncAPI file **MUST** include `title`, `version` (SemVer), and a useful `description`.\nIt **SHOULD** include `contact`; repository governance may supply the maintainer contact when it does not belong in the API contract."
+  text: "The `info` block of each canonical AsyncAPI file **MUST** include `title`, `version` (SemVer), and a useful `description`.\nIt **SHOULD** include `contact`. Repository governance may supply the maintainer contact when it does not belong in the API contract."
 - id: "3.6"
-  title: "Servers channels operations and messages"
+  title: "Declare servers, channels, operations and messages"
   class: M+R
   level: MUST
   kinds: ["events"]
@@ -552,7 +570,7 @@ profile_rules:
   anchor: 36-servers-channels-operations-and-messages
   text: "The file **MUST** declare non-empty `servers`, `channels`, `operations`, and `components.messages`. A document with only schemas and no operations is not an API contract. AsyncAPI `servers` **MUST** describe the intended broker or transport endpoint pattern using AsyncAPI 3 server fields (`host`, `protocol`, optional `pathname`, variables, security, and protocol bindings). Server definitions **MUST NOT** point to `localhost`, personal developer machines, undocumented placeholders, or fake production brokers. Reserved documentation domains **MUST** be labelled as non-production.\nReference specifications that are not tied to a live broker **SHOULD** use parameterised server hosts and variables (for example, `host: \"{brokerHost}\"` with `protocol: mqtt`, `protocol: amqp`, `protocol: kafka`, or `protocol: wss`). Reserved documentation domains **MAY** be used only as variable defaults or examples."
 - id: "3.7"
-  title: "Complete AsyncAPI operation metadata"
+  title: "Define each AsyncAPI operation and reference its channel messages"
   class: M+R
   level: MUST
   kinds: ["events"]
@@ -561,16 +579,16 @@ profile_rules:
   anchor: 37-complete-asyncapi-operation-metadata
   text: "Every AsyncAPI operation **MUST** have a stable operation identifier (the key under `operations`), an `action` (`send` or `receive`), an accurate `description`, a referenced `channel`, and at least one referenced message. In AsyncAPI 3, root-level operation `messages` **MUST** reference message entries defined on the operation's referenced channel.\nA concise `summary` and at least one useful `tag` **SHOULD** be present when they improve navigation or generated documentation. Channel message entries **MAY** in turn reference reusable message definitions under `components.messages`. §17.6–§17.7 define which domain messages use CloudEvents and how asynchronous rejection messages reuse the common error schema."
 - id: "3.8"
-  title: "Pinned vendored AsyncAPI components"
+  title: "Define event and error envelopes and pin shared components"
   class: M
   level: MUST
   kinds: ["events"]
   surface: AsyncAPI
   page: profile-events/3-asyncapi-document-standards.md
   anchor: 38-pinned-vendored-asyncapi-components
-  text: "A BB that documents GovStack domain events **MUST** use a CloudEvents-conforming envelope as specified in §17.6–§17.7. A BB that documents asynchronous rejections **MUST** reference `GovStackAsyncError`, and **MUST** reuse `AsyncFieldError` when it exposes field-level errors. When shared components are used, `govstack-asyncapi-common.yaml` **MUST** be vendored locally at `api/common/govstack-asyncapi-common.yaml`, and the pinned version **MUST** be explicit. BB specifications own their Message Objects, security schemes, headers, examples, and protocol bindings because those objects require BB- and transport-specific values.\nThe shared `CloudEventEnvelope` **SHOULD** be reused when its event-type constraints fit the BB contract. A BB **MAY** define a local CloudEvents-conforming envelope for another stable event-type namespace permitted by §16.2."
+  text: "A BB that documents GovStack domain events **MUST** use a CloudEvents-conforming envelope as specified in §17.6–§17.7. A BB that documents asynchronous rejections **MUST** reference `GovStackAsyncError` and **MUST** reuse `AsyncFieldError` for any field-level errors it exposes. If the BB uses shared components, it **MUST** vendor `govstack-asyncapi-common.yaml` at `api/common/govstack-asyncapi-common.yaml` and **MUST** state the pinned version explicitly.\nBB specifications own their Message Objects, security schemes, headers, examples, and protocol bindings because those objects require BB- and transport-specific values.\nThe shared `CloudEventEnvelope` **SHOULD** be reused when its event-type constraints fit the BB contract. A BB **MAY** define a local CloudEvents-conforming envelope for another stable event-type namespace permitted by §16.2."
 - id: "3.9"
-  title: "JSON Schema payload conventions"
+  title: "Use compatible JSON Schema for AsyncAPI payloads"
   class: M
   level: MUST
   kinds: ["events"]
@@ -579,16 +597,16 @@ profile_rules:
   anchor: 39-json-schema-payload-conventions
   text: "AsyncAPI documents **MUST** use JSON Schema compatible with their declared AsyncAPI 3 version for payload schemas and **MUST** follow the JSON conventions in §9 and §10 for GovStack-owned payload fields."
 - id: "11.6"
-  title: "Transport-neutral asynchronous errors"
+  title: "Use GovStackAsyncError for asynchronous command errors"
   class: M+R
   level: MUST
   kinds: ["events"]
   surface: AsyncAPI
   page: profile-events/11-asynchronous-errors.md
   anchor: 116-transport-neutral-asynchronous-errors
-  text: "An asynchronous command rejection or processing failure **MUST** use the shared `GovStackAsyncError` schema from `govstack-asyncapi-common.yaml`. When this object is the whole message payload, the message **MUST** use `contentType: application/json`. This transport-neutral schema remains separate from the HTTP Problem model and **MUST** contain `type` (a stable absolute problem-type URI), `title`, `code`, `traceId`, and `timestamp`. When carried as a structured CloudEvent, this object **MUST** be the event `data` and the message **MUST** use `contentType: application/cloudevents+json` under §17.6. It **MUST NOT** contain RFC 9457 `status` merely to simulate an HTTP response; a protocol-specific rejection code **MUST** be declared in the applicable binding or as a separately named field whose semantics the BB defines.\nFor a wrapped error, `datacontenttype: application/json` describes the inner `data` object; message `contentType` describes the outer CloudEvent. The two describe different layers.\nIt **MAY** contain `detail` and `errors`. Each asynchronous field error contains `pointer`, `code`, and `message` as defined by the shared `AsyncFieldError` schema."
+  text: "An asynchronous command rejection or processing failure **MUST** use the shared `GovStackAsyncError` schema from `govstack-asyncapi-common.yaml`. If the error object is the entire payload, the message **MUST** use `contentType: application/json`. The schema is independent of the HTTP Problem model. The error object **MUST** contain `type` (a stable absolute problem-type URI), `title`, `code`, `traceId`, and `timestamp`. In a structured CloudEvent, the error object **MUST** be the event `data` and the message **MUST** use `contentType: application/cloudevents+json` under §17.6. The error object **MUST NOT** contain RFC 9457 `status` merely to simulate an HTTP response. The BB **MUST** declare any protocol-specific rejection code in the applicable binding or in a separately named field whose meaning the BB defines.\nFor a wrapped error, `datacontenttype: application/json` describes the inner `data` object. The message `contentType` describes the outer CloudEvent.\nThe error object **MAY** contain `detail` and `errors`. Each asynchronous field error contains `pointer`, `code`, and `message` as defined by the shared `AsyncFieldError` schema."
 - id: "16.5"
-  title: "Optional signed event delivery"
+  title: "Message-level signing for events is optional"
   class: R
   level: MAY
   kinds: ["events"]
@@ -597,7 +615,7 @@ profile_rules:
   anchor: 165-optional-signed-event-delivery
   text: "Event delivery **MAY** use message-level signing when the BB's threat model requires authenticity or integrity beyond authenticated transport. Signing is not part of the baseline GovStack event contract. Requirements for an explicitly adopted profile are in §16.6–§16.8."
 - id: "16.6"
-  title: "Signature metadata when used"
+  title: "Specify signature metadata for signed deliveries"
   class: R
   level: MUST
   kinds: ["events"]
@@ -606,25 +624,25 @@ profile_rules:
   anchor: 166-signature-metadata-when-used
   text: "When the optional profile uses GovStack-owned metadata, an OpenAPI webhook signature **MUST** travel in `GovStack-Signature` and an AsyncAPI transport/application metadata field **MUST** be named `govstackSignature`. When a protocol binding defines a standard signature field, its mapping **MUST** be documented. A surface that does not adopt signing **MUST NOT** require signature metadata.\nWhen a protocol binding defines a standard signature field, that field **SHOULD** be used."
 - id: "16.7"
-  title: "Replay-detectable signed material"
+  title: "Include the event body, ID and a timestamp in signed material"
   class: R
   level: MUST
   kinds: ["deployment"]
   surface: Event-driven
   page: profile-events/16-signed-event-delivery.md
   anchor: 167-replay-detectable-signed-material
-  text: "When signing is adopted, the signed material **MUST** include the event body, the event `id`, and either the CloudEvents `time` value or a signature timestamp, so receivers have the inputs needed to detect replays."
+  text: "When a BB signs events, the signed material **MUST** include the event body, the event `id`, and either the CloudEvents `time` value or a signature timestamp. Receivers can use these values to detect replays."
 - id: "16.8"
-  title: "Separate experimental signing profile"
+  title: "Pin and document the experimental signing profile if adopted"
   class: R
   level: MUST
   kinds: ["events"]
   surface: Event-driven
   page: profile-events/16-signed-event-delivery.md
   anchor: 168-separate-experimental-signing-profile
-  text: "Event signing belongs in the separate optional `experimental/govstack-openapi-signing-profile.yaml` artifact, not in either baseline common schema artifact. A BB that adopts this profile **MUST** pin the profile version and **MUST** document its key discovery, key rotation, replay policy, protocol mapping, and conformance tests. The profile remains incomplete pending a shared key-discovery and replay-policy contract and **MUST NOT** be presented as an ecosystem-wide baseline.\nA BB **MAY** adopt this profile explicitly."
+  text: "The optional `experimental/govstack-openapi-signing-profile.yaml` profile defines event signing separately from both baseline common schemas. A BB that adopts this profile **MUST** pin the profile version and **MUST** document its key discovery, key rotation, replay policy, protocol mapping, and conformance tests. The profile remains incomplete until there is a shared contract for key discovery and replay policy. It **MUST NOT** be presented as an ecosystem-wide baseline.\nA BB **MAY** adopt this profile explicitly."
 - id: "16.9"
-  title: "Readiness for a shared signature profile"
+  title: "Assess readiness for a shared signature profile"
   class: informative
   level: null
   kinds: ["events"]
@@ -633,7 +651,7 @@ profile_rules:
   anchor: 169-readiness-for-a-shared-signature-profile
   text: "(informative) A shared signature profile is outside the baseline. It should be considered only after key discovery, key rotation, replay-window enforcement, protocol mappings, conformance test vectors, and interoperable implementations in at least two commonly used GovStack implementation languages exist. Operational signing controls remain out of scope (§1.2)."
 - id: "17.1"
-  title: "Send and receive perspective"
+  title: "Describe send and receive from the BB's perspective"
   class: M+R
   level: MUST
   kinds: ["events"]
@@ -642,16 +660,16 @@ profile_rules:
   anchor: 171-send-and-receive-perspective
   text: "Each AsyncAPI document **MUST** define the BB's perspective. An operation with `action: send` means the BB publishes that message to the channel. An operation with `action: receive` means the BB consumes that message from the channel."
 - id: "17.2"
-  title: "Stable logical channel IDs and native addresses"
+  title: "Map stable channel IDs to native addresses"
   class: M+R
   level: MUST
   kinds: ["events"]
   surface: AsyncAPI
   page: profile-events/17-asyncapi-channel-rules.md
   anchor: 172-stable-logical-channel-ids-and-native-addresses
-  text: "Each entry under AsyncAPI `channels` **MUST** use a stable logical ID and document its mapping to the protocol-native address. The Channel Object `address` **MUST** use the chosen protocol's native destination syntax, such as an MQTT topic, AMQP routing key, Kafka topic, or WebSocket/SSE path, and **MUST NOT** be forced into reverse-DNS form when that would change protocol semantics. A major version increment **MUST** be visible in the canonical AsyncAPI document through the surface's declared versioning mechanism. Protocol-native addresses **MUST NOT** be rewritten solely to carry a guide-specific version shape.\nNew GovStack channel IDs **SHOULD** use `global.govstack.{bb-code}.v{major}.{resource}.{event}`, with the registered code from §9.11."
+  text: "Each entry under AsyncAPI `channels` **MUST** use a stable logical ID and document its mapping to the protocol-native address. The Channel Object `address` **MUST** use the chosen protocol's native destination syntax, such as an MQTT topic, AMQP routing key, Kafka topic, or WebSocket/SSE path. The BB **MUST NOT** force the address into reverse-DNS form if that changes protocol semantics. A major version increment **MUST** be visible in the canonical AsyncAPI document through the surface's declared versioning mechanism. Protocol-native addresses **MUST NOT** be rewritten solely to carry a guide-specific version shape.\nNew GovStack channel IDs **SHOULD** use `global.govstack.{bb-code}.v{major}.{resource}.{event}`, with the registered code from §9.11."
 - id: "17.3"
-  title: "No personal data in channels"
+  title: "Keep personal data and secrets out of channel routing"
   class: R
   level: MUST
   kinds: ["events"]
@@ -660,16 +678,16 @@ profile_rules:
   anchor: 173-no-personal-data-in-channels
   text: "Logical channel IDs, native addresses, topic names, queue names, routing keys, and channel parameters **MUST NOT** contain personal data, secrets, access tokens, phone numbers, email addresses, national identifiers, names, dates of birth, exact addresses, or other directly identifying attributes. Use opaque IDs or claim-protected payload fields instead."
 - id: "17.4"
-  title: "Declared channel parameters"
+  title: "Declare channel parameters and explain their routing purpose"
   class: M+R
   level: MUST
   kinds: ["events"]
   surface: AsyncAPI
   page: profile-events/17-asyncapi-channel-rules.md
   anchor: 174-declared-channel-parameters
-  text: "Each parameter **MUST** be declared under the AsyncAPI channel `parameters` object with a non-empty `description` stating its routing semantics. The AsyncAPI 3 Parameter Object carries no `schema` field: a parameter whose permitted values form a closed set **MUST** declare them with `enum`.\nChannel parameters **MAY** be used for non-personal routing values such as tenant, ministry, service, region, resource type, or shard. A parameter whose values are open **SHOULD** carry `examples`."
+  text: "Each parameter **MUST** be declared under the AsyncAPI channel `parameters` object with a non-empty `description` stating its routing semantics. The AsyncAPI 3 Parameter Object has no `schema` field. A parameter with a closed set of permitted values **MUST** declare them with `enum`.\nChannel parameters **MAY** be used for non-personal routing values such as tenant, ministry, service, region, resource type, or shard. A parameter whose values are open **SHOULD** carry `examples`."
 - id: "17.5"
-  title: "No environment names in addresses"
+  title: "Keep deployment details out of channel addresses"
   class: M+R
   level: SHOULD
   kinds: ["events"]
@@ -678,34 +696,34 @@ profile_rules:
   anchor: 175-no-environment-names-in-addresses
   text: "Environment names (`dev`, `test`, `prod`), broker implementation names, and deployment-specific prefixes **SHOULD NOT** appear in channel addresses. They belong in `servers`, server variables, broker configuration, or deployment routing unless a protocol profile explicitly requires them."
 - id: "17.6"
-  title: "Structured CloudEvents JSON payloads"
+  title: "Use structured CloudEvents JSON for domain events"
   class: M
   level: MUST
   kinds: ["events"]
   surface: AsyncAPI
   page: profile-events/17-asyncapi-channel-rules.md
   anchor: 176-structured-cloudevents-json-payloads
-  text: "AsyncAPI Message Objects for GovStack domain events **MUST** use `contentType: application/cloudevents+json` and structured CloudEvents JSON: the message payload is the complete CloudEvent, and any GovStack-owned domain data **MUST** live under the CloudEvents `data` field. The base envelope does not require `data` or constrain its JSON shape; each local Message Object makes that decision for its event. This provides one portable, schema-validatable event shape across brokered transports."
+  text: "AsyncAPI Message Objects for GovStack domain events **MUST** use `contentType: application/cloudevents+json` and structured CloudEvents JSON. The payload is the complete CloudEvent. Any GovStack-owned domain data **MUST** appear under the CloudEvents `data` field.\nThe base envelope leaves `data` optional and its JSON shape unconstrained. Each local Message Object specifies whether the field is required and which JSON shapes are allowed. This lets integrators validate the same event format against a schema across brokered transports."
 - id: "17.7"
-  title: "Shared CloudEvents envelope schema"
+  title: "Define messages locally and specialise the CloudEvents envelope"
   class: M
   level: MUST
   kinds: ["events"]
   surface: AsyncAPI
   page: profile-events/17-asyncapi-channel-rules.md
   anchor: 177-shared-cloudevents-envelope-schema
-  text: "Each BB **MUST** define its Message Objects locally. A domain-event message payload **MUST** use a CloudEvents-conforming envelope with a local schema that specialises the event `type` and, when present, `data`. A rejection message **MUST** either reference the shared `GovStackAsyncError` schema directly or use it as CloudEvent `data`. Operation message references **MUST** point to the relevant message entries under the operation's referenced channel, per AsyncAPI 3. Security schemes, headers, examples, correlation, and protocol bindings remain local because they require BB- or transport-specific values.\nThe payload **SHOULD** compose `#/components/schemas/CloudEventEnvelope` from the pinned, vendored `govstack-asyncapi-common.yaml` when its constraints fit the BB contract. A BB **MAY** define a local envelope for another stable event-type namespace permitted by §16.2; the shared envelope constrains `type` to the `global.govstack` namespace. Both choices follow §17.6. Bare `GovStackAsyncError` messages use `application/json`; CloudEvents wrapping that error under `data` use `application/cloudevents+json`, as described in §11.6."
+  text: "Each BB **MUST** define its Message Objects locally. A domain-event message payload **MUST** use a CloudEvents-conforming envelope with a local schema that specialises the event `type` and, when present, `data`. A rejection message **MUST** either reference the shared `GovStackAsyncError` schema directly or use it as CloudEvent `data`. Operation message references **MUST** point to the relevant message entries under the operation's referenced channel, per AsyncAPI 3.\nSecurity schemes, headers, examples, correlation, and protocol bindings remain local because they require BB- or transport-specific values.\nThe payload **SHOULD** compose `#/components/schemas/CloudEventEnvelope` from the pinned, vendored `govstack-asyncapi-common.yaml` when its constraints fit the BB contract. A BB **MAY** define a local envelope for another stable event-type namespace permitted by §16.2. The shared envelope constrains `type` to the `global.govstack` namespace. Both choices follow §17.6.\nBare `GovStackAsyncError` messages use `application/json`. CloudEvents wrapping that error under `data` use `application/cloudevents+json`, as described in §11.6."
 - id: "17.8"
-  title: "Message headers and idempotency metadata"
+  title: "Specify message headers, tracing and idempotency keys"
   class: M+R
   level: MUST
   kinds: ["events"]
   surface: AsyncAPI
   page: profile-events/17-asyncapi-channel-rules.md
   anchor: 178-message-headers-and-idempotency-metadata
-  text: "GovStack-owned transport/application message headers **MUST NOT** use the `X-` prefix. Structured CloudEvents messages that participate in a distributed trace **MUST** carry the standard CloudEvents distributed-tracing extension attribute `traceparent`. If optional signing is adopted, signature metadata **MUST** follow §16.6. Command-like messages that create resources, move value, or trigger non-idempotent processing **MUST** carry an idempotency key: structured CloudEvents commands **MUST** use `idempotencykey`.\nGovStack-owned transport/application message headers **SHOULD** use camelCase. Structured CloudEvents messages that participate in a distributed trace **MAY** also carry `tracestate`; workflow metadata **MAY** use the extension attributes `correlationid` and `causationid`. CloudEvents extension names are lowercase. Transport headers **MAY** mirror these values where broker tooling requires it, but the CloudEvent remains normative. Non-CloudEvents commands **SHOULD** use `idempotencyKey`."
+  text: "GovStack-owned transport/application message headers **MUST NOT** use the `X-` prefix. Structured CloudEvents messages that participate in a distributed trace **MUST** carry the standard CloudEvents distributed-tracing extension attribute `traceparent`. If optional signing is adopted, signature metadata **MUST** follow §16.6. Command-like messages that create resources, move value, or trigger non-idempotent processing **MUST** carry an idempotency key. For these commands, structured CloudEvents **MUST** use `idempotencykey`.\nGovStack-owned transport/application message headers **SHOULD** use camelCase. Structured CloudEvents messages that participate in a distributed trace **MAY** also carry `tracestate`. Workflow metadata **MAY** use the extension attributes `correlationid` and `causationid`. CloudEvents extension names are lowercase. Transport headers **MAY** mirror these values where broker tooling requires it, but the CloudEvent remains normative. Non-CloudEvents commands **SHOULD** use `idempotencyKey`."
 - id: "17.9"
-  title: "Message localisation headers"
+  title: "Use language headers and leave stable fields untranslated"
   class: M+R
   level: MUST
   kinds: ["events"]
@@ -714,7 +732,7 @@ profile_rules:
   anchor: 179-message-localisation-headers
   text: "Message headers used for localisation **MUST** be `acceptLanguage` on inbound command/request messages and `contentLanguage` on outbound localised messages. Stable fields such as identifiers, enum values, timestamps, currency codes, and error codes **MUST NOT** be translated."
 - id: "17.10"
-  title: "Security schemes cover every operation"
+  title: "Apply security schemes to every AsyncAPI operation"
   class: M+R
   level: MUST
   kinds: ["events"]
@@ -723,16 +741,16 @@ profile_rules:
   anchor: 1710-security-schemes-cover-every-operation
   text: "AsyncAPI security schemes **MUST** be declared under `components.securitySchemes` and applied on `servers`, `operations`, or both so every operation is covered. Optional message signing (§16.5) is message-level integrity and **MUST NOT** be treated as a substitute for broker, server, or operation authentication."
 - id: "17.11"
-  title: "Duplicate delivery contract"
+  title: "Document how consumers handle duplicate deliveries"
   class: R
   level: SHOULD
   kinds: ["events"]
   surface: AsyncAPI
   page: profile-events/17-asyncapi-channel-rules.md
   anchor: 1711-duplicate-delivery-contract
-  text: "When the selected protocol or deployment can redeliver a message and consumers need to handle duplicates, the operation **SHOULD** document the duplicate-handling contract. For CloudEvents, the default duplicate identity is the pair `source` plus `id`. Protocol QoS, acknowledgement, and redelivery fields **SHOULD** use the applicable AsyncAPI binding when available. Specifications **SHOULD NOT** claim `effectivelyOnce` as a portable transport guarantee.\nSpecifications **MAY** document application-level idempotency or de-duplication instead of a transport guarantee."
+  text: "If the protocol or deployment can redeliver a message and consumers need to handle duplicates, the operation **SHOULD** describe how to handle them. For CloudEvents, the default duplicate identity is the pair `source` plus `id`. Protocol quality of service (QoS), acknowledgement, and redelivery fields **SHOULD** use the applicable AsyncAPI binding when available. Specifications **SHOULD NOT** claim `effectivelyOnce` as a portable transport guarantee.\nSpecifications **MAY** document application-level idempotency or de-duplication instead of a transport guarantee."
 - id: "17.12"
-  title: "Ordering only when promised"
+  title: "Document ordering only when consumers can rely on it"
   class: R
   level: SHOULD
   kinds: ["events"]
@@ -741,7 +759,7 @@ profile_rules:
   anchor: 1712-ordering-only-when-promised
   text: "Ordering **SHOULD** be documented only when consumers are allowed to rely on it. When ordering is promised, the applicable protocol binding or operation description **SHOULD** identify its scope and key, such as a Kafka partition key or an ordered queue. A specification with no ordering promise does not need a placeholder declaration."
 - id: "17.13"
-  title: "Public delivery-management capabilities"
+  title: "Document delivery controls available to consumers"
   class: R
   level: SHOULD
   kinds: ["events"]
@@ -750,7 +768,7 @@ profile_rules:
   anchor: 1713-public-delivery-management-capabilities
   text: "Redelivery, dead-letter handling, retention, and replay **SHOULD** be documented when they are part of the public contract available to a consumer. The specification **SHOULD** use the applicable protocol binding, channel configuration, or a linked protocol profile where one exists.\nCapabilities that are deployment-internal or unavailable to consumers **MAY** be omitted."
 - id: "17.14"
-  title: "Implementation values in protocol profiles"
+  title: "Keep broker-specific settings in protocol or implementation profiles"
   class: R
   level: SHOULD
   kinds: ["events"]
@@ -759,7 +777,7 @@ profile_rules:
   anchor: 1714-implementation-values-in-protocol-profiles
   text: "Concrete retry counts, backoff intervals, retention periods, replay windows, and dead-letter store settings **SHOULD** live in protocol or implementation profiles unless a value is a stable promise to every conforming consumer. The core cross-BB specification **SHOULD NOT** imply that a broker-specific setting is portable across protocols."
 - id: "17.15"
-  title: "No universal delivery extensions"
+  title: "Prefer standard AsyncAPI bindings for delivery guarantees"
   class: R
   level: SHOULD
   kinds: ["events"]
@@ -768,7 +786,7 @@ profile_rules:
   anchor: 1715-no-universal-delivery-extensions
   text: "`govstack-asyncapi-common.yaml` does not define universal delivery, ordering, redelivery, dead-letter, retention, or replay extensions. A specification **SHOULD** use standard AsyncAPI bindings first and **SHOULD** state any remaining consumer-visible promise in `description` or a linked protocol profile. The presence of a custom extension alone **SHOULD NOT** be treated as an interoperable delivery contract."
 - id: "17.16"
-  title: "Async rejection error messages"
+  title: "Define rejection messages and link them to the original command"
   class: M+R
   level: MUST
   kinds: ["events"]
@@ -777,34 +795,34 @@ profile_rules:
   anchor: 1716-async-rejection-error-messages
   text: "Command-like messages that can be rejected asynchronously **MUST** define a rejection or failure message using `GovStackAsyncError` from §11.6, not an artificial RFC 9457 HTTP `status`. The error message **MUST** be correlated to the original message using §17.8 or an equivalent protocol binding."
 - id: "17.17"
-  title: "Declared request-reply correlation"
+  title: "Declare reply destinations and request-reply correlation"
   class: M+R
   level: MUST
   kinds: ["events"]
   surface: AsyncAPI
   page: profile-events/17-asyncapi-channel-rules.md
   anchor: 1717-declared-request-reply-correlation
-  text: "When request-reply over messaging is used, the AsyncAPI operation **MUST** declare the reply channel or reply address pattern and the correlation mechanism. Fire-and-forget event publication **MUST NOT** pretend to be request-reply.\nRequest-reply over messaging **MAY** be used where the protocol and use case support it."
+  text: "When request-reply over messaging is used, the AsyncAPI operation **MUST** declare the reply channel or reply address pattern and the correlation mechanism. The BB **MUST NOT** describe fire-and-forget event publication as request-reply.\nRequest-reply over messaging **MAY** be used where the protocol and use case support it."
 - id: "17.18"
-  title: "Correlated completion signals"
+  title: "Link completion signals to the initiating message"
   class: M+R
   level: SHOULD
   kinds: ["events"]
   surface: AsyncAPI
   page: profile-events/17-asyncapi-channel-rules.md
   anchor: 1718-correlated-completion-signals
-  text: "Long-running asynchronous work triggered by a message **SHOULD** expose completion through either an operation-status message based on the §15 Operation resource or an operation-completed domain event. The spec **SHOULD** document how clients correlate the completion signal to the initiating message."
+  text: "Long-running asynchronous work triggered by a message **SHOULD** expose completion through either an operation-status message based on the §15 Operation resource or an operation-completed domain event. The specification **SHOULD** document how clients correlate the completion signal to the initiating message."
 - id: "17.19"
-  title: "Protocol bindings where relevant"
+  title: "Include protocol bindings when interoperability depends on them"
   class: M+R
   level: MUST
   kinds: ["events"]
   surface: AsyncAPI
   page: profile-events/17-asyncapi-channel-rules.md
   anchor: 1719-protocol-bindings-where-relevant
-  text: "Protocol bindings **MUST** be present where protocol-specific fields affect interoperability.\nAt minimum, Kafka-like bindings **SHOULD** declare topic and key semantics; MQTT bindings **SHOULD** declare QoS and retained-message policy; AMQP bindings **SHOULD** declare exchange, queue, and routing-key semantics; WebSocket and SSE bindings **SHOULD** declare connection and message framing. Detailed broker operations remain out of scope (§1.2)."
+  text: "Protocol bindings **MUST** be present where protocol-specific fields affect interoperability.\nThe following recommendations cover the minimum details for each protocol.\n- Kafka-like bindings **SHOULD** declare topic and key semantics. - MQTT bindings **SHOULD** declare QoS and retained-message policy. - AMQP bindings **SHOULD** declare exchange, queue, and routing-key semantics. - WebSocket and SSE bindings **SHOULD** declare connection and message framing.\nDetailed broker operations remain out of scope (§1.2)."
 - id: "17.20"
-  title: "Representative message examples"
+  title: "Provide representative message examples"
   class: M+R
   level: SHOULD
   kinds: ["events"]
@@ -813,7 +831,7 @@ profile_rules:
   anchor: 1720-representative-message-examples
   text: "AsyncAPI documents **SHOULD** define representative message examples, including headers plus payload where the interaction is not obvious from the schema. Examples for command, event, error, and operation-completion families are especially useful, but filler examples are not required."
 - id: "18.7"
-  title: "AsyncAPI deprecation metadata"
+  title: "Describe AsyncAPI deprecations and replacements"
   class: M+R
   level: MUST
   kinds: ["events"]

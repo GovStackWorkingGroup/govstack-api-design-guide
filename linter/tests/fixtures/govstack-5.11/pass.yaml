@@ -1,0 +1,39 @@
+openapi: 3.1.0
+info:
+  title: Sample API
+  version: 1.0.0
+  description: A sample API whose path keys carry no trailing slash.
+  contact:
+    name: Sample BB Team
+    url: https://example.org/contact
+paths:
+  # The root path is the one path key that is only a slash.
+  /:
+    get:
+      operationId: getRoot
+      summary: Root
+      description: Returns links to the versioned surfaces.
+      tags: [Discovery]
+      security: []
+      responses:
+        "200":
+          description: Links to the versioned surfaces.
+  /v1/policies:
+    get:
+      operationId: listPolicies
+      summary: List policies
+      description: Returns a page of policies.
+      tags: [Policies]
+      responses:
+        "200":
+          description: A page of policies.
+  /.well-known/api-catalog:
+    get:
+      operationId: getApiCatalog
+      summary: API catalog
+      description: The RFC 9727 API catalog.
+      tags: [Discovery]
+      security: []
+      responses:
+        "200":
+          description: The API catalog.

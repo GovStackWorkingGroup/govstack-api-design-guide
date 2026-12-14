@@ -1,33 +1,25 @@
 ---
-description: "Draft profile for broker events and signed delivery: rules outside the core that apply only to a BB that publishes an AsyncAPI document or signs event deliveries, and that are expected to change."
+description: "Find the rules for AsyncAPI documents, brokered events, event streams and signed deliveries."
 ---
 
 # Draft profile: broker events and signed delivery
 
-This profile holds the rules that are outside the core of the guide but apply to two optional event surfaces: events documented in AsyncAPI (brokered channels and event streams) and message-level signing of event deliveries.
-
-| Page | Rules |
-| --- | --- |
-| [3. AsyncAPI document standards](3-asyncapi-document-standards.md) | 3.1 to 3.9 |
-| [11. Asynchronous errors](11-asynchronous-errors.md) | 11.6 |
-| [16. Signed event delivery](16-signed-event-delivery.md) | 16.5 to 16.9 |
-| [17. AsyncAPI channel documentation rules](17-asyncapi-channel-rules.md) | 17.1 to 17.20 |
-| [18. AsyncAPI deprecation](18-asyncapi-deprecation.md) | 18.7 |
-
-Rule numbers follow the guide's chapter numbering, so they are not consecutive.
+Use this profile if your Building Block (BB) specification publishes an AsyncAPI document or signs event deliveries.
 
 ## When it applies
 
-The profile applies only to a BB that publishes an AsyncAPI document or signs event deliveries. A BB that signs HTTP webhook deliveries follows the [signed event delivery](16-signed-event-delivery.md) rules even if it publishes no AsyncAPI document. Events delivered over HTTP (webhooks, callbacks and CloudEvents) are otherwise part of the core: see [§16 CloudEvents and webhooks](../part-d/16-cloudevents-and-webhooks.md).
+- **HTTP webhooks and callbacks.** Follow the core rules for [callbacks](../part-d/15-asynchronous-operations.md#158-per-request-callback-url) and [CloudEvents and webhooks](../part-d/16-cloudevents-and-webhooks.md). For unsigned HTTP delivery alone, you can skip this profile.
+- **Signed deliveries.** Follow [signed event delivery](16-signed-event-delivery.md), including for signed HTTP webhooks without an AsyncAPI document.
+- **Brokered events or event streams.** Follow the [AsyncAPI document](3-asyncapi-document-standards.md) and [channel and message](17-asyncapi-channel-rules.md) rules alongside the applicable core rules. Check [asynchronous errors](11-asynchronous-errors.md) and [deprecation](18-asyncapi-deprecation.md) where relevant.
 
 ## Why it is a draft
 
-No building block specification reviewed for this guide publishes an AsyncAPI document, and the guide treats event signing as experimental. These rules have not been tested against practice, so expect them to change.
+None of the BB specifications examined in the [practice census](../appendix/current-practice-census.md) published an AsyncAPI document. Event signing is experimental. Expect these rules to change as working groups apply them.
 
 ## What the linter does
 
-The linter applies the profile's checks to any AsyncAPI document it finds. Their errors fail a run in the same way as errors on core rules. A BB without an AsyncAPI document gets no findings from them. The linter does not check the signed event delivery rules: their Verification details say what a reviewer or an implementation test checks.
+The linter checks AsyncAPI documents when present. Errors fail a run on the same terms as core rule errors. The linter does not check signed delivery. Each signing rule identifies what to review or test against an implementation.
 
 ## How a rule moves into the core
 
-A rule becomes a candidate for the core once a building block uses it in a released specification. The move happens in a guide release.
+Once a released BB specification uses a rule, the rule becomes a candidate for the core. A guide release records the move.

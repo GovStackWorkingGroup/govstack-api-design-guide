@@ -668,6 +668,30 @@ requirements:
   }
 });
 
+test('registration walkthrough links the published Markdown requirement to the draft operation', () => {
+  const guide = path.join(HERE, '..', '..');
+  const walkthrough = fs.readFileSync(path.join(guide, 'how-to-use-this-guide.md'), 'utf8');
+  const chapter = fs.readFileSync(path.join(guide, 'part-e/20-conformance-and-validation.md'), 'utf8');
+  const requirement = walkthrough.match(/```markdown\n(### #2 [\s\S]*?)\n```/);
+  const coverage = chapter.match(/```yaml\n(version: 1\nrequirements: \[\]\ndraftRequirements:[\s\S]*?)\n```/);
+  assert.ok(requirement && coverage, 'include both source examples in the guide');
+  const dir = makeRepo({
+    'api/openapi.yaml': cleanOpenapi().replace('listThings', 'retrieveApplication'),
+    'api/coverage.yaml': coverage[1],
+    'spec/requirements.md': requirement[1],
+  });
+  try {
+    const bin = fakeOpenapiValidator(dir);
+    const r = runCliJson(['--repo-root', dir, '--ruleset', MINI_RULESET], {
+      env: { ...process.env, PATH: bin },
+    });
+    assert.equal(r.status, 0, `${r.stderr}\n${r.stdout}`);
+    assert.ok(r.json.notices.some((notice) => notice.includes('optional design traceability')));
+  } finally {
+    cleanup(dir);
+  }
+});
+
 test('draft-only contracts validate with empty active coverage and optional draft mappings', () => {
   for (const draftMapping of ['', `draftRequirements:
   - { id: "govstack-bb-test-fr#req-1", disposition: operation, operations: [listThings] }

@@ -5,18 +5,20 @@ description: "Rules governing the CloudEvents envelope, event-type and source na
 # 16. CloudEvents and webhooks
 
 {% hint style="info" %}
-**Intent.** A small event contract across BBs. The shared baseline is the CloudEvents envelope and the type and source convention for events pushed over HTTP. Delivery-failure behaviour is documented where the surface needs it.
+**Intent.** Webhook subscribers can identify an event, its type, and its source across Building Blocks (BBs).
 
 **Applies to:** Event-driven. The rules on this page apply to events delivered over HTTP (webhooks), documented in OpenAPI. Brokered channels and event streams documented in AsyncAPI, and optional message signing, are covered by the draft [events profile](../profile-events/README.md).
 
 **Layer ([§1.8](../1-introduction.md#18-layering-what-this-guide-constrains)).** [§16.2](#162-cloudevents-envelope-required) and [§16.11](#1611-subscription-management-interfaces) constrain the specification.
 {% endhint %}
 
-## 16.2 CloudEvents envelope required <a href="#162-cloudevents-envelope-required" id="162-cloudevents-envelope-required"></a>
+## 16.2 Document HTTP webhooks and use structured CloudEvents JSON <a href="#162-cloudevents-envelope-required" id="162-cloudevents-envelope-required"></a>
 
 <!-- rule-class: M+R -->
 
-Event-driven APIs **MUST** be documented. An event pushed over HTTP **MUST** be documented as an OpenAPI 3.1 top-level `webhooks` entry. GovStack domain events **MUST** conform to the CloudEvents v1.0.2 specification (CNCF), with the envelope requirements below. On the HTTP webhooks surface the event **MUST** be delivered in CloudEvents structured content mode with media type `application/cloudevents+json`. Binary content mode **MUST NOT** be used.
+Event-driven APIs **MUST** have documentation. The specification **MUST** describe each event pushed over HTTP in a top-level OpenAPI 3.1 `webhooks` entry.
+
+GovStack domain events **MUST** conform to CloudEvents v1.0.2 (CNCF) and the envelope requirements below. HTTP webhooks **MUST** deliver the event in CloudEvents structured content mode with media type `application/cloudevents+json`. They **MUST NOT** use binary content mode.
 
 | Attribute | Requirement |
 | --- | --- |
@@ -26,13 +28,15 @@ Event-driven APIs **MUST** be documented. An event pushed over HTTP **MUST** be 
 | `type` | **MUST** be stable, globally collision-resistant, and include the BB's registered code from [§9.11](../part-c/9-json-conventions-and-naming.md#911-single-registered-bb-code). It identifies the semantic event kind and **MUST NOT** include the major API version. Transport-contract versioning is carried separately ([§5.1](../part-b/5-url-structure-and-versioning.md#51-major-version-in-the-path)). |
 | `data` | GovStack-owned domain payload fields **MUST** live under `data`. |
 
-A stable logical authority, tenant, deployment, or environment is a valid `source` context. An ephemeral runtime instance or transport intermediary, such as a replaceable pod replica or delivery queue, **MUST NOT** be used as `source` unless it is itself the context whose occurrence the event describes. A hostname, IP address, or port is not by itself evidence that a source is unstable.
+A stable logical authority, tenant, deployment, or environment can identify the context of an event. Producers **MUST NOT** use a temporary runtime instance (such as a replaceable pod replica) or a transport intermediary (such as a delivery queue) as `source` unless the event describes an occurrence in that context itself.
 
-`time` and `datacontenttype` **SHOULD** be included. `source` **SHOULD** be an absolute URI, including a URN. New GovStack event types **SHOULD** use the reverse-DNS shape `global.govstack.{bb-code}.{resource}.{action}`. Schema checks can validate pinned or example `source` values as non-empty URI-references, but whether an identity is stable and denotes the occurrence context requires human review.
+A hostname, IP address, or port alone does not show that a source is unstable. Schema checks can verify that fixed or example `source` values are non-empty URI-references. A reviewer checks whether the identity is stable and identifies the context in which the event occurred.
 
-The events profile applies the same envelope to brokered channels and event streams ([§17.6](../profile-events/17-asyncapi-channel-rules.md#176-structured-cloudevents-json-payloads)).
+The envelope **SHOULD** include `time` and `datacontenttype`. The `source` value **SHOULD** be an absolute URI, such as a URN. New GovStack event types **SHOULD** use the reverse-DNS form `global.govstack.{bb-code}.{resource}.{action}`.
 
-**Example (informative).** A structured CloudEvents JSON event with a GovStack trace extension attribute:
+**Events without domain data.** The HTTP webhook linter requires `data` even when the event carries no domain fields. The rule above governs where those fields go. For brokered channels and streams, [§17.6](../profile-events/17-asyncapi-channel-rules.md#176-structured-cloudevents-json-payloads) leaves the choice to each AsyncAPI Message Object.
+
+**Example (informative).** This structured CloudEvents JSON event uses the CloudEvents `traceparent` extension attribute.
 
 ```json
 {
@@ -51,29 +55,33 @@ The events profile applies the same envelope to brokered channels and event stre
 ```
 
 <!-- verification:start -->
-**Verification:** Partial linter check. Remaining clauses need separate verification. Semantic review is also required.
+**Verification:** Partial linter check and semantic review.
 
-The linter checks that each `webhooks` request schema requires `specversion` (const `1.0`), `id`, `source`, `type` and `data`, warns when `time` or `datacontenttype` is missing, and requires `application/cloudevents+json` without `application/json`. It warns when an OpenAPI operation uses `callbacks` for event push instead of top-level `webhooks`. For pinned event `type` values (`const` or `enum`) it warns when one does not follow `global.govstack.{bb-code}.{resource}.{action}` and flags a version segment such as `v1`. It warns when a pinned or example `source` value is empty or not shaped like a URI-reference with valid percent escapes, in OpenAPI webhooks and AsyncAPI. A reviewer checks that events are documented at all, the registered BB code, the stability and uniqueness of `type` and `source`, and `source` plus `id` uniqueness.
+The linter checks OpenAPI `webhooks` for `application/cloudevents+json` and flags `application/json`. It checks that request schemas require `specversion` (fixed at `1.0`), `id`, `source`, `type` and `data`. It warns about missing `time` or `datacontenttype` and about using `callbacks` for event push. For `type` values in `const` or `enum` it warns about departures from `global.govstack.{bb-code}.{resource}.{action}` and flags version segments such as `v1`. In OpenAPI webhooks and AsyncAPI it checks fixed and example `source` values for non-empty URI references with valid percent escapes. A reviewer checks event documentation, the registered BB code and the stability and uniqueness of `type` and `source`. Implementation evidence establishes whether `source` and `id` together identify each distinct event.
 <!-- verification:end -->
 
-## 16.11 Subscription management interfaces <a href="#1611-subscription-management-interfaces" id="1611-subscription-management-interfaces"></a>
+## 16.11 Expose interfaces to manage subscriptions <a href="#1611-subscription-management-interfaces" id="1611-subscription-management-interfaces"></a>
 
 <!-- rule-class: M+R -->
 
-When a BB manages subscriptions as part of its public API, it **MUST** expose documented interfaces to create, list, and delete a subscription. If the subscription adopts message signing, it **MUST** also expose or document how to rotate or redistribute the verification material used by the selected [signing profile](../profile-events/16-signed-event-delivery.md).
+A BB that manages subscriptions through its public API **MUST** expose documented interfaces to create, list, and delete subscriptions.
 
-HTTP subscription management uses OpenAPI endpoints. Subscription management for brokered channels and event streams **MAY** use message-based commands documented in AsyncAPI under the [events profile](../profile-events/README.md), if that is the BB's chosen control plane.
+If a subscription uses message signing, the BB **MUST** also expose or document how to rotate or redistribute the verification material for the selected [signing profile](../profile-events/16-signed-event-delivery.md).
+
+HTTP subscription management uses OpenAPI endpoints. For brokered channels and event streams, a BB that chooses message-based subscription management **MAY** use commands documented in AsyncAPI under the [events profile](../profile-events/README.md).
 
 <!-- verification:start -->
-**Verification:** Partial linter check. Remaining clauses need separate verification. Semantic review is also required.
+**Verification:** Partial linter check and semantic review.
 
-The linter warns when an OpenAPI document has `subscriptions` paths but lacks a collection `POST`, a collection `GET` or an item `DELETE`. A reviewer checks whether the BB should expose subscriptions, AsyncAPI control planes and signing-key rotation.
+The linter checks OpenAPI `subscriptions` paths for collection `POST` and `GET` operations and an item `DELETE`. It warns if any are missing. It cannot detect a missing subscription API. A reviewer checks applicability, AsyncAPI subscription management and how signed subscriptions handle key rotation or redistribution.
 <!-- verification:end -->
 
 ## Good practice <a href="#good-practice" id="good-practice"></a>
 
-The points below are advice, not rules. They carry no conformance weight. Where the linter has a check for one of them, it reports at most a warning.
+This advice is optional. Where the linter checks it, it reports at most a warning.
 
 ### Document the delivery-failure contract <a href="#document-the-delivery-failure-contract" id="document-the-delivery-failure-contract"></a>
 
-Document what happens when an HTTP webhook delivery fails, per subscription. A reference specification can define the portable part of that contract: whether redelivery is attempted, whether failed deliveries are stored, and how a subscriber identifies or recovers failed deliveries. Leave concrete retry counts, backoff intervals and failure-store retention values to implementation profiles. Send deliveries that finally fail to a dead-letter queue or an equivalent failure store that the subscription owner can reach, so subscribers can recover events they missed.
+For each subscription, document what happens when an HTTP webhook delivery fails. A reference specification can explain whether the service retries delivery, whether it stores failed deliveries, and how the subscriber identifies or recovers them.
+
+Send events that fail after the final delivery attempt to a dead-letter queue or equivalent failure store that the subscription owner can access. Subscribers can then recover missed events. Leave retry counts, backoff intervals, and failure-store retention periods to implementation profiles.

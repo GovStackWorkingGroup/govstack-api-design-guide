@@ -71,21 +71,32 @@ test('renders partial, runtime, semantic-review, and informative verification de
   assert.match(result, /<!-- rule-class: M -->\n\nTimestamps \*\*MUST\*\* be UTC\./);
   assert.match(
     result,
-    /\*\*Verification:\*\* Partial linter check\. Remaining clauses need separate verification\.\n\nchecks declared formats; serialized values remain runtime obligations/,
+    /\*\*Verification:\*\* Partial linter check\.\n\nchecks declared formats; serialized values remain runtime obligations/,
   );
   assert.match(
     result,
-    /<!-- rule-class: R -->\n\nA replay[\s\S]*?\*\*Verification:\*\* Runtime verification required; outside the specification linter\./,
+    /<!-- rule-class: R -->\n\nA replay[\s\S]*?\*\*Verification:\*\* Implementation test required\./,
   );
   assert.match(
     result,
-    /<!-- rule-class: M\+R -->\n\nA creation response[\s\S]*?\*\*Verification:\*\* Partial linter check\. Remaining clauses need separate verification\. Semantic review is also required\./,
+    /<!-- rule-class: M\+R -->\n\nA creation response[\s\S]*?\*\*Verification:\*\* Partial linter check and semantic review\./,
   );
 
   const informativeSection = result.slice(result.indexOf('## 5.9'), result.indexOf('## 7.2'));
   assert.doesNotMatch(informativeSection, /rule-class:/);
-  assert.match(informativeSection, /\*\*Verification:\*\* Informative; no conformance check\./);
+  assert.match(informativeSection, /\*\*Verification:\*\* Informative only\./);
   assert.match(informativeSection, /informative reference only/);
+});
+
+test('summarises semantic review once for rules that need human judgement or evidence', () => {
+  for (const [status, summary] of [
+    ['human', 'Semantic review required.'],
+    ['needs-context', 'Semantic review with additional evidence.'],
+  ]) {
+    const coverage = parseCoverage(COVERAGE.replace('status: partial-proxy', 'status: ' + status));
+    const result = transformGuideFile(SOURCE, coverage, 'fixture.md');
+    assert.ok(result.includes('**Verification:** ' + summary), result);
+  }
 });
 
 test('preserves normative text after replacing a visible class badge', () => {
@@ -427,6 +438,14 @@ for (const [label, detail] of [
     assert.equal(parseCoverage(entryWith({ note: 'evidence', detail })).get('3.4').detail, detail);
   });
 }
+
+test('rule 10.5 keeps the phone, email and country checks and their exact formats', async () => {
+  const coverage = parseCoverage(await readFile(join(GUIDE_DIR, 'linter', 'coverage.yaml'), 'utf8'));
+  const { detail } = coverage.get('10.5');
+  for (const literal of ['`phone`', '`^\\+[1-9]\\d{1,14}$`', '`email`', '`format: email`', '`country`', '`^[A-Z]{2}$`']) {
+    assert.ok(detail.includes(literal), `rule 10.5 is missing ${literal}`);
+  }
+});
 
 test('the checked-in guide matches coverage-derived verification details', async () => {
   assert.deepEqual(await generateVerificationDetails({ guideDir: GUIDE_DIR, check: true }), []);

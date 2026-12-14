@@ -17,14 +17,36 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import YAML from 'yaml';
 import { makeSpectral, lintFile, RULESET_PATH } from './_lint-helper.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const GOLDEN = join(HERE, 'golden');
 const OPENAPI_GOLDEN = resolve(GOLDEN, 'openapi-golden.yaml');
 const ASYNCAPI_GOLDEN = resolve(GOLDEN, 'asyncapi-golden.yaml');
+const openapi = YAML.parse(await readFile(OPENAPI_GOLDEN, 'utf8'));
+
+test('the registration webhook documents matching Problem examples for subscriber errors', () => {
+  const { responses } = openapi.webhooks.registrantRegistered.post;
+  for (const status of [400, 401, 403, 410, 500]) {
+    const response = responses[status];
+    assert.ok(response, `Missing webhook response ${status}`);
+    const detail = response.$ref ? openapi.components.responses[response.$ref.split('/').at(-1)] : response;
+    const problem = detail.content['application/problem+json'];
+    assert.equal(problem.schema.$ref, '#/components/schemas/Problem');
+    assert.equal(problem.example.status, status);
+    if (status === 401) assert.ok(detail.headers['WWW-Authenticate']);
+  }
+});
+
+test('the example Idempotency-Key includes literal quotation marks on the wire', () => {
+  const { example, schema } = openapi.components.parameters.IdempotencyKey;
+  assert.match(example, /^"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}"$/i);
+  assert.ok(example.length <= schema.maxLength);
+});
 
 // The DEFAULT ruleset (not the strict profile), matching CI gating.
 const spectral = await makeSpectral(RULESET_PATH);

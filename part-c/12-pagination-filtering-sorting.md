@@ -5,24 +5,28 @@ description: "Mandatory pagination for collections, cursor and offset envelopes,
 # 12. Pagination, filtering, sorting
 
 {% hint style="info" %}
-**Intent.** Collection endpoints survive production data volumes.
+**Intent.** Clients can read a large collection one page at a time.
 
-**Applies to:** OpenAPI surface only (HTTP/REST). AsyncAPI streams use transport-specific backpressure and replay primitives; the declaration requirements for those contracts are in [§17](../profile-events/17-asyncapi-channel-rules.md) of the draft profile.
+**Applies to:** OpenAPI surface only (HTTP/REST). For AsyncAPI streams, see [§17 of the draft profile](../profile-events/17-asyncapi-channel-rules.md) on delivery and replay.
 {% endhint %}
 
-## 12.1 Collections must paginate <a href="#121-collections-must-paginate" id="121-collections-must-paginate"></a>
+## 12.1 Paginate collection responses <a href="#121-collections-must-paginate" id="121-collections-must-paginate"></a>
 
 <!-- rule-class: M+R -->
 
-Endpoints returning collections **MUST** paginate. Unbounded responses are forbidden. The standard unversioned endpoints of [§5.10](../part-b/5-url-structure-and-versioning.md#510-standard-unversioned-endpoints) are not collections and this section does not apply to them.
+Endpoints that return collections **MUST** paginate. Unbounded responses are forbidden. The standard endpoints in [§5.10](../part-b/5-url-structure-and-versioning.md#510-standard-unversioned-endpoints) are outside this section because they do not return collections.
 
-A collection whose size is fixed by the specification itself **MAY** be returned unpaginated, provided the bound is declared in the schema with `maxItems`; an undeclared expectation that a collection stays small does not qualify, because an integrator cannot see it and a linter cannot check it.
+An endpoint **MAY** return a collection without pagination if the specification fixes its size and the schema declares the bound with `maxItems`. An expectation that the collection will stay small gives integrators and linters no limit to check.
 
-A single resource **MAY** contain schema-defined subobjects and bounded embedded arrays without a separate Page envelope around each one. The applicable representation schema or domain profile declares the bounds, using `maxItems` for an array where JSON Schema expresses the contract. No universal relationship cardinalities are prescribed. A bounded complete embedded view **MAY** return a documented overflow failure when the complete permitted result exceeds its bound. Growth in the underlying relationships does not by itself require pagination inside that view. If traversal beyond the embedded-view bound is offered, it follows the collection-pagination contract through a documented paginated relationship, resource, or query. Separately exposed unbounded collection endpoints remain subject to the pagination requirement above.
+A single resource **MAY** include schema-defined subobjects and bounded arrays without a separate Page envelope for each. The representation schema or domain profile defines the bounds. For arrays in JSON Schema, it uses `maxItems`. GovStack sets no universal limit on the number of related resources.
 
-The representation contract distinguishes an embedded array that is complete for the declared selection and the caller's permitted view from a partial or selected subset. It identifies the selection or continuation behavior without requiring disclosure of hidden relationships. Applying a size limit does not justify silently truncating an array represented as complete. Omitted or empty relationship data is interpreted under the documented selection and disclosure rules; it does not by itself establish that no underlying relationship exists.
+If the complete result permitted for the caller exceeds the bound, a complete embedded view **MAY** return a documented overflow error. Adding relationships does not by itself require pagination within the view. If callers can continue beyond the bound, they do so through a documented relationship, resource, or query that follows [§12.2](#122-cursor-pagination-by-default) or [§12.6](#126-offset-pagination-envelope). Separate endpoints for unbounded collections still require pagination.
 
-**Example (informative).** A household representation can include all members visible to the caller without a separate Page envelope. This example's API declares a limit of 50 members and a documented overflow error when the complete permitted view exceeds that limit. The number is illustrative, not a GovStack household-size limit. The endpoint does not silently return the first 50 members.
+The contract states whether an embedded array is complete for the declared selection and the caller's permissions, or contains only a subset. It describes how selection or continuation works without requiring disclosure of hidden relationships.
+
+An API cannot silently truncate an array it describes as complete. The documented selection and disclosure rules determine what an absent or empty array means. Other relationships may still exist.
+
+**Example (informative).** A household response includes all members visible to the caller without a separate Page envelope. This API sets a limit of 50 members. If the caller can see 51 members, the API returns its documented overflow error. Returning just the first 50 would make the result incomplete. The limit belongs to this example only.
 
 ```yaml
 type: object
@@ -38,26 +42,44 @@ properties:
 ```
 
 <!-- verification:start -->
-**Verification:** Partial linter check. Remaining clauses need separate verification. Semantic review is also required.
+**Verification:** Partial linter check and semantic review.
 
-The linter flags a GET on a path not ending in a path parameter that declares neither `pageSize` nor `offset`, unless the response array has `maxItems` or the path is a standard unversioned endpoint. A reviewer checks what counts as a collection.
+The linter looks for `pageSize` or `offset` on `GET` paths that do not end in a path parameter. It skips §5.10 endpoints, collections bounded by `maxItems` and explicit single-object responses without pagination controls. A reviewer identifies collections, checks nested bounds and reviews what counts as a complete result for the caller.
 <!-- verification:end -->
 
-## 12.2 Cursor pagination by default <a href="#122-cursor-pagination-by-default" id="122-cursor-pagination-by-default"></a>
+## 12.2 Use cursor pagination by default <a href="#122-cursor-pagination-by-default" id="122-cursor-pagination-by-default"></a>
 
 <!-- rule-class: M+R -->
 
-Default pagination **MUST** be cursor-based, modelled on Google AIP-158, with optional query parameters `pageSize` and `cursor`. The `cursor` name is used in place of AIP-158's `pageToken`. `pageSize` **MUST** have a documented default and maximum. Specific numeric values are per-BB. A cursor **MUST** be URL-safe, opaque, and integrity-protected; base64 encoding of a transparent internal value is not sufficient. It **MUST NOT** contain personal data, grant authority, or bypass authorization on a later request. Clients **MUST NOT** parse or construct cursor values, and servers **MUST** re-authorize every page request. Filter and sort arguments on a follow-up request **MUST** equal those that produced the cursor; a mismatch, malformed cursor, or expired cursor **MUST** return `400` with a stable Problem `type`. The specification **MUST** document cursor expiry and a deterministic default order with a unique tie-breaker so concurrent records do not create ambiguous page boundaries.
+Pagination **MUST** use cursors by default, with optional query parameters `pageSize` and `cursor`. This follows Google AIP-158 with `cursor` in place of `pageToken`. For searches that use a request body, [§12.8](#128-simple-equality-filtering) places the controls in that body.
 
-The response envelope **MUST** be `{ items: [...], pageInfo: { nextCursor, total? } }`. `nextCursor` **MUST** be a non-empty string when traversal can continue and **MUST** be `null` on the final page, so its schema **MUST** declare explicit nullability (`type: [string, "null"]`). `total`, when present, **MUST** state whether it is exact or estimated and whether it reflects the first-page snapshot or the current collection. The `pageInfo` wrapper is inspired by GraphQL Relay Connections but deliberately uses flat `items` and one continuation field.
+**Specification.** For cursor pagination, the specification **MUST** document the default and maximum values for `pageSize`. Each BB chooses these values. Offset pagination uses `limit` instead ([§12.6](#126-offset-pagination-envelope)).
 
-`total` **MAY** be omitted when computing it is expensive. This applies to the offset envelope of [§12.6](#126-offset-pagination-envelope) as well. A page **MAY** contain fewer than `pageSize` items, including no items, while still carrying a continuation cursor. Clients determine completion from `nextCursor`, not the number of returned items, and no separate `hasMore` field is used. A continuation cursor does not guarantee that a later page contains matching items. A specification **MAY** bind the effective `pageSize` to the traversal and document how omitted or changed values are handled. Otherwise the client can change `pageSize` between requests.
+The specification **MUST** document when cursors expire and define a deterministic default order with a unique tie-breaker. This makes page boundaries clear even when records arrive at the same time. The API can define that order without letting callers choose a sort order.
 
-[§12.6](#126-offset-pagination-envelope) describes offset pagination, the alternative an operation can use instead when its backing source supports stable offsets.
+**Cursor.** A cursor **MUST** be URL-safe, opaque, and protected against tampering. Encoding a readable internal value in base64 is insufficient. A cursor **MUST NOT** contain personal data, grant authority, or bypass authorization on a later request.
 
-Cursor pagination defines continuation, not an implementation technique or a snapshot guarantee. A cursor can wrap an upstream continuation token or refer to adapter-managed state. The operation description can state whether traversal observes a live collection or a snapshot and how concurrent changes affect results. Supporting a deterministic default order does not require caller-selectable sorting.
+**Client.** Clients **MUST NOT** parse or construct cursors. On the next request, the filter and sort arguments **MUST** match those that produced the cursor.
 
-**Example (informative).** A cursor-paginated collection response with `total` omitted:
+**Server.** The server **MUST** re-authorize each page request. If the filter or sort arguments differ, or if the cursor is malformed or expired, the server **MUST** return `400` with a stable Problem `type`.
+
+**Response.** The response envelope **MUST** be `{ items: [...], pageInfo: { nextCursor, total? } }`. GraphQL Relay Connections inspired the `pageInfo` wrapper. GovStack uses a flat `items` array and one field for continuation.
+
+`nextCursor` **MUST** be a non-empty string when the client can continue. It **MUST** be `null` on the final page. The schema **MUST** explicitly allow `null` (`type: [string, "null"]`).
+
+When present, `total` **MUST** state whether the count is exact or estimated and whether it describes the collection as it was on the first page or as it is now.
+
+The response **MAY** omit `total` when the count is expensive to compute. This also applies to the offset envelope in [§12.6](#126-offset-pagination-envelope).
+
+**Finding the last page.** A page **MAY** contain fewer than `pageSize` items, even zero items, and still include a continuation cursor. Clients use `nextCursor` to determine when to stop. There is no separate `hasMore` field. A continuation cursor does not guarantee that a later page has matching items.
+
+**Changing page size.** A specification **MAY** fix the effective `pageSize` for the sequence of requests and document what happens if the client omits or changes it. Otherwise, the client can change `pageSize` between requests.
+
+An operation can use offset pagination instead if its data source supports stable offsets and the specification documents the choice. See [§12.6](#126-offset-pagination-envelope).
+
+A cursor can contain an upstream continuation token or refer to state that an adapter maintains. Cursor pagination does not prescribe an implementation or guarantee a snapshot. The operation description can explain whether clients read a live collection or a snapshot and how concurrent changes affect results.
+
+**Example (informative).** This page omits `total`. The client can send `nextCursor` as `cursor` to request another page.
 
 ```json
 {
@@ -72,20 +94,22 @@ Cursor pagination defines continuation, not an implementation technique or a sna
 ```
 
 <!-- verification:start -->
-**Verification:** Partial linter check. Remaining clauses need separate verification. Semantic review is also required.
+**Verification:** Partial linter check and semantic review.
 
-The linter flags a collection GET that does not declare both `pageSize` and `cursor` query parameters, unless it uses `offset`, is bounded by `maxItems` or is a standard unversioned endpoint, and checks that `pageSize` has a `default` and a `maximum`. For collection GETs without `offset`, it checks that the 200 `application/json` schema requires `items` and `pageInfo`, and that `pageInfo` requires a nullable, non-empty `nextCursor` and declares no `hasMore`. A response with or without `total` passes. A reviewer checks cursor integrity, expiry, ordering, the meaning of `total` and runtime continuation.
+**File check.** For collection `GET` operations without `offset`, the linter looks for `cursor` and a `pageSize` with a `default` and a `maximum`. In the declared `200` `application/json` schema it checks for required `items` and `pageInfo`, a required `nextCursor` (non-empty string or `null`) and no `hasMore`. It allows `total`. With `offset`, the linter checks the default and maximum only if the operation declares `pageSize`. These checks skip §5.10 endpoints and collections bounded by `maxItems`. **Specification review.** Check cursor expiry, default order and the unique tie-breaker. If present, does `total` describe an exact or estimated count, and for which point in time? **Implementation test.** Check cursor integrity, authorisation on each page, cursor reuse with unchanged filters and sort order and the final `null`. Check for `400` with a stable problem type on an expired or malformed cursor or a change to filters or sorting.
 <!-- verification:end -->
 
-## 12.6 Offset pagination envelope <a href="#126-offset-pagination-envelope" id="126-offset-pagination-envelope"></a>
+## 12.6 Return offset and limit for offset pagination <a href="#126-offset-pagination-envelope" id="126-offset-pagination-envelope"></a>
 
 <!-- rule-class: M+R -->
 
-Where offset pagination is used, the envelope **MUST** be the flat shape `{ items, offset, limit, total? }`, distinct from the cursor `pageInfo` envelope in [§12.2](#122-cursor-pagination-by-default). `total` is optional under [§12.2](#122-cursor-pagination-by-default); when it is omitted, the specification **MUST** state so, and a page holding fewer than `limit` items, including an empty page, ends traversal.
+An operation that uses offset pagination **MUST** return the flat envelope `{ items, offset, limit, total? }`. The cursor envelope in [§12.2](#122-cursor-pagination-by-default) uses `pageInfo` instead.
 
-An operation **MAY** use offset pagination instead of cursor pagination when its backing source supports stable offsets and the specification documents the choice. An operation supports exactly one pagination contract; clients do not negotiate between the two envelopes.
+If the operation omits `total` as allowed by [§12.2](#122-cursor-pagination-by-default), the specification **MUST** state that it does so. In that case, a page with fewer than `limit` items ends the sequence. This includes an empty page.
 
-**Example (informative).** An offset-paginated response for an admin list (`total` present):
+An operation **MAY** use offset pagination if its data source supports stable offsets and the specification documents the choice. Each operation supports exactly one pagination contract. Clients cannot negotiate which envelope they receive.
+
+**Example (informative).** This administrative list uses offset pagination and includes `total`.
 
 ```json
 {
@@ -99,51 +123,62 @@ An operation **MAY** use offset pagination instead of cursor pagination when its
 ```
 
 <!-- verification:start -->
-**Verification:** Automated specification check. Semantic review is also required.
+**Verification:** Automated specification check and semantic review.
 
-When a collection GET declares an `offset` parameter, the linter checks that the 200 response schema requires `items`, `offset` and `limit`, that `items` is an array and that any `total` is an integer. A reviewer checks the statement about omitting `total` and short pages.
+For collection `GET` operations with `offset`, the linter checks the declared `200` JSON schema. It looks for required `items`, `offset` and `limit`, an array for `items` and an integer for any `total`. It does not check the `limit` request parameter. A reviewer checks that the specification documents any omission of `total`. In that case, an implementation test checks that a short or empty page ends traversal.
 <!-- verification:end -->
 
-## 12.7 Sort parameter convention <a href="#127-sort-parameter-convention" id="127-sort-parameter-convention"></a>
+## 12.7 Document sort fields and order <a href="#127-sort-parameter-convention" id="127-sort-parameter-convention"></a>
 
 <!-- rule-class: M -->
 
-An API that supports sorting **MUST** document the parameter, allowed fields, direction syntax, default order, and a stable tie-breaker.
+If an API supports sorting, it **MUST** document the parameter, allowed fields, direction syntax, default order, and a stable tie-breaker.
 
-The GovStack default **SHOULD** be `sort`, with `field` for ascending, `-field` for descending, and commas between multiple criteria.
+The default parameter **SHOULD** be `sort`, with `field` for ascending order, `-field` for descending order, and commas between criteria.
 
 <!-- verification:start -->
-**Verification:** Partial linter check. Remaining clauses need separate verification.
+**Verification:** Partial linter check.
 
-The linter flags parameters named `orderBy` or `sortBy`, and a `sort` parameter that is not a string with a `pattern`. It does not check what the pattern allows; a reviewer checks allowed fields, direction syntax, default order and tie-breaker.
+The linter flags `orderBy`, `sortBy` and any `sort` parameter that lacks a string schema with a non-empty `pattern`. A reviewer checks what the pattern allows, the documented fields, direction syntax, default order and stable tie-breaker.
 <!-- verification:end -->
 
-## 12.8 Filtering and body-based search <a href="#128-simple-equality-filtering" id="128-simple-equality-filtering"></a>
+## 12.8 Filter with query parameters or a body-based search <a href="#128-simple-equality-filtering" id="128-simple-equality-filtering"></a>
 
 <!-- rule-class: M+R -->
 
-A filter containing personal data or another value prohibited from URLs by [§8.6](../part-b/8-headers.md#86-no-personal-data-in-addressable-locations) **MUST NOT** use a query parameter and **MUST** use a documented body-based search contract.
+A filter that contains personal data or another value that [§8.6](../part-b/8-headers.md#86-no-personal-data-in-addressable-locations) prohibits in URLs **MUST NOT** use a query parameter. It **MUST** use a documented search operation that takes the filter in the request body.
 
-When a body-based search is used, its pagination controls **MUST** be carried in the request body: `pageSize` and `cursor` for cursor pagination, or `offset` and `limit` where the operation uses offset pagination under [§12.6](#126-offset-pagination-envelope). The response **MUST** use the matching envelope: [§12.2](#122-cursor-pagination-by-default) for cursor pagination, [§12.6](#126-offset-pagination-envelope) for offset pagination. A follow-up request **MUST** retain the same search criteria and sort values as the request that produced its cursor; under offset pagination, each subsequent page request repeats the search criteria and sort values of the first page request.
+For a body-based search, the request body **MUST** carry the pagination controls. The response **MUST** use the corresponding envelope.
 
-Simple equality filtering on non-personal, non-secret fields **SHOULD** use one query parameter per field. Complex filtering and any filtering that contains personal data **SHOULD** use a request body, for example at `POST /v1/policies/search` per [§6.6](../part-b/6-http-methods.md#66-post-search-for-complex-queries). Filter parameters do not reuse `pageSize`, `cursor`, `offset`, `limit`, `sort`, or `fields`, which keep their pagination, sorting, and field-selection meaning; a field with one of those names uses another documented parameter name.
+- **Cursor pagination.** Use `pageSize` and `cursor` with the envelope in [§12.2](#122-cursor-pagination-by-default). Each follow-up request **MUST** repeat the search criteria and sort values that produced its cursor.
+- **Offset pagination.** Use `offset` and `limit` with the envelope in [§12.6](#126-offset-pagination-envelope). Each subsequent page request repeats the first request's search criteria and sort values.
+
+Simple equality filters on fields that contain neither personal data nor secrets **SHOULD** use one query parameter per field. Complex filters and any filters containing personal data **SHOULD** use a request body, for example at `POST /v1/policies/search` under [§6.6](../part-b/6-http-methods.md#66-post-search-for-complex-queries). The prohibition on personal data in query parameters still applies.
+
+The names `pageSize`, `cursor`, `offset`, `limit`, `sort`, and `fields` retain their pagination, sorting, and field-selection meanings. If a field has one of these names, its filter uses a different, documented parameter name.
 
 <!-- verification:start -->
-**Verification:** Partial linter check. Remaining clauses need separate verification. Semantic review is also required.
+**Verification:** Partial linter check and semantic review.
 
-The linter flags query parameters named with a bracketed operator suffix such as `field[gte]`, and parameters named `filter` or `filters`. For `POST` operations on paths ending in `/search`, it checks that the request body declares `pageSize` and `cursor`, or `offset` and `limit`, and that the 200 response uses the matching envelope. A reviewer checks that other filters are equality only, carry no personal data and avoid reserved names, and that follow-up search requests repeat the criteria.
+The linter flags parameter names such as `field[gte]`, `filter` and `filters`. For `POST` paths ending in `/search` it checks the JSON body for `pageSize` and `cursor` or `offset` and `limit`. It checks the corresponding `200` response envelope. A reviewer checks equality filters, reserved names and whether personal data stays out of URLs. Implementation tests check that later requests repeat the search criteria and sort values.
 <!-- verification:end -->
 
-## 12.10 Response field selection <a href="#1210-sparse-fieldsets-out-of-scope" id="1210-sparse-fieldsets-out-of-scope"></a>
+## 12.10 Reserve fields for top-level response selection <a href="#1210-sparse-fieldsets-out-of-scope" id="1210-sparse-fieldsets-out-of-scope"></a>
 
 <!-- rule-class: M+R -->
 
-The query parameter name `fields` is reserved for top-level response field selection and **MUST NOT** be used for any other purpose. An API that supports field selection **MUST** accept `fields` as a comma-separated list of top-level property names of the response representation (for a collection, of each item), **MUST** return the selected properties plus any properties the representation always carries (identifiers and pagination envelope members), and **MUST** return `400` with a stable Problem `type` for an unknown name. Where a representation separates its identifiers and source metadata from a single payload member (for example `{ "recordId": ..., "data": { ... } }`), the selectable names are the top-level property names of that member, the API **MUST** document which member is selectable, and the identifiers and other envelope members are always returned. Field selection **MUST NOT** widen what the caller is authorised to see ([§13](../part-d/13-authentication-and-authorisation.md)), and it does not by itself satisfy data-minimisation obligations.
+The query parameter `fields` selects top-level response properties and **MUST NOT** serve any other purpose.
 
-An API **MAY** support `fields`; support is optional in GovStack, and where it is offered it matches the TM Forum first-level `fields` convention. Nested projection and query languages such as JSONPath are out of scope.
+An API that supports field selection **MUST** accept `fields` as a comma-separated list of top-level response property names. For a collection, the names refer to properties of each item. The API **MUST** return the selected properties and any properties it always includes, such as identifiers and pagination envelope members. For an unknown name, it **MUST** return `400` with a stable Problem `type`.
+
+Some representations separate identifiers and source metadata from a single payload member, for example `{ "recordId": ..., "data": { ... } }`. In this case, callers select top-level properties of that member (`data` in the example). The API **MUST** document which member callers can select from. It always returns the identifiers and other envelope members.
+
+Field selection **MUST NOT** give callers access to data they are not authorised to see ([§13](../part-d/13-authentication-and-authorisation.md)). Field selection alone does not meet data-minimisation obligations.
+
+An API **MAY** support `fields`. APIs that do so follow the TM Forum first-level `fields` convention. Nested projection and query languages such as JSONPath are outside the scope of this rule.
 
 <!-- verification:start -->
-**Verification:** Automated specification check. Semantic review is also required.
+**Verification:** Automated specification check and semantic review.
 
-When an operation declares a `fields` query parameter, the linter checks that it is optional, is a string without `enum` or a string array with `explode: false`, and that the operation declares `400` or `4XX`. A reviewer or test checks names, always-returned members and authorisation.
+When an operation declares a `fields` query parameter, the linter checks that it is optional and the operation declares `400` or `4XX`. It accepts a string or a string array in `form` style with `explode: false`. Only array items can use `enum`. A reviewer checks the selectable names and the members that always appear. Implementation tests check unknown names, returned members and authorisation.
 <!-- verification:end -->

@@ -5,77 +5,88 @@ description: "Rules for creation responses, input errors, and complete response 
 # 7. HTTP status codes
 
 {% hint style="info" %}
-**Intent.** Status codes are part of the contract. Same outcome, same code, across BBs.
+**Intent.** Status codes are part of the API contract. Building Blocks use the same code for the same outcome.
 
 **Applies to:** OpenAPI surface only (HTTP/REST).
 {% endhint %}
 
-## 7.2 201 Created with Location <a href="#72-201-created-with-location" id="72-201-created-with-location"></a>
+## 7.2 Return 201 and Location when creation completes <a href="#72-201-created-with-location" id="72-201-created-with-location"></a>
 
 <!-- rule-class: M+R -->
 
-A resource creation that completes during the request **MUST** use `201 Created`. The response **MUST** include a `Location` header pointing to the created resource. An operation that has only been accepted for later processing **MUST NOT** return `201`; it **MUST** use `202` under [§15.1](../part-d/15-asynchronous-operations.md#151-202-with-operation-location).
+If the requested resource is created during the request, the operation **MUST** return `201 Created`. The response **MUST** include a `Location` header pointing to that resource. If the operation only accepts work for later processing, it **MUST NOT** return `201`. It **MUST** return `202` under [§15.1](../part-d/15-asynchronous-operations.md#151-202-with-operation-location).
 
-Whether an operation creates a resource or merely accepts work requires semantic review. The linter checks declared response structure; an operation's name alone does not establish its creation semantics.
+For a job that is still running, check which resource the client asked to create.
 
-When the requested operation is the creation of a job or Operation resource and that resource is addressable when the response returns, the creation is complete: `201 Created` with `Location` applies even though the work the job represents is still running. `202` under [§15.1](../part-d/15-asynchronous-operations.md#151-202-with-operation-location) is for the case where the request has only been accepted and the requested resource is not yet addressable. In both cases the running state of the job does not imply that the business work succeeded (RFC 9110 §15.3.2 and §15.3.3).
+- If the client asked to create the job or Operation resource and can already address it when the server returns the response, return `201 Created` with `Location`. Creation is complete even though the job is running.
+- If the server has only accepted the request and the requested resource is not yet addressable, return `202` under [§15.1](../part-d/15-asynchronous-operations.md#151-202-with-operation-location).
+
+In either case, a running job does not establish that the business work succeeded (RFC 9110 §15.3.2 and §15.3.3). An operation's name alone cannot establish whether it creates a resource or only accepts work. A reviewer checks that distinction. The linter checks the declared response structure.
 
 <!-- verification:start -->
-**Verification:** Partial linter check. Remaining clauses need separate verification. Semantic review is also required.
+**Verification:** Partial linter check and semantic review.
 
-The linter checks that every declared `201` response includes a `Location` header. A reviewer checks that the operation really completes a creation, that accepted-only work uses `202`, and that the header points to the created resource.
+The linter checks each declared `201` response for a `Location` header. A reviewer checks that completed creation uses `201` and that `Location` points to the created resource. Work accepted for later processing calls for `202`.
 <!-- verification:end -->
 
-## 7.5 400 for malformed requests <a href="#75-400-for-malformed-requests" id="75-400-for-malformed-requests"></a>
+## 7.5 Declare 400 for malformed requests <a href="#75-400-for-malformed-requests" id="75-400-for-malformed-requests"></a>
 
 <!-- rule-class: R -->
 
-An operation that accepts path, query, header, or body input **MUST** declare `400 Bad Request` for malformed, unparseable, or structurally invalid input.
+An operation that accepts input in the path, query, headers or body **MUST** declare `400 Bad Request` for malformed input, input the server cannot parse or input with an invalid structure.
 
-A well-formed request that violates domain validation or other semantic constraints **SHOULD** use `422 Unprocessable Content` (RFC 9110, formerly "Unprocessable Entity"). The use of `422` for an idempotency key reused with a different request is described in [the CFR proposal](../appendix/proposed-for-cfr.md#key-reuse-and-fingerprint-mismatch).
+If a well-formed request violates a domain rule or another semantic constraint, the operation **SHOULD** return `422 Unprocessable Content` (RFC 9110, formerly "Unprocessable Entity").
+
+**Example (informative).** A registration application expects a date of birth as a string. Sending an array instead is a structural error (`400`). A correctly formatted date in the future violates the rule that applicants must already be born (`422`). For either response, see [how to identify the field](../part-c/11-errors.md#114-field-level-errors-array).
+
+For the use of `422` when a client reuses an idempotency key with a different request, see [the CFR proposal](../appendix/proposed-for-cfr.md#key-reuse-and-fingerprint-mismatch).
 
 <!-- verification:start -->
-**Verification:** Review or evidence assessment required.
+**Verification:** Review required.
 
-The linter flags an operation with a request body or path or query parameters that declares no `400` response, through the baseline check under 7.14. A reviewer checks that `400` is used for malformed input and that well-formed requests that violate domain validation return `422`.
+The §7.14 check flags a missing `400` when an operation accepts a body, path parameter or query parameter. Header input alone does not trigger it. A reviewer checks that every applicable operation, including one with only header input, declares `400` for malformed requests. For well-formed requests that fail domain validation, the reviewer checks the recommendation to use `422`.
 <!-- verification:end -->
 
-## 7.14 All status codes declared <a href="#714-all-status-codes-declared" id="714-all-status-codes-declared"></a>
+## 7.14 Declare every status code the operation can return <a href="#714-all-status-codes-declared" id="714-all-status-codes-declared"></a>
 
 <!-- rule-class: M -->
 
-Every operation **MUST** declare the status codes it can return. Declaring only `200` is forbidden. In particular, an operation **MUST** declare each response in the table below whenever its condition holds, and that response **MUST** carry what the table lists.
+Every operation **MUST** declare the status codes it can return. Declaring only `200` is forbidden. When a condition in the table applies, the operation **MUST** declare the corresponding response. The response **MUST** include the required headers and follow the content rules in that row.
 
-| Status code | Declared when | What the response carries |
-| --- | --- | --- |
-| A `2xx` that carries a body | The operation returns a success body. | At least one concrete media type, and a response schema for each declared media type. An empty schema, or a description without a schema, is not a response contract. |
-| `204`, and any other response whose HTTP semantics prohibit a body | The operation returns such a response. | No response content. |
-| `401 Unauthorized` | The operation requires authentication. It covers missing or invalid authentication. | A `WWW-Authenticate` header (RFC 9110). |
-| `403 Forbidden` | The operation is secured and can reject an authenticated caller for insufficient permission. | Nothing beyond the error rules in [§11](../part-c/11-errors.md). |
-| `404 Not Found` | The operation addresses a specific resource. It covers an absent resource and a resource whose existence is intentionally concealed (see the last paragraph). | Nothing beyond the error rules in [§11](../part-c/11-errors.md). |
-| `500 Internal Server Error` | Always. | Nothing beyond the error rules in [§11](../part-c/11-errors.md). |
+| Status code | When to declare it and what to include |
+| --- | --- |
+| `2xx` with a body | For a success response with a body, declare at least one concrete media type. Give each declared media type a response schema. An empty schema or a description alone is insufficient. |
+| `204` or any response for which HTTP prohibits a body | If the operation can return this response, omit response content. |
+| `401 Unauthorized` | When the operation requires authentication, declare this response for missing or invalid credentials. Include a `WWW-Authenticate` header (RFC 9110). |
+| `403 Forbidden` | When the operation is secured and can refuse an authenticated caller who lacks permission. |
+| `404 Not Found` | When the operation addresses a specific resource. This covers absent resources and those whose existence the server deliberately conceals. |
+| `500 Internal Server Error` | Always. |
 
-An empty collection **MUST** return `200` with an empty `items` array, not `404`.
+The error rules in [§11](../part-c/11-errors.md) apply to `403`, `404` and `500` without additional response requirements here.
 
-A `default` response **MUST NOT** replace an explicitly required status code. Non-error responses **MUST** be declared explicitly. `default`, when used, **MUST** describe only otherwise unspecified errors and follow [§11.1](../part-c/11-errors.md#111-rfc-9457-problem-details).
+For an empty collection, the operation **MUST** return `200` with an empty `items` array. The collection still exists, so `404` does not apply.
 
-Operations exposed through a gateway or dependent service **SHOULD** additionally declare the applicable `502`, `503`, and `504` responses. For an OAuth 2.0 bearer scheme ([§13.2](../part-d/13-authentication-and-authorisation.md#132-oauth-and-oidc-for-citizen-operations)), a `401` challenge for an invalid token **SHOULD** carry the RFC 6750 `invalid_token` error, and a challenge for a request containing no authentication credentials **SHOULD NOT** include an OAuth error code.
+A `default` response **MUST NOT** replace an explicitly required code. The operation **MUST** declare each non-error response explicitly. If present, `default` **MUST** cover only otherwise unspecified errors and follow [§11.1](../part-c/11-errors.md#111-rfc-9457-problem-details).
 
-A BB **MAY** return `404` instead of `403` when concealing the existence of a forbidden resource is part of its documented security contract, as allowed by RFC 9110.
+Operations exposed through a gateway or dependent service **SHOULD** also declare the applicable `502`, `503` and `504` responses.
+
+For an OAuth 2.0 bearer scheme ([§13.2](../part-d/13-authentication-and-authorisation.md#132-oauth-and-oidc-for-citizen-operations)), a `401` challenge for an invalid token **SHOULD** include the RFC 6750 `invalid_token` error. If the request contains no authentication credentials, the challenge **SHOULD NOT** include an OAuth error code.
+
+A Building Block **MAY** return `404` instead of `403` if its documented security contract calls for concealing the existence of a forbidden resource. RFC 9110 allows this choice.
 
 <!-- verification:start -->
-**Verification:** Partial linter check. Remaining clauses need separate verification.
+**Verification:** Partial linter check.
 
-The linter flags operations with fewer than two responses or no error response, operations under `paths` without a `500` response, and creation-like `POST` operations without `201` or `202`. It flags a missing `400`, `401`, `403` or `404` where a request body or parameters, security, scopes or a `{param}` path segment call for one, and a `401` without a `WWW-Authenticate` header. It flags a `2xx` media type with no schema or an empty one, and any `HEAD`, `204` or `205` response that declares content, across paths, webhooks and callbacks; `202` bodies are checked under 15.1. A `2xx` with no `content` and wildcard media types such as `*/*` are not flagged. A reviewer checks completeness, use of `default`, the `502`, `503` and `504` responses behind a gateway or dependent service, the `WWW-Authenticate` challenge value, other operations that can reject a caller, any documented choice of `404` over `403`, that an empty collection returns `200` with an empty `items` array, and that every response carrying a body declares a concrete media type.
+Under `paths`, the linter checks for at least two responses, a non-`2xx` response and an explicit `500`. It looks for `400` with body, path or query input, `401` with security requirements, `403` with scopes and `404` with a path placeholder. For `GET`, `PUT`, `POST`, `DELETE` and `PATCH` it checks `401` for `WWW-Authenticate`. It warns when a `POST` whose `operationId` suggests creation declares neither `201` nor `202`. Across paths, webhooks and callbacks it checks numeric `2xx` responses. Section 15.1 covers `202` bodies separately. The linter flags content on successful `HEAD`, `204` and `205` responses. Otherwise it skips absent `content` and checks declared media types for non-empty schemas. It accepts wildcards such as `*/*`. A reviewer checks completeness, concrete media types, `default`, challenge values and applicable gateway or dependency errors (`502`, `503`, `504`). Review also covers other operations that can reject callers and any documented use of `404` instead of `403`. An implementation test checks that an empty collection returns `200` with an empty `items` array.
 <!-- verification:end -->
 
 ## Good practice <a href="#good-practice" id="good-practice"></a>
 
-The points below are advice, not rules. They carry no conformance weight. Where the linter has a check for one of them, it reports at most a warning.
+This advice is optional. Where the linter checks it, it reports at most a warning.
 
 ### 200 for successful reads <a href="#200-for-successful-reads" id="200-for-successful-reads"></a>
 
-Return `200 OK` for a successful read. Use it also for a completed action that is not a creation and returns a representation. Creation uses `201` ([§7.2](#72-201-created-with-location)), and work accepted for later uses `202` ([§15.1](../part-d/15-asynchronous-operations.md#151-202-with-operation-location)).
+If a successful read returns a representation, [§6.6](6-http-methods.md#66-post-search-for-complex-queries) requires `200 OK`. Use `200` for other successful reads and for a completed action that is not a creation and returns a representation. Creation uses `201` ([§7.2](#72-201-created-with-location)), and work accepted for later uses `202` ([§15.1](../part-d/15-asynchronous-operations.md#151-202-with-operation-location)).
 
 ### 204 for responses with no body <a href="#204-for-responses-with-no-body" id="204-for-responses-with-no-body"></a>
 

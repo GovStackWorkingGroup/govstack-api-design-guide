@@ -45,10 +45,12 @@ info:
     version: 0.4.0-draft
     rulesetVersion: 0.4.0-draft
 servers:
-  - url: https://api.example.gov/registry
-    description: Production gateway for the Registry Building Block.
-  - url: https://sandbox.api.example.gov/registry
-    description: Sandbox environment for integration testing.
+  - url: https://{gatewayHost}/registry
+    description: Registry gateway. The default host is a non-production example.
+    variables:
+      gatewayHost:
+        default: api.example.org
+        description: Host name of the deployment's Registry gateway.
 security:
   - registryOAuth:
       - bb:registry:registrant:read
@@ -97,8 +99,8 @@ paths:
       operationId: listRegistrants
       summary: List registrants
       description: >-
-        Returns a cursor-paginated page of registrant records, most recently
-        updated first. Supports simple equality filtering and sorting.
+        Returns matching registrants ordered by updatedAt descending by default.
+        For every sort order, registrantId ascending breaks ties.
       tags: [Registrants]
       parameters:
         - $ref: '#/components/parameters/Traceparent'
@@ -334,9 +336,9 @@ paths:
       operationId: searchRegistrants
       summary: Search registrants
       description: >-
-        Complex, read-only registrant query. Returns 200 (never 201) and uses the
-        cursor pagination envelope; filter criteria and pagination travel in the
-        request body per guide §6.6/§12.8.
+        Returns matching registrants ordered by updatedAt descending, then
+        registrantId ascending. Send the filters and pagination controls in
+        the request body. This search does not change any records.
       tags: [Registrants]
       parameters:
         - $ref: '#/components/parameters/Traceparent'
@@ -405,6 +407,10 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/KeyMismatch'
         '500':
           $ref: '#/components/responses/ServerError'
   /v1/operations/{operationId}:
@@ -484,7 +490,9 @@ paths:
     get:
       operationId: listSubscriptions
       summary: List subscriptions
-      description: Returns a cursor-paginated page of webhook subscriptions.
+      description: >-
+        Returns webhook subscriptions ordered by createdAt descending, then
+        subscriptionId ascending.
       tags: [Subscriptions]
       security:
         - registryOAuth:
@@ -553,6 +561,10 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/KeyMismatch'
         '500':
           $ref: '#/components/responses/ServerError'
   /v1/subscriptions/{subscriptionId}:
@@ -604,10 +616,30 @@ webhooks:
       responses:
         '200':
           description: The subscriber accepted the event.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '410':
           description: >-
-            The subscriber endpoint is gone; the publisher may disable the
-            subscription.
+            The subscriber endpoint is permanently gone. The publisher may
+            disable the subscription.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://govstack.global/problems/registry/subscriber-gone
+                title: Subscriber endpoint permanently removed
+                status: 410
+                traceId: 8f0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d
+        '500':
+          $ref: '#/components/responses/ServerError'
 components:
   securitySchemes:
     registryOAuth:
@@ -654,8 +686,14 @@ components:
       in: header
       required: true
       description: >-
-        Unique key making a non-idempotent create safe to retry (§14.1). The
-        server returns the original result for a repeated key.
+        Send a client-generated, high-entropy Structured Field String, preferably
+        a random UUID. The 255-character limit includes the double quotes.
+        Missing, oversized or malformed keys return 400. For the same client, tenant and
+        target, a matching retry returns 409 while processing continues and
+        the original result for 24 hours after completion. A different request
+        with the same key during that period returns 422. After expiry the
+        server treats the request as new.
+      example: '"325bf222-8cd8-441c-8f45-aa76b0293234"'
       schema:
         type: string
         maxLength: 255
@@ -707,8 +745,10 @@ components:
       in: query
       required: false
       description: >-
-        Opaque pagination cursor returned as pageInfo.nextCursor by a previous
-        call. Omit to fetch the first page.
+        Omit for the first page. Send the previous pageInfo.nextCursor with
+        unchanged filters and sort order. Each opaque cursor expires 15 minutes
+        after issue. A malformed, expired or mismatched cursor returns 400
+        with type https://govstack.global/problems/registry/bad-request.
       schema:
         type: string
     Sort:
@@ -716,8 +756,10 @@ components:
       in: query
       required: false
       description: >-
-        Comma-separated sort keys; prefix a key with "-" for descending order
-        (e.g. "-updatedAt,familyName").
+        List updatedAt and familyName in priority order, separated by a comma,
+        or specify either field alone. A field sorts in ascending order unless
+        prefixed with "-" for descending order, for example "-updatedAt,familyName".
+        The default is "-updatedAt". The server breaks ties by registrantId ascending.
       schema:
         type: string
         pattern: '^-?[a-zA-Z][a-zA-Z0-9]*(,-?[a-zA-Z][a-zA-Z0-9]*)*$'
@@ -779,17 +821,43 @@ components:
             type: https://govstack.global/problems/registry/bad-request
             title: Bad request
             status: 400
-            detail: The cursor parameter is malformed.
+            detail: The request could not be parsed.
             traceId: 8f0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d
-    ValidationFailed:
-      description: One or more request fields failed validation.
+    KeyMismatch:
+      description: The client reused an Idempotency-Key with a different request.
       headers:
         Cache-Control:
           $ref: '#/components/headers/CacheControl'
       content:
         application/problem+json:
           schema:
-            $ref: '#/components/schemas/ValidationProblem'
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: https://govstack.global/problems/registry/key-mismatch
+            title: Idempotency key already used for a different request
+            status: 422
+            traceId: 8f0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d
+    ValidationFailed:
+      description: >-
+        Field validation failures include errors. A key-mismatch problem
+        indicates reuse of an Idempotency-Key with a different request and
+        omits errors.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/CacheControl'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+            if:
+              properties:
+                type:
+                  const: https://govstack.global/problems/registry/key-mismatch
+            then:
+              not:
+                required: [errors]
+            else:
+              $ref: '#/components/schemas/ValidationProblem'
           example:
             type: https://govstack.global/problems/registry/invalid-field
             title: Validation failed
@@ -1119,7 +1187,11 @@ components:
           maximum: 100
         cursor:
           type: string
-          description: Opaque pagination cursor from a previous page.
+          description: >-
+            Omit for the first page. Repeat the filters and send the previous
+            pageInfo.nextCursor. Each opaque cursor expires 15 minutes after
+            issue. A malformed, expired or mismatched cursor returns 400
+            with type https://govstack.global/problems/registry/bad-request.
       examples:
         - countryCode: SN
           registrationStatus: ACTIVE

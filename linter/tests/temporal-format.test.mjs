@@ -90,3 +90,14 @@ test('10.2 follows local and external refs and keeps Timestamp fields instant-on
     JSON.stringify(findings, null, 2),
   );
 });
+
+test('10.2 times of day with format time-local draw no finding in any profile, At suffix included', async () => {
+  const strict = await makeSpectral();
+  const timeOfDay = ['openingTime', 'closingTime', 'opensAt'];
+  const findings = (await lintFile(
+    strict,
+    join(FIXTURES, 'time-local.openapi.yaml'),
+  )).filter(({ path }) => timeOfDay.some((name) => path.includes(name)));
+
+  assert.deepEqual(findings, [], JSON.stringify(findings, null, 2));
+});

@@ -4,46 +4,51 @@ description: "Choose the right contract files, design one interaction, and prepa
 
 # How to use this guide
 
-Start with the kind of interface your Building Block (BB) specification defines, work through one interaction, then validate and check the resulting files before review.
+If your Building Block (BB) already publishes an API, use the [transition rules](1-introduction.md#110-applicability-and-transition) to decide what to adopt now and what to reserve for the next major version.
 
 ## Find your path <a href="#find-your-path" id="find-your-path"></a>
 
-| What are you specifying? | Start with |
-| --- | --- |
-| An HTTP API that reads or searches data | [OpenAPI document standards](part-a/2-openapi-document-standards.md), then the rules marked read in [Rules at a glance](all-rules.md). |
-| An HTTP API that also creates, changes, or deletes data | The rules marked read or write in [Rules at a glance](all-rules.md). Check [safe retries](part-d/14-idempotency.md) and [asynchronous operations](part-d/15-asynchronous-operations.md) when those behaviours apply. |
-| Events delivered to HTTP subscriber URLs | [CloudEvents and webhooks](part-d/16-cloudevents-and-webhooks.md). Document HTTP push webhooks in OpenAPI. If you sign deliveries, the signing rules are in the draft profile: see [signed event delivery](profile-events/16-signed-event-delivery.md). |
-| Brokered events or event streams | The [draft profile for broker events](profile-events/README.md): [AsyncAPI document standards](profile-events/3-asyncapi-document-standards.md) and [channel rules](profile-events/17-asyncapi-channel-rules.md), with the core [CloudEvents](part-d/16-cloudevents-and-webhooks.md) rules. |
-| An interface governed by another standard | [Scope and standards-defined surfaces](1-introduction.md#12-scope) and the [surface inventory](part-e/20-conformance-and-validation.md#api-surface-inventory). |
+Choose each interface your BB exposes. Use [Rules at a glance](all-rules.md) to find candidates, then check the conditions in each rule.
 
-A specification can contain several kinds of interface. The [Introduction](1-introduction.md#what-this-guide-contains) explains what a specification must follow and what is advice. For an already-published API, read the [transition rules](1-introduction.md#110-applicability-and-transition) before changing a client-visible contract. Rule titles, such as "11.1 RFC 9457 problem details", are navigation aids, and only the rule body is normative.
+- **HTTP reads and searches.** Start with [OpenAPI](part-a/2-openapi-document-standards.md) and the rules marked **read**. A [POST for search or lookup](part-b/6-http-methods.md#66-post-search-for-complex-queries) can still be a read.
+- **HTTP writes.** Use **write**, which includes the read rules. Check [safe retries](part-d/14-idempotency.md) and [asynchronous operations](part-d/15-asynchronous-operations.md) where applicable.
+- **HTTP event delivery.** Use **events** for [webhooks](part-d/16-cloudevents-and-webhooks.md). Also check the [OpenAPI](part-a/2-openapi-document-standards.md) and [HTTP response](part-b/7-http-status-codes.md) rules for each delivery. Use **write** for operations that manage subscriptions. If you sign deliveries, follow the [signing rules](profile-events/16-signed-event-delivery.md).
+- **Brokered events or event streams.** Use **events**, including [CloudEvents](part-d/16-cloudevents-and-webhooks.md), and the [draft profile](profile-events/README.md) for AsyncAPI documents and channels.
+- **Interfaces governed by a recognised standard.** Check the [scope](1-introduction.md#12-scope). If you use [`type: standard`](part-e/20-conformance-and-validation.md#api-surface-inventory), run the [validator](guides/validating-your-spec.md) with `--mode advisory`. This inventory form cannot yet pass conformance.
 
 ## What a BB publishes <a href="#what-a-bb-publishes" id="what-a-bb-publishes"></a>
 
-Keep the API contract and its supporting files in the **BB specification repository**. One canonical file is the authoritative entrypoint for each surface.
+Keep one authoritative file for each API surface in the BB specification repository.
 
-| File | Purpose |
-| --- | --- |
-| `api/openapi.yaml` | Default entrypoint for an HTTP API, including any HTTP push webhooks. See the [one canonical OpenAPI entrypoint](part-e/20-conformance-and-validation.md#one-canonical-openapi-entrypoint) repository convention. |
-| `api/asyncapi.yaml` | Default entrypoint for brokered events or event streams. See [§3.2](profile-events/3-asyncapi-document-standards.md#32-one-canonical-asyncapi-entrypoint) in the draft profile. |
-| `api/index.yaml` | Lists the canonical files when the default paths are insufficient, for example when there are several HTTP APIs. See the [API surface inventory](part-e/20-conformance-and-validation.md#api-surface-inventory) repository convention for the inventory format and the declaration for a specification with no service interface. |
-| `api/coverage.yaml` | Links active functional requirements to operations, messages, external contracts, or a documented non-API verification boundary. See the [functional-requirement traceability](part-e/20-conformance-and-validation.md#functional-requirement-traceability) repository convention. |
+- Use [`api/openapi.yaml`](part-e/20-conformance-and-validation.md#one-canonical-openapi-entrypoint) for HTTP, including webhooks, and [`api/asyncapi.yaml`](profile-events/3-asyncapi-document-standards.md#32-one-canonical-asyncapi-entrypoint) for brokered events or streams.
+- For custom paths or several independently versioned surfaces, list every surface in [`api/index.yaml`](part-e/20-conformance-and-validation.md#api-surface-inventory).
+- In each canonical file and example contract, [declare the guide and ruleset versions](part-e/20-conformance-and-validation.md#declared-guide-conformance-version) in `info.x-govstack-api-guide`.
+- If you declare any API, link requirements to their evidence in [`api/coverage.yaml`](part-e/20-conformance-and-validation.md#functional-requirement-traceability).
 
-Use the contract files that match your interfaces. Each canonical OpenAPI or AsyncAPI file also declares the exact guide and ruleset versions in `info.x-govstack-api-guide` (the [declared guide conformance version](part-e/20-conformance-and-validation.md#declared-guide-conformance-version) repository convention).
+**No service interface?** Declare `version: 1`, `noApi: true` and a reason in `api/index.yaml`. Omit `api/coverage.yaml` and go straight to [validation](guides/validating-your-spec.md).
 
-## Work through one interaction
+## Work through one interaction <a href="#work-through-one-interaction" id="work-through-one-interaction"></a>
 
-**Example (informative): retrieving a registration application by its identifier.** The same example appears in the [functional-requirement traceability](part-e/20-conformance-and-validation.md#functional-requirement-traceability) repository convention and [§4.7](part-a/4-documentation-requirements.md#47-operation-metadata-extensions).
+**Example (informative).** A client needs to retrieve one registration application. Start with a draft requirement in `spec/requirements.md`. Keep the backticks around its identifier.
 
-1. **Describe the operation.** In the canonical OpenAPI file, define the path, identifier parameter, and `retrieveApplication` operation. Explain what the caller receives and the access it needs.
-2. **Make the responses clear.** Specify the successful response and applicable errors, including the missing-application case. Add useful schema descriptions and representative examples ([§4](part-a/4-documentation-requirements.md), [§7](part-b/7-http-status-codes.md), [§11](part-c/11-errors.md)).
-3. **Connect it to the requirement.** In `api/coverage.yaml`, map the requirement ID to `retrieveApplication`. Use `requirements` for active requirements or the optional `draftRequirements` list for draft mappings, following the [functional-requirement traceability](part-e/20-conformance-and-validation.md#functional-requirement-traceability) repository convention.
-4. **Validate and review.** Run the checks in [Validating your spec](guides/validating-your-spec.md), then use the [spec editor checklist](guides/spec-editor-checklist.md). A reviewer checks that the operation actually fulfils the requirement and gives a client enough information to handle success and failure.
+```markdown
+### #2 Retrieve an application (DRAFT EXTENSIBLE OBSERVABLE)
 
-Repeat this process for the other interactions. The example shows the authoring sequence, not a complete API contract or a conformance result.
+`govstack-bb-registration-fr#req-2`
+
+The Registration Building Block MUST allow an authorised client to retrieve
+an application by its identifier.
+```
+
+1. In `api/openapi.yaml`, define `GET /v1/applications/{applicationId}` with the operation ID `retrieveApplication`. Describe the identifier and the access the caller needs. [§4.7](part-a/4-documentation-requirements.md#47-operation-metadata-extensions) shows optional metadata for this operation.
+2. Show the application the client receives with `200` and the [problem details](part-c/11-errors.md#111-rfc-9457-problem-details) it receives with `404` when the application is missing. For this protected operation, declare [`400` for malformed input](part-b/7-http-status-codes.md#75-400-for-malformed-requests), `401` with `WWW-Authenticate`, and `500`. Include `403` if the server can deny an authenticated caller permission. Check [all applicable responses](part-b/7-http-status-codes.md#714-all-status-codes-declared).
+3. In `api/coverage.yaml`, you can link the draft requirement to `retrieveApplication` under `draftRequirements`. See the [coverage example](part-e/20-conformance-and-validation.md#functional-requirement-traceability). When the requirement becomes active, move its entry to `requirements`.
+4. [Validate the files](guides/validating-your-spec.md), then [review the contract](guides/spec-editor-checklist.md). The validator checks that `retrieveApplication` exists. A reviewer checks whether it retrieves the right application and whether the client can handle each outcome from the description alone.
+
+For examples that pass the default ruleset, open the [linter reference](linter/README.md) and choose **Reference examples**. The OpenAPI example shows how a client retrieves a registrant. The AsyncAPI example shows how a BB publishes a registration event and handles a rejected command.
 
 ## Other ways to use the guide
 
-- **Reading a specification to implement it:** [§1.8](1-introduction.md#18-layering-what-this-guide-constrains) distinguishes the API contract, implementation profile, and deployment.
+- **Reading a specification to implement it:** [§1.8](1-introduction.md#18-layering-what-this-guide-constrains) distinguishes the API contract from the implementation profile.
 - **Assessing Building Blocks for adoption:** start with the [Introduction](1-introduction.md) and [Compatibility and lifecycle](part-d/18-compatibility-and-lifecycle.md).
 - **Using an AI assistant:** [Using this guide with AI agents](guides/using-with-ai-agents.md) explains the machine-readable `rules.yaml` index and gives an instruction block for a BB repository.

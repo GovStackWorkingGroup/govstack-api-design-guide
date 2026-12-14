@@ -1,52 +1,65 @@
 ---
-description: "Repository conventions for BB API specifications: the canonical entrypoint, no divergent copies, the API surface inventory, functional-requirement traceability, the GovStack Spectral ruleset, and the declared guide conformance version."
+description: "Identify the API files, map requirements to operations and messages, and declare guide versions and exceptions."
 ---
 
 # 20. Conformance and validation
 
 {% hint style="info" %}
-**Intent.** A BB repository declares its API surfaces, guide version, and requirement coverage in a form that tooling and reviewers can check.
+**Intent.** Reviewers can find the authoritative API files in a Building Block (BB) repository and trace each requirement to its evidence.
 
-**Applies to:** Universal. The conventions below govern a BB's repository. AsyncAPI documents, covered by the [draft profile](../profile-events/README.md), are checked by the linter with the AsyncAPI CLI (`@asyncapi/cli`) and the Spectral ruleset: see [Validating your spec](../guides/validating-your-spec.md).
+**Applies to:** Universal. For commands, see [Validating your spec](../guides/validating-your-spec.md), including the [AsyncAPI CLI](https://github.com/asyncapi/cli) and [Spectral](https://github.com/stoplightio/spectral) checks for the [draft profile](../profile-events/README.md).
 {% endhint %}
 
 ## Repository conventions <a href="#repository-conventions" id="repository-conventions"></a>
 
-These six conventions are requirements on a BB's repository, not API design rules, so they are not numbered rules. They are part of conformance ([§1.1](../1-introduction.md#what-this-guide-contains)). The linter checks five of them, and a reviewer checks what it cannot, including the sixth: that CI runs the Spectral ruleset version the specification declares. The GovStack Specification Framework owns repository layout and requirement metadata. These conventions are proposed to it and remain here until it adopts them.
+These six conventions are [required for conformance](../1-introduction.md#what-this-guide-contains). The GovStack Specification Framework owns repository layout and requirement metadata. These proposals remain part of the guide until the framework adopts them.
 
-Validation of each OpenAPI document itself is a rule: see [§2.1](../part-a/2-openapi-document-standards.md#21-openapi-31-required).
+| What the BB exposes | Files to check |
+| --- | --- |
+| HTTP API or webhook | [Canonical OpenAPI file](#one-canonical-openapi-entrypoint) and any [copies](#no-divergent-openapi-copies) |
+| Brokered events or streams | [Canonical AsyncAPI file](../profile-events/3-asyncapi-document-standards.md#32-one-canonical-asyncapi-entrypoint) |
+| Custom locations, independently versioned APIs or a standard-defined interface | [Inventory](#api-surface-inventory) in `api/index.yaml` |
+| Any API | [Requirement mappings](#functional-requirement-traceability) in `api/coverage.yaml` |
+| No service interface | [Inventory](#api-surface-inventory) with `noApi: true` and a reason. Omit `api/coverage.yaml`. |
+
+Check the [declared versions](#declared-guide-conformance-version) in canonical files and example contracts. A reviewer verifies that continuous integration (CI) runs the [declared ruleset](#passes-the-govstack-spectral-ruleset).
 
 ### One canonical OpenAPI entrypoint <a href="#one-canonical-openapi-entrypoint" id="one-canonical-openapi-entrypoint"></a>
 
-In the absence of `api/index.yaml`, the canonical OpenAPI entrypoint **MUST** be located at `api/openapi.yaml`, in YAML. A BB with a custom canonical path or multiple independently versioned API surfaces **MUST** enumerate every surface in `api/index.yaml` using the [API surface inventory](#api-surface-inventory). Either discovery form **MUST** identify exactly one canonical artifact per surface. The legacy `api/swagger.yaml` and `api/swagger.json` names still used by some BBs are not canonical under the guide.
+Without `api/index.yaml`, the canonical OpenAPI file **MUST** be a YAML file at `api/openapi.yaml`. A BB with a custom path or multiple independently versioned interfaces **MUST** list every interface in the [inventory](#api-surface-inventory).
 
-The canonical entrypoint **MAY** `$ref`-compose other repository files provided every reference resolves.
+Either approach **MUST** identify exactly one canonical file per interface. The legacy paths `api/swagger.yaml` and `api/swagger.json` cannot serve as canonical files. The canonical file **MAY** use `$ref` to include other repository files if every reference resolves.
 
 **What the linter checks.** The linter checks that the canonical entrypoint sits at the default path or is listed in the surface inventory as a YAML file under `api/`, that the file exists, and that no `swagger.yaml` or `swagger.json` remains. The base validator catches unresolved `$ref` links.
 
 ### No divergent OpenAPI copies <a href="#no-divergent-openapi-copies" id="no-divergent-openapi-copies"></a>
 
-Other locations (`spec/.gitbook/assets/`, alternative filenames, JSON copies) **MUST NOT** contain divergent copies. OpenAPI snippets in markdown documentation **MUST** load by reference from a canonical file, not duplicate it.
+Other locations, including `spec/.gitbook/assets/`, alternative filenames and JSON copies, **MUST NOT** contain divergent copies. Markdown documentation **MUST** load OpenAPI snippets by reference from a canonical file.
 
-An operation-free shared component library under `api/common/` is referenced support material, not a canonical API surface or a divergent copy.
+Support files and example contracts are neither canonical API surfaces nor divergent copies.
 
-An OpenAPI document under `api/examples/` that declares operations is an example contract: it illustrates how a deployment applies a canonical surface. It is not a canonical surface or a divergent copy and does not satisfy requirement coverage. Example contracts are validated under [§2.1](../part-a/2-openapi-document-standards.md#21-openapi-31-required). Operation-free component libraries there are support material.
-
-A BB **MAY** retain historical contracts under `api/legacy/` when its documentation clearly identifies them as historical and separates them from the current API inventory. These archives are excluded from discovery of undeclared current surfaces; they do not describe the current contract. A file explicitly declared as a canonical surface or referenced by a canonical contract still participates in validation regardless of its directory.
+- **Support files.** Component libraries under `api/common/` or `api/examples/` contain no operations.
+- **Examples.** OpenAPI documents under `api/examples/` that declare operations illustrate how a deployment uses a canonical interface. These example contracts require [validation](../part-a/2-openapi-document-standards.md#21-openapi-31-required) and cannot satisfy requirement coverage.
+- **Archives.** A BB **MAY** keep historical contracts under `api/legacy/` if it labels them as historical and separates them from the current inventory. Discovery skips these archives. Explicitly declared or referenced files still participate in validation wherever they reside.
 
 **What the linter checks.** The linter flags OpenAPI documents found outside the declared surfaces, ignoring `api/legacy/`, `api/common/` support libraries and example directories. It does not compare file contents. A reviewer checks that documentation snippets load from the canonical file and that historical contracts are labelled.
 
 ### API surface inventory <a href="#api-surface-inventory" id="api-surface-inventory"></a>
 
-If neither default file exists, the BB **MUST** provide `api/index.yaml`. The index **MUST** contain `version: 1` and exactly one of: a non-empty `apis` list, or `noApi: true` together with a non-empty `reason`.
+If neither default file exists, the BB **MUST** provide `api/index.yaml`. A BB using only the default paths `api/openapi.yaml` or `api/asyncapi.yaml`, or both, **MAY** omit the inventory, subject to the [one canonical entrypoint](#one-canonical-openapi-entrypoint) requirement for independently versioned interfaces.
 
-A BB that uses only `api/openapi.yaml`, only `api/asyncapi.yaml`, or both default canonical paths **MAY** omit `api/index.yaml`.
+The inventory **MUST** contain `version: 1` and exactly one of the following.
 
-An OpenAPI or AsyncAPI entry **MUST** contain `type` (`openapi` or `asyncapi`) and `path` (a unique, repository-relative YAML path inside `api/`), and every listed path **MUST** resolve to a canonical specification of the declared type. A surface governed directly by a recognised protocol standard **MAY** instead use `type: standard` with a non-empty `name`, an absolute HTTPS `reference` to its normative specification or profile, and an optional `discovery` value naming its standard discovery endpoint. For example, an OpenID Connect provider can point to the OIDC specification and `/.well-known/openid-configuration`; it does not need a synthetic OpenAPI description of standard protocol endpoints.
+- A non-empty `apis` list.
+- `noApi: true` and a non-empty `reason` when the BB exposes no service interface.
 
-The `standard` inventory form is provisional while CFR issue [#7](https://github.com/GovStackWorkingGroup/cfr-architecture/issues/7) is under review. Until GovStack approves a registry or profile for recognised standards and their evidence, these entries **MAY** be used during advisory review but **MUST NOT** produce a passing conformance result. An arbitrary HTTPS reference is not proof that a surface implements the named standard.
+`apis` and `noApi` **MUST NOT** coexist. A BB **MUST NOT** use `noApi` just because it lacks an OpenAPI or AsyncAPI file. A repository with neither a discoverable contract nor an explicit declaration fails conformance.
 
-`apis` and `noApi` **MUST NOT** coexist. `noApi: true` means that the BB exposes no service interface at all; it **MUST NOT** be used to mean only that no OpenAPI or AsyncAPI file exists. A repository with neither a discoverable contract nor an explicit `noApi` declaration is non-conformant.
+Each OpenAPI or AsyncAPI entry **MUST** declare `type` (`openapi` or `asyncapi`) and `path` (a unique repository-relative YAML path inside `api/`). Each path **MUST** resolve to a canonical file of the declared type.
+
+**Recognised standards.** An interface governed directly by a protocol standard **MAY** use `type: standard` instead. Supply a non-empty `name` and an absolute HTTPS `reference` to the normative specification or profile. The optional `discovery` value names its standard discovery endpoint. An OpenID Connect provider, for example, can reference the standard directly without describing its protocol endpoints in OpenAPI.
+
+Until GovStack approves a registry or profile for recognised standards and their evidence ([CFR issue 7](https://github.com/GovStackWorkingGroup/cfr-architecture/issues/7)), these entries **MAY** be used in advisory review but **MUST NOT** produce a passing conformance result. A link alone cannot establish implementation of the standard.
 
 **Example (informative).** A BB with two independently versioned surfaces:
 
@@ -74,17 +87,38 @@ apis:
 
 ### Functional-requirement traceability <a href="#functional-requirement-traceability" id="functional-requirement-traceability"></a>
 
-Every GovStack requirement in `spec/**/*.md` **MUST** follow the GovStack Requirements Model. Its heading **MUST** use `### #<number> <title> (<level> <mutability> <verification>)`, where level is `REQUIRED`, `RECOMMENDED`, `DRAFT`, or `DEPRECATED`; mutability is `IMMUTABLE`, `EXTENSIBLE`, `REPLACEABLE`, or `INAPPLICABLE`; and verification is `OBSERVABLE` or `AUDITABLE`. The next non-empty line **MUST** contain its canonical `govstack-...#req-<number>` identifier, the two numbers **MUST** match, and body text **MUST** follow any optional `KF:` metadata lines. A child requirement that changes a parent **MUST** identify the parent with `extends` or `replaces` as defined by the GovStack Specification Framework.
+Every GovStack requirement in `spec/**/*.md` **MUST** follow the GovStack Requirements Model. Its heading **MUST** use `### #<number> <title> (<level> <mutability> <verification>)`.
 
-Every BB that declares at least one API **MUST** provide `api/coverage.yaml` with `version: 1`. Its `requirements` array **MUST** match the active REQUIRED and RECOMMENDED requirement IDs exactly: no missing or extra IDs. This array is empty when there are no active requirements; validating an API contract does not require promoting DRAFT requirements. DRAFT is a level, not a strength, so a DRAFT requirement's body states the level it is intended to take when promoted and readers treat its RFC 2119 keywords as that intended obligation. DRAFT and DEPRECATED requirements, and requirements classified INAPPLICABLE, are not active coverage obligations. A repository that uses `noApi: true` under the [API surface inventory](#api-surface-inventory) **MUST NOT** contain `api/coverage.yaml`.
+| Classifier | Allowed values |
+| --- | --- |
+| Level | `REQUIRED`, `RECOMMENDED`, `DRAFT`, `DEPRECATED` |
+| Mutability | `IMMUTABLE`, `EXTENSIBLE`, `REPLACEABLE`, `INAPPLICABLE` |
+| Verification | `OBSERVABLE`, `AUDITABLE` |
 
-A BB **MAY** include a separate `draftRequirements` array for design traceability. Its entries use the same disposition and reference rules below, with IDs drawn only from applicable DRAFT requirements. This draft list can cover a subset of the draft requirements and does not satisfy an active coverage obligation. Validation reports that these are draft mappings; a successful artifact check does not establish requirement maturity, deployed implementation conformance, or Building Block certification.
+The next non-empty line **MUST** contain the canonical `govstack-...#req-<number>` identifier enclosed in backticks. The numbers **MUST** match. Body text **MUST** follow any optional `KF:` metadata lines. A child requirement that changes a parent **MUST** identify the parent with `extends` or `replaces` as the GovStack Specification Framework defines. Put the relationship and parent identifier inside the same pair of backticks.
 
-Each coverage entry **MUST** select exactly one disposition and only its compatible companion field: `operation` with a non-empty `operations` list; `message` with a non-empty `messages` list; `external` with an HTTP(S) `reference`; `non-api` with a non-empty `rationale`; or `planned` with an HTTP(S) `issue`. `non-api` means the requirement is verified outside the service-interface contract; it is not the Requirements Model's formal `INAPPLICABLE` classifier. A disposition-incompatible companion field **MUST NOT** be present. Values in `operations` and `messages` **MUST** be bare operation or message IDs, and those IDs **MUST** be unique across all canonical surfaces declared by the BB. A `planned` disposition records an API gap and **MUST NOT** be interpreted as coverage; the presence of any `planned` entry in the active `requirements` array **MUST** make full conformance fail until the requirement is implemented and its disposition is updated. Planned work in `draftRequirements` is reported as a draft gap and does not block validation of the current API artifacts.
+**Coverage file.** A BB declaring any API **MUST** provide `api/coverage.yaml` with `version: 1`. A repository with [`noApi: true`](#api-surface-inventory) **MUST NOT** contain this file.
 
-A REQUIRED requirement **MAY** use `non-api` when it remains applicable but its evidence lives outside the service-interface contract, for example in an audit procedure or policy artifact. The rationale **MUST** identify that verification boundary. `non-api` is traceability, not a waiver and not an `INAPPLICABLE` classification.
+- The `requirements` array **MUST** match active REQUIRED and RECOMMENDED identifiers exactly. Exclude DRAFT, DEPRECATED and INAPPLICABLE requirements. Use an empty array if none are active.
+- The BB **MAY** include a separate `draftRequirements` array for some or all applicable DRAFT requirements. These mappings follow the same format but do not count towards active coverage. No promotion is needed to validate the API. The draft body states the intended level on promotion. Read its RFC 2119 keywords at that strength.
 
-**Example (informative).**
+**Mapping format.** Each entry **MUST** select exactly one disposition and its matching field. It **MUST NOT** contain an incompatible companion field.
+
+| Disposition | Companion field |
+| --- | --- |
+| `operation` | `operations`, a non-empty list of operation IDs |
+| `message` | `messages`, a non-empty list of message IDs |
+| `external` | `reference`, an HTTP or HTTPS URL |
+| `non-api` | `rationale`, a non-empty explanation of where to verify the requirement |
+| `planned` | `issue`, an HTTP or HTTPS URL |
+
+Values in `operations` and `messages` **MUST** be bare IDs. They **MUST** be unique across all canonical interfaces of the BB.
+
+A REQUIRED requirement **MAY** use `non-api` when it still applies but the evidence lies outside the API contract. The rationale **MUST** identify where to check it, such as an audit procedure or policy document. This mapping grants no waiver and leaves the requirement applicable.
+
+A `planned` entry **MUST NOT** count as coverage. In `requirements`, it **MUST** block full conformance until the requirement is implemented and the entry updated. In `draftRequirements`, it records a gap without blocking validation of current artifacts. Successful validation establishes neither requirement maturity nor software conformance or certification.
+
+**Example (informative).** This independent example fails full conformance because an active requirement is still planned.
 
 ```yaml
 version: 1
@@ -93,28 +127,28 @@ requirements:
     disposition: operation
     operations:
       - createApplication
-  - id: "govstack-bb-registration-fr#req-2"
+  - id: "govstack-bb-registration-fr#req-3"
     disposition: planned
     issue: https://github.com/GovStackWorkingGroup/example/issues/42
 ```
 
-**Example (informative).** A specification whose requirements remain DRAFT:
+**Example (informative).** In the [registration walkthrough](../how-to-use-this-guide.md#work-through-one-interaction), the only requirement remains DRAFT.
 
 ```yaml
 version: 1
 requirements: []
 draftRequirements:
-  - id: "govstack-bb-registration-fr#req-1"
+  - id: "govstack-bb-registration-fr#req-2"
     disposition: operation
     operations:
       - retrieveApplication
 ```
 
-**What the linter checks.** The linter checks requirement headings and identifiers under `spec/`, then that `api/coverage.yaml` lists each active requirement once with a valid disposition and existing operation or message IDs, and flags planned entries. A reviewer checks the dispositions are truthful and `non-api` rationales name the verification boundary.
+**What the linter checks.** The linter checks requirement headings and identifiers under `spec/`. It checks that `api/coverage.yaml` lists each active requirement once, checks dispositions and referenced IDs, and flags planned entries. It reads OpenAPI operation IDs directly under `paths` and `webhooks` and AsyncAPI operation and message keys. It can report missing IDs for OpenAPI callbacks or Path Items linked by `$ref`. A reviewer checks that each mapping reflects the requirement and that each `non-api` rationale explains where to verify it.
 
 ### Passes the GovStack Spectral ruleset <a href="#passes-the-govstack-spectral-ruleset" id="passes-the-govstack-spectral-ruleset"></a>
 
-Every BB API spec, including each example contract, **MUST** pass the exact GovStack Spectral ruleset version declared under the [declared guide conformance version](#declared-guide-conformance-version) for the machine-checkable rules applicable to its surface. The automated checks and their limits are described in the per-rule Verification details ([§1.9](../1-introduction.md#19-rule-enforcement-classes)) and the coverage manifest. Ruleset `0.4.0-draft` **MUST** cover the OpenAPI, CloudEvents, and AsyncAPI documentation rules recorded in its coverage manifest. Validation **MUST** fail when the declared ruleset artifact is unavailable or differs from the exact declared version; tooling **MUST NOT** select “latest” or fall back by major/minor compatibility.
+Every BB API spec, including each example contract, **MUST** pass the exact GovStack Spectral ruleset version declared under the [declared guide conformance version](#declared-guide-conformance-version) for the machine-checkable rules applicable to its surface. The automated checks and their limits are described in the per-rule Verification details ([§1.9](../1-introduction.md#19-rule-enforcement-classes)) and the coverage manifest. Ruleset `0.4.0-draft` **MUST** cover the OpenAPI, CloudEvents, and AsyncAPI documentation rules recorded in its coverage manifest. Validation **MUST** fail when the declared ruleset artifact is unavailable or differs from the exact declared version. Tooling **MUST NOT** select “latest” or fall back by major/minor compatibility.
 
 A finding that appears to contradict a rule page is a defect in the guide ([§1.5](../1-introduction.md#15-language)): report it so that the page or the ruleset is corrected by erratum, rather than editing the ruleset locally.
 
@@ -122,9 +156,27 @@ A finding that appears to contradict a rule page is a defect in the guide ([§1.
 
 ### Declared guide conformance version <a href="#declared-guide-conformance-version" id="declared-guide-conformance-version"></a>
 
-Each canonical specification file and example contract **MUST** declare the exact guide and ruleset versions it targets in the `info`-level `x-govstack-api-guide` object using `version` and `rulesetVersion`, each an exact SemVer value rather than a range. For this version of the guide both values **MUST** be `0.4.0-draft`. An optional `profile` member **MUST** be either `standard` (the default when absent) or `legacy`, and validation tooling **MUST** reject any other value. A surface **MUST NOT** declare `legacy` unless it was published before its BB first pinned the guide and remains on that same major version under [§1.10](../1-introduction.md#110-applicability-and-transition); a new surface or a new major version **MUST NOT** declare it. An optional `exceptions` array **MUST** contain objects with exactly these fields: `rule` (the ID of a core or profile rule, such as `13.5`), `scope` (RFC 6901 JSON Pointer into the declaring document), `rationale` (non-empty explanation), `record` (absolute HTTPS URI for the approved public record), `reviewedBy` (non-empty approving authority), `reviewedAt` (calendar date `YYYY-MM-DD`), and `expiresAt` (calendar date `YYYY-MM-DD`). An exception **MUST** suppress only findings of the rule it names, at or below its declared scope. Repository conventions take no exceptions: the linter reports an exception that names one as invalid. An expired entry or an entry with an invalid field **MUST** fail validation rather than suppress the rule. Whether an exception is approved under [§1.6](../1-introduction.md#16-exception-process) is for a reviewer to judge: an exception that the reviewer finds is not approved does not excuse the departure from the rule. Offline validation **MUST NOT** require dereferencing the record URI.
+Each canonical specification file and example contract **MUST** declare `version` and `rulesetVersion` under `info.x-govstack-api-guide`. Use exact SemVer values. Both **MUST** be `0.4.0-draft` for this guide.
 
-Declaring `profile: legacy` records that the ruleset's legacy profile reports wire-contract rules (paths, names, headers, status codes, envelopes, security schemes under §13.2 to §13.6, event addresses) at informational severity for that surface, while documentation rules (file layout, metadata, descriptions, examples, security declarations under §13.1, and this declaration) stay enforced. It is the machine-readable form of the transition in [§1.10](../1-introduction.md#110-applicability-and-transition): the wire-contract gaps are closed in the next major version, where the declaration is dropped.
+**Profile.** If present, `profile` **MUST** be `standard` (the default) or `legacy`. Validation tools **MUST** reject other values. A surface **MUST NOT** declare `legacy` unless it predates the BB's first guide pin and remains on that major version. New surfaces and new major versions **MUST NOT** declare it.
+
+Declaring `profile: legacy` records the [§1.10 transition](../1-introduction.md#110-applicability-and-transition) for that API surface alone. The legacy profile reports findings about paths, names, headers, status codes, envelopes, security schemes (§13.2 to §13.6) and event addresses at informational severity. File layout, metadata, descriptions, examples, §13.1 security declarations and the version declaration remain enforced. The next major version closes the gaps and drops the declaration.
+
+**Mixed repositories.** The [driver option `--profile legacy`](../guides/validating-your-spec.md#the-govstack-spectral-ruleset) affects the entire run. Use its results only for surfaces that declare `legacy`. Assess every other surface with a separate default run.
+
+**Exceptions.** The optional `exceptions` array **MUST** contain objects with exactly these fields.
+
+| Field | Value |
+| --- | --- |
+| `rule` | Core or draft profile rule ID, such as `13.5` |
+| `scope` | RFC 6901 JSON Pointer into this document |
+| `rationale` | Non-empty explanation |
+| `record` | Absolute HTTPS URI of the approved public record |
+| `reviewedBy` | Non-empty name of the approving authority |
+| `reviewedAt` | Review date in `YYYY-MM-DD` format |
+| `expiresAt` | Expiry date in `YYYY-MM-DD` format |
+
+An exception **MUST** suppress only findings for the named rule at or below the declared scope. Repository conventions allow no exceptions. An expired or invalid entry **MUST** fail validation. Offline validation **MUST NOT** require dereferencing the record URI. A reviewer checks approval under [§1.6](../1-introduction.md#16-exception-process). An unapproved exception cannot excuse a departure from the rule.
 
 **Example (informative).** A surface on the standard profile omits `profile`. The exception is an illustration: its `record` and `reviewedBy` values are placeholders. Until GovStack designates an approval authority, the reviewers of the specification decide whether to accept an exception, and `record` points to where that decision is written down ([§1.6](../1-introduction.md#16-exception-process)).
 

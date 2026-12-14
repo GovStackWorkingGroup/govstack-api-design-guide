@@ -1,41 +1,57 @@
 ---
-description: "The commands to run against a BB's OpenAPI or AsyncAPI file, and what each one does and does not check."
+description: "Choose a validation command for a new API, a published contract or a standard-defined interface."
 ---
 
 # Validating your spec
 
-Run these checks in a Building Block (BB) specification repository. They
-validate the declared API files, not a running implementation.
+Validate the API files from the root of your Building Block (BB) specification repository. These checks do not exercise a running implementation.
 
 ## Prerequisites
 
-The commands assume a checkout of the BB specification repository. Check out
-the [guide repository](https://github.com/jeremi/govstack-api-design-guide) as
-its `api-design-guide/` subdirectory, using a revision that matches the exact
-guide and ruleset versions declared by your specification. This version of the guide
-uses `0.4.0-draft` for both. Run every command on this page from the BB repository
-root. If you find a defect in the guide or its linter, report or fix it in the
-guide repository, because a change made to the copy in `api-design-guide/` does
-not flow back.
+1. Check out the [guide repository](https://github.com/jeremi/govstack-api-design-guide) under `api-design-guide/` in the BB repository. Choose a revision matching the guide and ruleset versions in the specification. Both are `0.4.0-draft` for this guide.
+2. Install [Node.js](https://nodejs.org/) 20 or newer and [npm](https://docs.npmjs.com/). For OpenAPI, also install Python and [uv](https://docs.astral.sh/uv/).
+3. Install [openapi-spec-validator](https://github.com/python-openapi/openapi-spec-validator) for OpenAPI and the [AsyncAPI CLI](https://github.com/asyncapi/cli) for AsyncAPI as applicable. Make sure the uv tool and npm global executable directories you use are on `PATH`.
 
-The driver requires Node.js 20 or newer and npm. It also requires the base
-validator for each declared surface: Python, uv, and
-`openapi-spec-validator` for OpenAPI, and the `asyncapi` executable from
-`@asyncapi/cli` for AsyncAPI. Ensure that the uv tool and npm global executable
-directories are on `PATH`. Installing the linter dependencies does not install
-these validators.
+   ```bash
+   uv tool install openapi-spec-validator==0.9.0  # OpenAPI only
+   npm install --global @asyncapi/cli@6.0.2       # AsyncAPI only
+   ```
 
 ## The GovStack Spectral ruleset <a href="#the-govstack-spectral-ruleset" id="the-govstack-spectral-ruleset"></a>
 
-Use the full driver for normal specification work. Install the validators for
-the surfaces the BB declares and the linter, then run the driver:
+The driver runs [Spectral](https://github.com/stoplightio/spectral), the [base validators](../appendix/references.md#tools) and repository checks together. Install the linter dependencies from the BB repository root.
 
 ```bash
-uv tool install openapi-spec-validator==0.9.0  # OpenAPI surfaces, one-time setup
-npm install --global @asyncapi/cli@6.0.2       # AsyncAPI surfaces, one-time setup
 npm --prefix api-design-guide/linter ci
+```
+
+### Choose the validation command
+
+**New APIs and new major versions.** Run the full driver with its default settings. Use this command too if the BB declares `noApi: true`.
+
+```bash
 node api-design-guide/linter/cli.mjs --repo-root .
 ```
+
+**Published APIs.** Start with the default command. Use the [transition rules](../1-introduction.md#110-applicability-and-transition) to decide when to address each finding and the [exception process](../1-introduction.md#16-exception-process) for departures from a mandatory rule.
+
+For a surface [eligible for `profile: legacy`](../part-e/20-conformance-and-validation.md#declared-guide-conformance-version), the declaration alone does not select the legacy ruleset. To report findings about the existing wire contract at informational severity, use this command.
+
+```bash
+node api-design-guide/linter/cli.mjs --repo-root . --profile legacy
+```
+
+**Mixed repositories.** Run both commands with `--format json` and compare findings by file. The legacy option affects the whole run. Use the legacy results only for files that declare `legacy` and the default results for every other file. A passing legacy run can hide errors in a new API.
+
+**Interfaces governed by a recognised standard.** If the [inventory](../part-e/20-conformance-and-validation.md#api-surface-inventory) contains `type: standard`, conformance validation fails while this form is provisional. Use this command for advisory review.
+
+```bash
+node api-design-guide/linter/cli.mjs --repo-root . --mode advisory
+```
+
+An advisory pass cannot establish conformance to the guide or the external standard.
+
+### What the driver checks
 
 The driver discovers the canonical files from the default paths or
 `api/index.yaml`. It checks the repository layout and `api/coverage.yaml`, runs
@@ -47,30 +63,25 @@ The same checks are available to CI through `linter/action.yml`.
 
 ### Read the result
 
-Fix errors and review every warning and informational finding. With the default
-`--fail-on error`, `PASS` means that no error-level finding remains. It can
-still include findings at lower severities. Exit code `1` means that a finding
-met the configured threshold. A finding on a numbered rule starts with two
-brackets, such as `[2.1][M]`: the rule number, then the rule's `class` from
-`rules.yaml` (`M`, `R` or `M+R`). The class does not change the rule's level.
-For an `M+R` rule, the Verification details also require semantic review.
-Findings for good practice are labelled as advice
-and never fail a run, whatever the threshold. Exit code `2` means that
-validation could not complete.
+- **Exit 0.** With the default `--fail-on error`, `PASS` means no error-level finding remains. Review warnings and informational findings too.
+- **Exit 1.** A finding met the configured threshold. Correct errors in the specification within the transition rules, then run the driver again. If the finding contradicts a rule, report it in the guide repository.
+- **Exit 2.** Validation could not complete. Resolve the reported problem before interpreting the result.
+
+Use the rule number in the finding to open the rule. For example, `[16.2][M]` points to [§16.2](../part-d/16-cloudevents-and-webhooks.md#162-cloudevents-envelope-required). The `M` describes the automated check. Read the rule’s **Verification** details to see what still needs review or testing. Good practice findings are labelled as advice.
 
 ## Run one check on its own
 
 To diagnose a single finding, run one of these after the setup above.
 
-**OpenAPI structural validation:**
+**OpenAPI structural validation**
 
 ```bash
 openapi-spec-validator api/openapi.yaml
 ```
 
-This checks that the entrypoint is structurally valid for its declared qualified OpenAPI 3.1 patch and that its references resolve. It is the mechanical check behind [§2.1](../part-a/2-openapi-document-standards.md#21-openapi-31-required).
+This checks the structure and references of the OpenAPI document. The full driver also checks which OpenAPI patches the guide accepts under [§2.1](../part-a/2-openapi-document-standards.md#21-openapi-31-required).
 
-**AsyncAPI structural validation:**
+**AsyncAPI structural validation**
 
 ```bash
 asyncapi validate api/asyncapi.yaml
@@ -78,26 +89,20 @@ asyncapi validate api/asyncapi.yaml
 
 This checks that the file is a structurally valid AsyncAPI 3 document. It is the mechanical check behind [§3.4](../profile-events/3-asyncapi-document-standards.md#34-passes-an-asyncapi-validator) in the draft profile.
 
-**The guide's Spectral checks:**
+**The guide's Spectral checks**
 
 ```bash
 npx --prefix api-design-guide/linter spectral lint -r api-design-guide/linter/ruleset.yaml api/openapi.yaml
 ```
 
-Direct Spectral execution omits the driver's repository, coverage, base
+Keep `-r` to select the GovStack ruleset explicitly. Direct Spectral execution omits the driver's repository, coverage, base
 validator, exact-version, and exception-suppression checks. Use it to diagnose
-a ruleset finding, not as a substitute for the full driver. Running Spectral without `-r` applies
-only Spectral's built-in rules, not the GovStack ruleset. The
+a ruleset finding. Run the full driver again before review. The
 [`linter` reference](../linter/README.md) documents profiles, exceptions, and
 other options.
 
 ## What a passing run means
 
-Each numbered rule has **Verification details**, explained in
-[§1.9](../1-introduction.md#19-rule-enforcement-classes). After the driver
-passes, read them for every applicable rule and perform the stated manual
-specification checks. A clean driver run does not establish deployed behaviour
-or complete conformance: run-time behaviour is verified against an
-implementation, outside this procedure ([§1.8](../1-introduction.md#18-layering-what-this-guide-constrains)).
-A passing run can include findings suppressed by declared exceptions. A reviewer
-decides whether each exception is accepted ([§1.6](../1-introduction.md#16-exception-process)).
+Use the [spec editor checklist](spec-editor-checklist.md) to review the API from a client's perspective. Each rule's [verification details](../1-introduction.md#19-rule-enforcement-classes) identify the remaining checks. For example, the driver can find an operation ID in a coverage mapping. A reviewer checks that the operation fulfils the requirement.
+
+A passing run can include findings suppressed by declared exceptions. A reviewer decides whether each [exception](../1-introduction.md#16-exception-process) is accepted. A passing run alone cannot establish complete conformance. Check runtime behaviour against an implementation.

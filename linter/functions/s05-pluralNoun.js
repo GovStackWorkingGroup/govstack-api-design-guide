@@ -6,7 +6,9 @@ const VERSION_SEG = /^v\d+$/;
 
 /**
  * pluralSegment — STRICT-ONLY heuristic: every non-version, non-parameter
- * path segment should "look plural" (guide 5.2). Purely lexical: a segment
+ * path segment should "look plural" (guide 5.2). A stand-alone resource
+ * outside any collection is singular under 5.2; nothing in the document
+ * tells it from a collection, so it is reported and a reviewer decides. Purely lexical: a segment
  * looks plural if its last kebab-case word ends in "s", or the whole segment
  * is listed in `irregularPlurals`. `exceptions` allow-lists literal segment
  * names that other guide rules already sanction as singular (e.g.
@@ -64,7 +66,7 @@ export default function pluralSegment(targetVal, options, context) {
       const lastWord = words[words.length - 1];
       if (!lastWord.toLowerCase().endsWith('s')) {
         results.push({
-          message: `path "${key}" segment "${seg}" should be a plural noun`,
+          message: `path "${key}" segment "${seg}" looks singular: a collection must use the plural form (a stand-alone resource outside any collection keeps the singular)`,
           path: [...base, key],
         });
       }

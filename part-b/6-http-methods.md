@@ -5,58 +5,75 @@ description: "Rules on safe GET, registered PATCH formats and read-only POST sea
 # 6. HTTP methods
 
 {% hint style="info" %}
-**Intent.** Each HTTP method has one meaning, set by HTTP itself (RFC 9110). Clients, caches and gateways act on that meaning, so a BB that gives a method another meaning breaks them without warning.
+**Intent.** Clients, caches and gateways rely on the meaning of each HTTP method in RFC 9110. Changing that meaning can cause failures without warning.
 
 **Applies to:** OpenAPI surface only (HTTP/REST).
 {% endhint %}
 
-## 6.1 GET is safe and idempotent <a href="#61-get-is-safe-and-idempotent" id="61-get-is-safe-and-idempotent"></a>
+## 6.1 Respect HTTP method safety and idempotency <a href="#61-get-is-safe-and-idempotent" id="61-get-is-safe-and-idempotent"></a>
 
 <!-- rule-class: M+R -->
 
-`GET` **MUST** be safe and idempotent. Requests **MUST NOT** carry a body.
+The documented effect of an operation **MUST NOT** violate the safety or idempotency guarantees that RFC 9110 gives its HTTP method. A `GET` request **MUST NOT** carry a body.
+
+| Method | Safe | Idempotent |
+| --- | --- | --- |
+| `GET`, `HEAD`, `OPTIONS`, `TRACE` | Yes | Yes |
+| `PUT`, `DELETE` | No | Yes |
+| `POST`, `PATCH` | No | No |
+
+With a safe method, the client requests no change to server state. For example, reading an application with `GET` cannot be the action that approves it. The server can still log the request.
+
+An idempotent method has the same intended effect on the server whether the client sends an identical request once or several times. A repeated `DELETE` can return a different response while leaving the resource deleted.
+
+“No” means the method gives no such guarantee. An individual operation can still be safe or idempotent, as with a `POST` search under [§6.6](#66-post-search-for-complex-queries). See [§14.1](../part-d/14-idempotency.md#141-idempotency-key-on-non-idempotent-posts) for how to make a `POST` safe to retry.
 
 <!-- verification:start -->
-**Verification:** Automated specification check. Semantic review is also required.
+**Verification:** Partial linter check and semantic review.
 
-The linter flags a `requestBody` on any `GET` operation. A reviewer, and a test against a running implementation, check that the operation is actually safe and idempotent.
+The linter flags a `requestBody` on any `GET` operation. A reviewer compares each operation's documented effects with its method's safety and idempotency guarantees. Implementation tests check those effects. For example, a `GET` leaves the resource unchanged and repeating an identical `PUT` or `DELETE` has no further intended effect.
 <!-- verification:end -->
 
-## 6.4 PATCH uses a registered patch format <a href="#64-patch-uses-a-registered-patch-format" id="64-patch-uses-a-registered-patch-format"></a>
+## 6.4 Use a registered patch format for PATCH <a href="#64-patch-uses-a-registered-patch-format" id="64-patch-uses-a-registered-patch-format"></a>
 
 <!-- rule-class: M+R -->
 
-`PATCH` partially updates a resource. Its request body **MUST** use a registered patch media type and the operation **MUST** document the selected patch semantics. A request that does not use one of the patch media types the operation documents **MUST** be rejected with `415 Unsupported Media Type`, a status the operation declares under [§7.14](7-http-status-codes.md#714-all-status-codes-declared).
+A `PATCH` request body **MUST** use a registered patch media type. The operation **MUST** document how the patch applies a partial update to the resource. If the request does not use one of the patch media types the operation documents, the server **MUST** reject it with `415 Unsupported Media Type`. The operation declares this response under [§7.14](7-http-status-codes.md#714-all-status-codes-declared).
 
-JSON Merge Patch (RFC 7396) with `application/merge-patch+json` **SHOULD** be the default for simple object updates. Under RFC 7396 a member set to `null` means "remove this member", so Merge Patch cannot set a nullable field *to* JSON `null`. It can only remove it.
+For simple object updates, the default **SHOULD** be JSON Merge Patch (RFC 7396) with `application/merge-patch+json`. Under RFC 7396, setting a member to `null` in a merge patch removes that member. Even for a nullable field, this cannot set the field's value to JSON `null`.
 
-Endpoints where setting a field to `null` must be distinguishable from removing it, or which need element-wise array mutation, **MAY** use RFC 6902 JSON Patch via `application/json-patch+json` or another registered format suited to the contract.
+An endpoint **MAY** use JSON Patch (RFC 6902) with `application/json-patch+json` or another suitable registered patch format if it needs to distinguish setting a field to `null` from removing it, or to update individual array elements.
 
 <!-- verification:start -->
-**Verification:** Partial linter check. Remaining clauses need separate verification. Semantic review is also required.
+**Verification:** Partial linter check and semantic review.
 
-The linter flags a `PATCH` request body that lacks `application/merge-patch+json` or offers plain `application/json`, and a `PATCH` operation that declares no `415` response. An operation that deliberately uses only another registered patch format is flagged too. A reviewer checks the documented patch semantics, and a test against a running implementation checks that an unsupported patch media type is actually rejected with `415`.
+The linter flags a `PATCH` body that omits `application/merge-patch+json` or offers plain `application/json`. It also flags a missing `415` response. Using only another registered patch format still triggers the first check. A reviewer checks the chosen format and documented patch semantics. An implementation test sends an unsupported patch media type and checks for `415`.
 <!-- verification:end -->
 
-## 6.6 POST search for complex queries <a href="#66-post-search-for-complex-queries" id="66-post-search-for-complex-queries"></a>
+## 6.6 Return 200 when a successful read returns a representation <a href="#66-post-search-for-complex-queries" id="66-post-search-for-complex-queries"></a>
 
 <!-- rule-class: M+R -->
 
-A successful read returning a representation **MUST** return `200`, not `201`, also when it uses `POST`.
+A successful read that returns a representation **MUST** return `200`. This also applies to a read that uses `POST`. A `201` response indicates creation.
 
-A read operation **MAY** use `POST` with a request body when inputs are sensitive, structured, too large for a URL, or governed by a documented body-based contract. This includes exact lookup or resolution returning a single resource, as well as collection search. The path is an action sub-resource under [§5.8](5-url-structure-and-versioning.md#58-actions-as-sub-resources), for example `POST /v1/policies/lookup` or `POST /v1/policies/search`.
+A read operation **MAY** use `POST` with a request body if the inputs are sensitive, structured, too large for a URL or governed by a documented contract that puts them in the body. Use an action sub-resource under [§5.8](5-url-structure-and-versioning.md#58-actions-as-sub-resources).
 
-Exact lookup is a single-resource operation: it does not acquire pagination merely because it uses POST. Collection search follows [§12.8](../part-c/12-pagination-filtering-sorting.md#128-simple-equality-filtering). The operation description states its selection and result semantics; its request schema can define named selectors without requiring a generic query language. Read-only POSTs do not require an `Idempotency-Key` under [§14.1](../part-d/14-idempotency.md#141-idempotency-key-on-non-idempotent-posts). Read-only describes the operation's effects; it does not change the HTTP method semantics or make POST automatically cacheable.
+- `POST /v1/policies/lookup` illustrates an exact lookup or resolution that returns one resource. Using `POST` alone does not introduce pagination.
+- `POST /v1/policies/search` illustrates a collection search. It follows [§12.8](../part-c/12-pagination-filtering-sorting.md#128-simple-equality-filtering).
+
+The operation description explains how the operation selects records and what it returns. Its request schema can define named selectors without a generic query language.
+
+A read-only `POST` needs no `Idempotency-Key` under [§14.1](../part-d/14-idempotency.md#141-idempotency-key-on-non-idempotent-posts). “Read-only” describes the operation's effects. It does not change the HTTP semantics of `POST` or make the response automatically cacheable.
 
 <!-- verification:start -->
-**Verification:** Partial linter check. Remaining clauses need separate verification. Semantic review is also required.
+**Verification:** Partial linter check and semantic review.
 
-The linter checks that a `POST` on a path ending in `/search` or `/lookup` declares `200` and not `201`. A reviewer finds other read-only `POST` operations and checks their single-resource or collection semantics.
+For `POST` paths ending in `/search` or `/lookup`, the linter checks that the operation declares `200` and omits `201`. A reviewer identifies other read-only `POST` operations and checks the response for a single resource or a collection.
 <!-- verification:end -->
 
 ## Good practice <a href="#good-practice" id="good-practice"></a>
 
-The points below are advice, not rules. They carry no conformance weight. Where the linter has a check for one of them, it reports at most a warning.
+This advice is optional. Where the linter checks it, it reports at most a warning.
 
 ### Use POST to create resources and perform actions <a href="#use-post-to-create-resources-and-perform-actions" id="use-post-to-create-resources-and-perform-actions"></a>
 

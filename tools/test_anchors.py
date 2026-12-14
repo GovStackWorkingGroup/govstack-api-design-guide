@@ -70,8 +70,9 @@ class StableAnchorTests(unittest.TestCase):
         self.check_heading("5.8 Custom operations", "58-custom-operations", False)
 
     def test_other_rules_still_require_their_heading_slug(self):
-        self.check_heading("5.2 Plural noun resources", "52-plural-noun-resources", True)
-        self.check_heading("5.2 Plural noun resources", "52-plural-resources", False)
+        self.assertNotIn("5.99", PRESERVED_RULE_ANCHORS)
+        self.check_heading("5.99 Example resources", "599-example-resources", True)
+        self.check_heading("5.99 Example resources", "599-resources", False)
 
 
 if __name__ == "__main__":

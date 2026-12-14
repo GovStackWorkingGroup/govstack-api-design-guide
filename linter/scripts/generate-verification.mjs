@@ -23,12 +23,12 @@ const VALID_CLASSES = new Set(['M', 'R', 'M+R', 'informative']);
 export const STATUS_SUMMARIES = Object.freeze({
   implemented: 'Automated specification check.',
   driver: 'Automated repository or validator checks.',
-  'partial-proxy': 'Partial linter check. Remaining clauses need separate verification.',
-  'strict-only': 'Heuristic check in the optional strict profile.',
-  'needs-context': 'Additional context required for verification.',
-  runtime: 'Runtime verification required; outside the specification linter.',
-  human: 'Review or evidence assessment required.',
-  informative: 'Informative; no conformance check.',
+  'partial-proxy': 'Partial linter check.',
+  'strict-only': 'Heuristic check (strict profile).',
+  'needs-context': 'Additional evidence required.',
+  runtime: 'Implementation test required.',
+  human: 'Review required.',
+  informative: 'Informative only.',
 });
 
 function linesOutsideFences(source) {
@@ -176,7 +176,11 @@ export function parseCoverage(source) {
 function verificationSummary(entry) {
   if (entry.class === 'informative') return STATUS_SUMMARIES.informative;
   const summary = STATUS_SUMMARIES[entry.status];
-  if (entry.class === 'M+R') return `${summary} Semantic review is also required.`;
+  if (entry.class === 'M+R') {
+    if (entry.status === 'human') return 'Semantic review required.';
+    if (entry.status === 'needs-context') return 'Semantic review with additional evidence.';
+    return `${summary.slice(0, -1)} and semantic review.`;
+  }
   return summary;
 }
 

@@ -52,4 +52,16 @@ The following documents are Internet-Drafts, not published standards. The guide 
 
 - [Google AIP-158, *Pagination*](https://google.aip.dev/158)
 - [GraphQL Cursor Connections Specification](https://relay.dev/graphql/connections.htm)
+- [OpenAPI Initiative, *Format Registry*, `time-local`](https://spec.openapis.org/registry/format/time-local.html)
 - [Logius, *NLGov REST API Design Rules* 2.2.0 (the Dutch government API design rules)](https://gitdocumentatie.logius.nl/publicatie/api/adr/2.2.0/)
+
+## Tools <a href="#tools" id="tools"></a>
+
+Tools that this guide names, and what each is used for:
+
+- [Spectral](https://github.com/stoplightio/spectral): an open-source linter for OpenAPI and AsyncAPI documents. The GovStack ruleset runs on it.
+- [`openapi-spec-validator`](https://github.com/python-openapi/openapi-spec-validator): checks that a file is a valid OpenAPI document.
+- [AsyncAPI CLI](https://github.com/asyncapi/cli) (`@asyncapi/cli`): checks that a file is a valid AsyncAPI document.
+- [oasdiff](https://github.com/oasdiff/oasdiff): compares two versions of an OpenAPI document and reports breaking changes.
+- [Node.js](https://nodejs.org/) and [npm](https://docs.npmjs.com/): run the linter and install its dependencies.
+- [uv](https://docs.astral.sh/uv/): installs Python command-line tools, here `openapi-spec-validator`.

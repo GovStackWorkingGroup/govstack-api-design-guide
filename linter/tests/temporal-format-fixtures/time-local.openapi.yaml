@@ -1,0 +1,70 @@
+openapi: 3.1.0
+info:
+  title: Time of day fixture
+  version: 1.0.0
+  description: A schema whose times of day use RFC 3339 partial-time (rule 10.2).
+  contact:
+    name: Sample BB Team
+    url: https://example.org/contact
+  x-govstack-api-guide:
+    version: 0.4.0-draft
+    rulesetVersion: 0.4.0-draft
+servers:
+  - url: https://api.example.org
+    description: Example deployment.
+paths:
+  /v1/service-points/{servicePointId}:
+    get:
+      operationId: getServicePoint
+      summary: Get a service point
+      description: Returns a service point with its daily opening hours.
+      tags: [ServicePoints]
+      security: []
+      parameters:
+        - name: servicePointId
+          in: path
+          required: true
+          description: The service point identifier.
+          schema: { type: string }
+      responses:
+        '200':
+          description: The service point.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServicePoint'
+              example:
+                servicePointId: sp-1
+                openingTime: '08:30:00'
+                closingTime: '17:00:00'
+                opensAt: '08:30:00'
+        '400':
+          description: Malformed request.
+        '404':
+          description: Not found.
+        '500':
+          description: Server error.
+components:
+  schemas:
+    ServicePoint:
+      type: object
+      description: A place where a beneficiary can be served.
+      properties:
+        servicePointId:
+          type: string
+          description: The service point identifier.
+        openingTime:
+          type: string
+          format: time-local
+          description: Daily opening time, a wall-clock time without an offset.
+          example: '08:30:00'
+        closingTime:
+          type: string
+          format: time-local
+          description: Daily closing time, a wall-clock time without an offset.
+          example: '17:00:00'
+        opensAt:
+          type: string
+          format: time-local
+          description: Daily opening time, named with the At suffix.
+          example: '08:30:00'

@@ -253,12 +253,67 @@ test('pathSegments: version prefix / casing / depth', () => {
 });
 
 test('isStandardUnversionedPath: the 5.10 closed set', () => {
-  for (const p of ['/health', '/ready', '/openapi.json', '/asyncapi.json', '/.well-known/oauth-protected-resource']) {
+  for (const p of [
+    '/health',
+    '/ready',
+    '/openapi.json',
+    '/asyncapi.json',
+    '/v1/openapi.json',
+    '/v12/asyncapi.json',
+    '/.well-known/oauth-protected-resource',
+  ]) {
     assert.equal(isStandardUnversionedPath(p), true, p);
   }
-  for (const p of ['/v1/health', '/healthz', '/well-known/jwks.json', '/', '', 42, undefined]) {
+  for (const p of [
+    '/v1/health',
+    '/healthz',
+    '/well-known/jwks.json',
+    '/v1/things/openapi.json',
+    '/api/v1/openapi.json',
+    '/v1/openapi.yaml',
+    '/vx/openapi.json',
+    '/',
+    '',
+    42,
+    undefined,
+  ]) {
     assert.equal(isStandardUnversionedPath(p), false, String(p));
   }
+});
+
+test('pathSegments: a discovery document under the version prefix is a 5.10 endpoint', () => {
+  const paths = {
+    '/v1/openapi.json': { get: {}, put: {} },
+    '/v1/asyncapi.json': { get: {} },
+    '/v1/things': { get: {} },
+  };
+  // `openapi.json` is not kebab-case, but its spelling is fixed by convention.
+  assert.equal(count(pathSegments(paths, { check: 'segmentCasing', casing: 'kebab' })), 0);
+  assert.equal(count(pathSegments(paths, { check: 'versionPrefix' })), 0);
+  assert.equal(count(pluralSegment(paths, {})), 0);
+  // It is still read-only.
+  const readOnly = pathSegments(paths, { check: 'standardEndpointsReadOnly' });
+  assert.deepEqual(readOnly.map((r) => r.path.join(' ')), ['/v1/openapi.json put']);
+});
+
+test('pathSegments: noTrailingSlash flags every path key ending in a slash except the root (5.11)', () => {
+  const paths = {
+    '/': { get: {} },
+    '/v1/policies': { get: {} },
+    '/v1/policies/': { get: {} },
+    '/v1/policies/{policyId}/': { get: {} },
+    '/.well-known/api-catalog/': { get: {} },
+    '/health/': { get: {} },
+  };
+  const results = pathSegments(paths, { check: 'noTrailingSlash' });
+  assert.deepEqual(results.map((r) => r.path.join(' ')).sort(), [
+    '/.well-known/api-catalog/',
+    '/health/',
+    '/v1/policies/',
+    '/v1/policies/{policyId}/',
+  ]);
+  assert.match(results[0].message, /must not end with a slash/);
+  assert.equal(pathSegments({ '/': {}, '/v1/policies': {} }, { check: 'noTrailingSlash' }), undefined);
 });
 
 test('pathSegments: standard unversioned endpoints are exempt (5.10) and read-only', () => {
@@ -292,6 +347,8 @@ test('s12-collectionPagination: 5.10 and maxItems carve-outs, pageParam, pageSiz
   // ...unless the path is a standard unversioned endpoint, which is not a collection...
   assert.equal(count(collectionPagination(unbounded, { mode: 'pageParam' }, ctx('/health'))), 0);
   assert.equal(count(collectionPagination(unbounded, { mode: 'pageSizeBounds' }, ctx('/health'))), 0);
+  assert.equal(count(collectionPagination(unbounded, { mode: 'pageParam' }, ctx('/v1/openapi.json'))), 0);
+  assert.equal(count(collectionPagination(unbounded, { mode: 'pageSizeBounds' }, ctx('/v1/asyncapi.json'))), 0);
   // ...or the response bounds every array it returns with maxItems (12.1).
   const bounded = withSchema({ type: 'object', properties: { items: { type: 'array', maxItems: 40 } } });
   assert.equal(count(collectionPagination(bounded, { mode: 'pageParam' }, ctx('/v1/locales'))), 0);
@@ -303,15 +360,24 @@ test('s12-collectionPagination: 5.10 and maxItems carve-outs, pageParam, pageSiz
   assert.equal(count(collectionPagination(halfBounded, { mode: 'pageParam' }, ctx('/v1/locales'))), 1);
 
   // 12.1 is satisfied by either cursor or offset pagination (12.6).
-  const offset = withSchema({ type: 'object' }, [{ name: 'offset' }, { name: 'limit' }]);
+  const offset = withSchema({ type: 'object' }, [{ name: 'offset', in: 'query' }, { name: 'limit', in: 'query' }]);
   assert.equal(count(collectionPagination(offset, { mode: 'pageParam' }, ctx('/v1/things'))), 0);
+  assert.equal(count(collectionPagination(offset, { mode: 'pageSizeBounds' }, ctx('/v1/things'))), 0);
+  const mixed = withSchema({ type: 'object' }, [
+    { name: 'pageSize', in: 'header' }, ...offset.parameters,
+    { name: 'pageSize', in: 'query', schema: { default: 20 } }, { name: 'cursor', in: 'query' },
+  ]);
+  const findings = collectionPagination(mixed, { mode: 'pageSizeBounds' }, ctx('/v1/things'));
+  assert.equal(count(findings), 1);
+  assert.match(findings[0].message, /maximum/);
+  assert.deepEqual(findings[0].path, ['paths', '/v1/things', 'get', 'parameters', 3]);
   // 12.4 wants both bounds on pageSize, not just its presence.
-  const noMaximum = withSchema({ type: 'object' }, [{ name: 'pageSize', schema: { default: 20 } }]);
+  const noMaximum = withSchema({ type: 'object' }, [{ name: 'pageSize', in: 'query', schema: { default: 20 } }]);
   assert.equal(count(collectionPagination(noMaximum, { mode: 'pageSizeBounds' }, ctx('/v1/things'))), 1);
-  const bothBounds = withSchema({ type: 'object' }, [{ name: 'pageSize', schema: { default: 20, maximum: 100 } }]);
+  const bothBounds = withSchema({ type: 'object' }, [{ name: 'pageSize', in: 'query', schema: { default: 20, maximum: 100 } }]);
   assert.equal(count(collectionPagination(bothBounds, { mode: 'pageSizeBounds' }, ctx('/v1/things'))), 0);
 
-  const cursorParams = [{ name: 'pageSize' }, { name: 'cursor' }];
+  const cursorParams = [{ name: 'pageSize', in: 'query' }, { name: 'cursor', in: 'query' }];
   const cursorEnvelope = withSchema({
     type: 'object',
     required: ['items', 'pageInfo'],
@@ -357,6 +423,23 @@ test('s12-collectionPagination: 5.10 and maxItems carve-outs, pageParam, pageSiz
     type: 'boolean',
   };
   assert.equal(count(collectionPagination(declaresHasMore, { mode: 'cursorEnvelope' }, ctx('/v1/things'))), 1);
+});
+
+test('s12-collectionPagination: GET uses query parameters and POST search uses the body', () => {
+  const schema = { properties: { offset: {}, limit: {} } };
+  const op = {
+    parameters: [{ name: 'offset', in: 'header' }, { name: 'cursor', in: 'cookie' }],
+    requestBody: { content: { 'application/json': { schema } } },
+  };
+  const get = { path: ['paths', '/v1/things', 'get'] };
+  const post = { path: ['paths', '/v1/things/search', 'post'] };
+  assert.equal(count(collectionPagination(op, { mode: 'pageSizeBounds' }, get)), 1);
+  assert.equal(count(collectionPagination(op, { mode: 'pageParam' }, get)), 1);
+  assert.equal(count(collectionPagination(op, { mode: 'cursorParams' }, get)), 2);
+  assert.equal(count(collectionPagination(op, { mode: 'searchBody' }, post)), 0);
+  op.parameters = [{ name: 'offset', in: 'query' }];
+  schema.properties = { pageSize: {}, cursor: {} };
+  assert.equal(count(collectionPagination(op, { mode: 'searchBody' }, post)), 0);
 });
 
 test('s09-bbCode: canonical problem-type URIs participate in the single-code check', () => {
@@ -864,6 +947,14 @@ test('pluralSegment accepts configured action leaves only as the terminal segmen
   assert.equal(count(pluralSegment({ '/v1/search/events': {} }, opts)), 1);
   assert.equal(count(pluralSegment({ '/v1/events/search': {} }, {})), 1);
   assert.equal(count(pluralSegment({ '/v1/events/{eventId}/cancel': {} }, opts)), 1);
+});
+
+test('pluralSegment names the stand-alone singular resource a reviewer may accept', () => {
+  // A stand-alone resource outside any collection is singular under 5.2; the
+  // heuristic cannot tell it from a singular collection, so it says so.
+  const [finding] = pluralSegment({ '/v1/profile': {} }, {});
+  assert.match(finding.message, /collection must use the plural form/);
+  assert.match(finding.message, /stand-alone resource/);
 });
 
 test('collection targets: bulk mutation and POST search pagination', () => {

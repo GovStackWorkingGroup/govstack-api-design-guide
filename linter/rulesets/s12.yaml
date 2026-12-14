@@ -89,9 +89,8 @@ rules:
         mode: cursorEnvelope
 
   # Reports against rule 12.2 [M+R]. The check keeps its 12.4 name: that content is part of rule 12.2.
-  # 12.4 [M+R] — pageSize MUST have a documented default and maximum. Fires
-  # both when pageSize is missing entirely and when it is present without
-  # both keywords (both cases mean "not documented").
+  # Cursor pagination requires pageSize. Offset pagination may omit it.
+  # A declared pageSize needs both a default and a maximum in either case.
   govstack-12.4:
     description: "pageSize parameter must declare a default and a maximum (guide 12.2, [M+R])."
     message: "[12.2][M+R] {{error}}"

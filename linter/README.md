@@ -11,6 +11,16 @@ both: the guide version as `version` and the ruleset version as
 `rulesetVersion`. During the `0.x` drafts the ruleset is released with the guide
 version it implements, and the driver accepts exactly that pair.
 
+## Reference examples
+
+The [OpenAPI example](tests/golden/openapi-golden.yaml) and
+[AsyncAPI example](tests/golden/asyncapi-golden.yaml) pass the default ruleset.
+Start with `getRegistrant` for an HTTP read, `sendRegistrantRegistered` for
+an event or `sendDeregistrationRejected` for a rejected command.
+
+The examples resolve `$ref` links against [shared test components](tests/common/README.md).
+If you adapt an example, point those links at the pinned schemas in your BB repository.
+
 ## Quick start
 
 Run the driver from the BB repository root:
@@ -270,6 +280,17 @@ Examples of how the policy applies:
   object), `govstack-4.7` (shape of `x-govstack-use-case` and
   `x-govstack-pii`) and `govstack-4.7-pii-apikey` (no apiKey scheme on an
   operation marked `x-govstack-pii: true`) are exact MUST checks at `error`.
+- `govstack-5.3` (lower-case kebab-case path segments), `govstack-5.11` (no
+  trailing slash on a path key other than `/`) and `govstack-5.6` (camelCase
+  query parameter names, reported against rule 9.2) are exact MUST checks at
+  `error`. A path segment outside the §5.10 standard endpoints, or any query
+  parameter name, whose spelling an external standard fixes needs a declared
+  exception on its rule, because the linter cannot tell an adopted name from
+  an owned one.
+- `govstack-5.2` and `govstack-5.7` (plural collection names and no verbs in
+  CRUD paths, both reported against the MUST rule 5.2) are strict-only
+  heuristics at `warn`. A stand-alone singular resource such as `/v1/profile`
+  is reported too, and a reviewer decides.
 - `govstack-15.8` (no header or query parameter named like `callback`) and
   `govstack-15.8-format` (`callbackUrl` declares `format: uri`, a stand-in for
   the https MUST) are proxies at `warn`.
@@ -343,12 +364,6 @@ Spectral rule name, a JavaScript file name, `functions/`, or a blank line.
 Cross-version breaking changes (rule 18.4) are diff territory, not lint
 territory: run [oasdiff](https://github.com/oasdiff/oasdiff) against the
 previously published OpenAPI version.
-
-## Reference examples
-
-`tests/golden/openapi-golden.yaml` and `tests/golden/asyncapi-golden.yaml` are
-complete specs that pass the entire default ruleset. When a rule's requirement
-is unclear, they show a shape that satisfies it.
 
 ## CI
 

@@ -26,3 +26,40 @@ paths:
                   items:
                     type: array
                     items: { type: object }
+  /v1/admin/foos:
+    get:
+      operationId: listAdminFoos
+      parameters:
+        - { name: offset, in: query, schema: { type: integer } }
+        - { name: limit, in: query, schema: { type: integer } }
+        - { name: pageSize, in: query, schema: { type: integer, default: 20 } }
+        - { name: cursor, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, offset, limit]
+                properties:
+                  items: { type: array, items: { type: object } }
+                  offset: { type: integer }
+                  limit: { type: integer }
+  /v1/other-foos:
+    get:
+      operationId: listOtherFoos
+      parameters:
+        - { name: offset, in: header, schema: { type: integer } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, offset, limit]
+                properties:
+                  items: { type: array, items: { type: object } }
+                  offset: { type: integer }
+                  limit: { type: integer }

@@ -5,24 +5,28 @@ description: "The 202 Accepted and polling contract for operations that cannot c
 # 15. Asynchronous operations
 
 {% hint style="info" %}
-**Intent.** A common way to discover and poll accepted work across BBs. The `202` response and `Location` let a client find its status; the BB's local schema explains how to read that status and its result. *Operation resource* (capitalised) is that polling resource; lowercase *operation* means an OpenAPI or AsyncAPI operation.
+**Intent.** Clients use `Location` in a `202` response to check the state of accepted work. Each Building Block (BB) defines a local schema for that state and the eventual result. *Operation resource* means the resource clients poll. Lowercase *operation* means an OpenAPI or AsyncAPI operation.
 
-**Applies to:** OpenAPI surface (HTTP/REST). The Operation resource is defined locally by each BB; the `202` and polling mechanics are HTTP-specific.
+**Applies to:** OpenAPI surface (HTTP/REST). Each BB defines its own Operation resource. The `202` response and polling rules apply to HTTP.
 {% endhint %}
 
-## 15.1 202 with Operation Location <a href="#151-202-with-operation-location" id="151-202-with-operation-location"></a>
+## 15.1 Return 202 and a polling URI for accepted work <a href="#151-202-with-operation-location" id="151-202-with-operation-location"></a>
 
 <!-- rule-class: M+R -->
 
-Work that a BB accepts but does not complete during the request **MUST** be answered with `202 Accepted`. The response **MUST** include a `Location` header pointing to an Operation resource: a resource the BB exposes to report the state and eventual outcome of that work. Where HTTP permits response content, the response **MUST** return the current Operation representation and **MUST** declare that content with a concrete, non-empty schema defined locally by the BB. A `HEAD` response **MUST NOT** declare content. A `202` response **MUST NOT** claim that the requested work succeeded. The specification **MUST** declare a `GET` operation at the URI returned in `Location`, so a client can poll the Operation resource.
+When a BB accepts work but does not complete it during the request, it **MUST** return `202 Accepted`. The response **MUST** include a `Location` header pointing to an Operation resource and **MUST NOT** claim that the work succeeded.
 
-Creating a job or Operation resource that is itself addressable when the response returns is a completed creation, and it uses `201` under [§7.2](../part-b/7-http-status-codes.md#72-201-created-with-location). `202` applies when nothing addressable exists yet beyond the Operation resource.
+The specification **MUST** declare a `GET` operation at the URI in `Location`. Clients poll this URI for the state and eventual outcome of the work.
+
+Where HTTP permits response content, the `202` response **MUST** return the current Operation representation. The specification **MUST** declare that content with a concrete, non-empty schema defined locally by the BB. A `HEAD` response **MUST NOT** declare content.
+
+If the request was to create a job or Operation resource and the client can already address it, creation is complete. Use `201` under [§7.2](../part-b/7-http-status-codes.md#72-201-created-with-location). Use `202` for accepted work when only the Operation resource is addressable.
 
 The conventional polling path **SHOULD** be `/v{major}/operations/{operationId}`. A non-terminal polling response **SHOULD** include `Retry-After` when the server can advise a useful minimum polling interval.
 
 The guide does not fix the fields of the Operation representation. [Good practice](#good-practice) below has advice on its shape, lifecycle, cancellation and retention.
 
-**Example (informative).** An in-progress Operation representation, as returned in a `202` body or by a polling `GET`:
+**Example (informative).** A `202` body or polling `GET` can show an Operation in progress.
 
 ```json
 {
@@ -35,16 +39,22 @@ The guide does not fix the fields of the Operation representation. [Good practic
 ```
 
 <!-- verification:start -->
-**Verification:** Partial linter check. Remaining clauses need separate verification. Semantic review is also required.
+**Verification:** Partial linter check and semantic review.
 
-The linter checks that every declared `202` response includes a `Location` header and, except for `HEAD`, content with a non-empty schema, and flags a `HEAD` `202` that declares content. It warns when an OpenAPI document has an `Operation` schema or an `/operations/` path but no `GET /v{N}/operations/{id}` path (any parameter name). A reviewer checks that the work really is asynchronous, that the body is the local Operation resource, the polling response shape, the `Location` target and `Retry-After`.
+The linter checks every `202` for `Location`. It checks for a non-empty content schema except on `HEAD`, where it flags any content. An `Operation` schema or an `/operations/` path triggers a warning if `GET /v{N}/operations/{id}` is missing. Any parameter name counts. A reviewer checks that work is asynchronous, the body represents the local Operation and `Location` targets the declared polling `GET`. Review covers the polling response and `Retry-After`. An implementation test follows `Location` and polls for the outcome.
 <!-- verification:end -->
 
-## 15.8 Per-request callback URL <a href="#158-per-request-callback-url" id="158-per-request-callback-url"></a>
+## 15.8 Put a per-request callback URL in the request body <a href="#158-per-request-callback-url" id="158-per-request-callback-url"></a>
 
 <!-- rule-class: M+R -->
 
-When an operation accepts a per-request callback URL (a URL the server calls when the work completes, as opposed to the subscription-managed webhooks of [§16](16-cloudevents-and-webhooks.md)), the URL **MUST** be carried in the request body in a property named `callbackUrl`, **MUST** use `https`, and **MUST NOT** be carried in a header or query parameter. The OpenAPI operation **MUST** describe the callback request with an OpenAPI `callbacks` object whose runtime expression references that property (`{$request.body#/callbackUrl}`). The callback request body **MUST** be the Operation representation of [§15.1](#151-202-with-operation-location) or a CloudEvent ([§16](16-cloudevents-and-webhooks.md)) carrying it, and the callback request **MUST** be authenticated under [§13](13-authentication-and-authorisation.md), with the mechanism documented in the specification.
+If an operation accepts a per-request callback URL, the request **MUST** carry it in the body property `callbackUrl`. The URL **MUST** use `https` and **MUST NOT** appear in a header or query parameter.
+
+The server calls this URL when the work finishes. For subscription-managed webhooks, see [§16](16-cloudevents-and-webhooks.md).
+
+The OpenAPI operation **MUST** describe the callback request in a `callbacks` object whose runtime expression references the property (`{$request.body#/callbackUrl}`).
+
+The callback request body **MUST** be the [Operation representation](#151-202-with-operation-location) itself or a [CloudEvent](16-cloudevents-and-webhooks.md) carrying it. The callback request **MUST** use authentication under [§13](13-authentication-and-authorisation.md), with the mechanism documented in the specification.
 
 An operation **MAY** offer a per-request callback as an alternative to polling ([§15.1](#151-202-with-operation-location)) or to subscription-managed webhooks ([§16](16-cloudevents-and-webhooks.md)). For retries and the delivery-failure contract, see the advice in [§16 good practice](16-cloudevents-and-webhooks.md#good-practice).
 
@@ -87,14 +97,14 @@ paths:
 ```
 
 <!-- verification:start -->
-**Verification:** Partial linter check. Remaining clauses need separate verification. Semantic review is also required.
+**Verification:** Partial linter check and semantic review.
 
-The linter flags a header or query parameter named like "callback", flags a request body `callbackUrl` with no `callbacks` object, and warns when it lacks `format: uri`. A reviewer checks `https`, the runtime expression, the callback body and its authentication.
+The linter flags header and query parameter names containing `callback`. Outside subscription paths it checks request bodies that declare `callbackUrl`. It flags a missing or empty `callbacks` object and warns if `callbackUrl` lacks `format: uri`. A reviewer checks `https`, the runtime expression, callback body and authentication.
 <!-- verification:end -->
 
 ## Good practice <a href="#good-practice" id="good-practice"></a>
 
-The points below are advice, not rules. They carry no conformance weight. Where the linter has a check for one of them, it reports at most a warning.
+This advice is optional. Where the linter checks it, it reports at most a warning.
 
 ### Operation resource shape <a href="#operation-resource-shape" id="operation-resource-shape"></a>
 

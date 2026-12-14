@@ -160,7 +160,10 @@ Structural checks over the `paths` object. One `check` per rule instance.
   `casing`, default kebab, 5.3; a colon custom method is reported with a
   pointer to action sub-resources, 5.8), `maxDepthAfterVersion` (≤ `max`
   resource/action levels after the version, default 2, 5.4); parameters add
-  no hierarchy level, action sub-resources do.
+  no hierarchy level, action sub-resources do. `standardEndpointsReadOnly`
+  (the 5.10 standard endpoints declare no mutating method, 5.10) and
+  `noTrailingSlash` (no key other than `/` ends with `/`, 5.11, every path
+  included).
   Additional options are `casing` / `max` for those checks.
 - **Example (5.4):**
   ```yaml

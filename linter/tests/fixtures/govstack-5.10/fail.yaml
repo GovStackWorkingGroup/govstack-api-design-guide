@@ -27,3 +27,14 @@ paths:
                 type: object
                 properties:
                   id: { type: string }
+  # A discovery document under the version prefix is read-only too.
+  /v1/openapi.json:
+    put:
+      operationId: replaceOpenApiDocument
+      summary: Replace the OpenAPI document
+      description: Replaces the published OpenAPI document.
+      tags: [Discovery]
+      security: []
+      responses:
+        "204":
+          description: Replaced.

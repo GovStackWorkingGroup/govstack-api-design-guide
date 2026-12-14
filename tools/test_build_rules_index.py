@@ -1,9 +1,11 @@
 """Checks for the rule level and API-kind fields of the rules index."""
 
+import re
 import tempfile
 import unittest
 from pathlib import Path
 
+from anchors import expected_anchor
 from build_rules_index import (
     BuildError,
     check_kind_overrides,
@@ -21,7 +23,7 @@ HINT = ["# 7. HTTP status codes", "**Applies to:** OpenAPI surface."]
 
 
 def heading(rule_id, title):
-    slug = f"{rule_id.replace('.', '')}-{title.lower().replace(' ', '-')}"
+    slug = expected_anchor(f"{rule_id} {title}")
     return f'## {rule_id} {title} <a href="#{slug}" id="{slug}"></a>'
 
 
@@ -62,6 +64,28 @@ class RuleLevelTests(unittest.TestCase):
                 "description: this MUST not count", "```"]
         _cls, level, _text = parse_body(body)
         self.assertEqual(level, "SHOULD")
+
+    def test_prose_example_ends_at_paragraph_boundary(self):
+        body = ["**[M]** Clients **MUST** report a failure.", "",
+                "**Example (informative).** An error can include a pointer.", "",
+                "The pointer **MAY** identify an array entry."]
+        _, _, text = parse_body(body)
+        self.assertNotIn("An error can", text)
+        self.assertIn("The pointer **MAY**", text)
+
+    def test_multiline_example_with_a_fence_keeps_the_following_clause(self):
+        body = ["**[M]** Clients **MUST** report a failure.", "",
+                "**Example (informative).** A sample", "error payload.", "",
+                "```json", '{"error": "example"}', "```", "",
+                "Clients **MAY** retry."]
+        _, _, text = parse_body(body)
+        self.assertEqual(text, "Clients **MUST** report a failure.\nClients **MAY** retry.")
+
+    def test_prose_example_does_not_hide_a_stronger_keyword(self):
+        with self.assertRaises(BuildError):
+            parse_body(["**[M]** It **SHOULD** paginate.", "",
+                        "**Example (informative).** A page of results.", "",
+                        "It **MUST** count."])
 
     def test_hidden_class_and_verification_block_are_not_rule_text(self):
         body = [
@@ -161,12 +185,60 @@ class RuleKindTests(unittest.TestCase):
     def test_every_book_rule_has_generated_verification_details(self):
         root = Path(__file__).resolve().parents[1]
         (rules, _page_infos), (profile_rules, _profile_infos) = collect(root)
-        self.assertEqual(len(rules), 54)
+        self.assertEqual(len(rules), 56)
         self.assertEqual(len(profile_rules), 36)
+        introduction = (root / "1-introduction.md").read_text(encoding="utf-8")
+        legend = introduction.split("## 1.9 ", 1)[1].split("## 1.10 ", 1)[0]
         for rule in rules + profile_rules:
             with self.subTest(rule=rule["id"]):
                 self.assertTrue(rule["verification_summary"])
                 self.assertTrue(rule["verification_detail"])
+                self.assertIn(f"| {rule['verification_summary'].rstrip('.')} |", legend)
+
+    def test_navigation_matches_page_headings(self):
+        root = Path(__file__).resolve().parents[1]
+        summary = (root / "SUMMARY.md").read_text(encoding="utf-8")
+        links = re.findall(r"^\* \[([^\]]+)\]\(([^)]+\.md)\)", summary, re.MULTILINE)
+        self.assertTrue(links)
+        for label, path in links:
+            if path == "README.md":  # The home link uses the short label Overview.
+                continue
+            with self.subTest(page=path):
+                page = (root / path).read_text(encoding="utf-8")
+                self.assertEqual(label, re.search(r"^# (.+)$", page, re.MULTILINE).group(1))
+
+    def test_editor_checklist_links_each_core_rule_and_convention(self):
+        root = Path(__file__).resolve().parents[1]
+        (rules, _), _ = collect(root)
+        checklist = (root / "guides/spec-editor-checklist.md").read_text(encoding="utf-8")
+        self.assertNotIn("- [ ]", checklist)
+        cursor = next(line for line in checklist.splitlines() if "[12.2]" in line)
+        for term in ("default", "maximum", "pageSize", "tie-breaker"):
+            self.assertIn(term, cursor)
+        for rule in rules:
+            self.assertIn(f"(../{rule['page']}#{rule['anchor']})", checklist)
+        page = "part-e/20-conformance-and-validation.md"
+        chapter = (root / page).read_text(encoding="utf-8")
+        for anchor in re.findall(r'^### .*? id="([^"]+)"', chapter, re.MULTILINE):
+            self.assertIn(f"(../{page}#{anchor})", checklist)
+
+    def test_registration_walkthrough_matches_the_two_reference_examples(self):
+        root = Path(__file__).resolve().parents[1]
+        how_to = (root / "how-to-use-this-guide.md").read_text(encoding="utf-8")
+        operation = (root / "part-a/4-documentation-requirements.md").read_text(encoding="utf-8")
+        coverage = (root / "part-e/20-conformance-and-validation.md").read_text(encoding="utf-8")
+        draft = coverage.split("draftRequirements:", 1)[1].split("```", 1)[0]
+        for value in ("govstack-bb-registration-fr#req-2", "retrieveApplication"):
+            for source in (how_to, operation, draft):
+                self.assertIn(value, source)
+
+    def test_validation_instructions_cover_non_default_invocations(self):
+        root = Path(__file__).resolve().parents[1]
+        for name in ("validating-your-spec.md", "using-with-ai-agents.md"):
+            instructions = (root / "guides" / name).read_text(encoding="utf-8")
+            for option in ("--mode advisory", "--profile legacy", "type: standard"):
+                with self.subTest(page=name, option=option):
+                    self.assertIn(option, instructions)
 
     def test_section_default_and_rule_override(self):
         self.assertEqual(rule_kinds("7.1", self.TABLE), ["read", "write"])
@@ -206,11 +278,11 @@ class RuleKindTests(unittest.TestCase):
             self.assertNotIn("strengths", rendered)
             all_rules = render_all_rules_md([info])
             self.assertIn(
-                "| [7.2](7-http-status-codes.md#72-created) | — | MUST | write | OpenAPI | Created |",
+                "- [7.2 Created](7-http-status-codes.md#72-201-created-with-location) · MUST · write · OpenAPI",
                 all_rules,
             )
 
-    def test_collect_page_retains_verification_details_for_human_indexes(self):
+    def test_collect_page_retains_verification_details_outside_the_index(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             page = root / "7-http-status-codes.md"
@@ -235,15 +307,12 @@ class RuleKindTests(unittest.TestCase):
                 "Confirm the status matches the operation semantics.",
             )
             all_rules = render_all_rules_md([info])
-            self.assertIn(
-                "| Rule | Verification | Level | Applies to | Surface | Title |",
-                all_rules,
-            )
-            self.assertIn("| [7.1](7-http-status-codes.md#71-reads) | Human review |", all_rules)
+            self.assertIn("- [7.1 Reads](7-http-status-codes.md#71-reads) · MUST · read, write · OpenAPI", all_rules)
+            self.assertNotIn("Human review", all_rules)
+            self.assertNotIn("| Rule |", all_rules)
             self.assertNotIn("Class legend", all_rules)
             self.assertNotIn("| Class |", all_rules)
-            self.assertIn("[§1.9](1-introduction.md#19-rule-enforcement-classes)", all_rules)
-            self.assertIn("Verification details", all_rules)
+            self.assertIn("[Verification details](1-introduction.md#19-rule-enforcement-classes)", all_rules)
 
     def test_verification_metadata_does_not_change_rules_yaml(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -428,12 +497,12 @@ class RuleSetTests(unittest.TestCase):
         profile_at = rendered.index("## Draft profile")
         self.assertLess(core_at, profile_at)
         self.assertGreater(rendered.index("### 3. AsyncAPI document standards"), profile_at)
-        self.assertIn("| [16.7](profile-events/16-signed-event-delivery.md#167-replay-detectable) |",
+        self.assertIn("- [16.7 Replay detectable](profile-events/16-signed-event-delivery.md#167-replay-detectable-signed-material) · MUST · deployment",
                       rendered)
         self.assertNotIn(";", rendered.split("\n## ")[0])
 
     def intro_of(self, rendered):
-        """The visible introduction: from the H1 to the first table heading."""
+        """The visible introduction: from the H1 to the first chapter heading."""
         return rendered.partition("# Rules at a glance\n")[2].partition("\n## ")[0]
 
     def test_all_rules_intro_lists_mutation_only_rules_from_the_data(self):
@@ -442,15 +511,15 @@ class RuleSetTests(unittest.TestCase):
         (_rules, page_infos), (_profile, profile_infos) = self.collect_book(
             {"tools/rule-kinds.json": kinds})
         intro = self.intro_of(render_all_rules_md(page_infos, profile_infos))
-        self.assertIn("One core rule applies only to HTTP APIs with mutations: [7.2](", intro)
-        self.assertIn("[7.2](part-b/7-http-status-codes.md#72-created)", intro)
+        self.assertIn("Writes only** · [7.2](", intro)
+        self.assertIn("[7.2](part-b/7-http-status-codes.md#72-201-created-with-location)", intro)
         self.assertNotIn("[7.5]", intro)
         self.assertNotIn("in addition to", intro)
 
     def test_all_rules_intro_omits_the_mutation_list_when_no_rule_is_write_only(self):
         (_rules, page_infos), (_profile, profile_infos) = self.collect_book()
         intro = self.intro_of(render_all_rules_md(page_infos, profile_infos))
-        self.assertNotIn("only to HTTP APIs with mutations", intro)
+        self.assertNotIn("Writes only", intro)
 
     def test_all_rules_intro_is_for_readers_not_maintainers(self):
         (_rules, page_infos), (_profile, profile_infos) = self.collect_book()
@@ -473,9 +542,9 @@ class RuleSetTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         (_rules, page_infos), (_profile, profile_infos) = collect(root)
         intro = self.intro_of(render_all_rules_md(page_infos, profile_infos))
-        self.assertIn("54 core rules", intro)
+        self.assertIn("56 core rules", intro)
         self.assertIn("36 rules", intro)
-        mutation_only = intro.partition("core rules apply only to HTTP APIs with mutations: ")[2]
+        mutation_only = intro.partition("Writes only** · ")[2]
         for rule_id in ("6.4", "7.2", "14.1", "15.1", "15.8"):
             with self.subTest(rule=rule_id):
                 self.assertIn(f"[{rule_id}](", mutation_only)
@@ -483,8 +552,8 @@ class RuleSetTests(unittest.TestCase):
     def test_all_rules_legend_matches_the_introduction_kinds(self):
         (_rules, page_infos), (_profile, profile_infos) = self.collect_book()
         intro = self.intro_of(render_all_rules_md(page_infos, profile_infos))
-        self.assertIn("read for read-only HTTP APIs, write for HTTP APIs that create, "
-                      "change or delete data", intro)
+        for kind in ("read", "write", "events"):
+            self.assertIn(f"**{kind}**", intro)
         self.assertNotIn("any HTTP API,", intro)
 
     def test_informative_rule_level_is_the_word_none(self):
@@ -493,7 +562,7 @@ class RuleSetTests(unittest.TestCase):
             heading("7.2", "Created"), "", "Sparse fieldsets are out of scope.")}
         (_rules, page_infos), (_profile, profile_infos) = self.collect_book(extra)
         rendered = render_all_rules_md(page_infos, profile_infos)
-        self.assertIn("| [7.2](part-b/7-http-status-codes.md#72-created) | — | none | read, write |",
+        self.assertIn("- [7.2 Created](part-b/7-http-status-codes.md#72-201-created-with-location) · none · read, write · OpenAPI",
                       rendered)
 
     def test_single_core_rule_is_singular(self):
@@ -502,7 +571,7 @@ class RuleSetTests(unittest.TestCase):
             heading("7.2", "Created"), "", "Creation **MUST** return `201`.")}
         (_rules, page_infos), _profile = self.collect_book(extra)
         intro = self.intro_of(render_all_rules_md(page_infos))
-        self.assertIn("This page lists the 1 core rule of the guide.", intro)
+        self.assertIn("1 core rule.", intro)
 
     def test_generated_outputs_are_rules_yaml_and_all_rules_only(self):
         root = Path("/book")

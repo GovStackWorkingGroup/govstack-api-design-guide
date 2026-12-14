@@ -1,0 +1,30 @@
+openapi: 3.1.0
+info:
+  title: Sample API
+  version: 1.0.0
+  description: A sample API whose path keys end with a slash.
+  contact:
+    name: Sample BB Team
+    url: https://example.org/contact
+paths:
+  # Guide 5.11: a path key does not end with a slash.
+  /v1/policies/:
+    get:
+      operationId: listPolicies
+      summary: List policies
+      description: Returns a page of policies.
+      tags: [Policies]
+      responses:
+        "200":
+          description: A page of policies.
+  # The rule covers the standard endpoints of 5.10 too.
+  /.well-known/api-catalog/:
+    get:
+      operationId: getApiCatalog
+      summary: API catalog
+      description: The RFC 9727 API catalog.
+      tags: [Discovery]
+      security: []
+      responses:
+        "200":
+          description: The API catalog.

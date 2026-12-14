@@ -72,12 +72,13 @@ rules:
   # 10.2 [M] — PROXY (bucket B), MUST -> warn.
   # Guide: timestamps MUST be RFC 3339 with timezone, declared as
   # format: date-time. Properties ending in "At" may instead explicitly
-  # declare format: date when the field is a calendar-date coordinate. A
-  # composed schema is accepted only when every non-null branch declares one
-  # of those formats. Properties ending in "Timestamp" remain instant-only.
+  # declare format: date when the field is a calendar-date coordinate, or
+  # format: time-local when it is a time of day (RFC 3339 partial-time); the
+  # guide does not restrict how a time of day is named. A composed schema is
+  # accepted only when every non-null branch declares one of those formats. Properties ending in "Timestamp" remain instant-only.
   # This proxy does NOT inspect data instances or prove UTC serialization.
   govstack-10.2:
-    description: "Properties ending in At must explicitly declare date/date-time semantics; Timestamp fields must declare date-time (guide 10.2, [M], proxy)."
+    description: "Properties ending in At must explicitly declare date, date-time or time-local semantics; Timestamp fields must declare date-time (guide 10.2, [M], proxy)."
     message: "[10.2][M] {{error}}"
     documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/10-data-types-and-formats.md#102-rfc-3339-timestamps
     severity: warn
@@ -88,7 +89,7 @@ rules:
         functionOptions:
           namePattern: 'At$'
           composed: true
-          require: { type: string, formatOneOf: [date, date-time] }
+          require: { type: string, formatOneOf: [date, date-time, time-local] }
       - function: schemaFieldFormat
         functionOptions:
           namePattern: 'Timestamp$'

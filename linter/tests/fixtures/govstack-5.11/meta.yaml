@@ -1,0 +1,3 @@
+# fail.yaml: a versioned resource path (1) and a 5.10 standard endpoint (1)
+# that end with a slash.
+expect_fail_count: 2

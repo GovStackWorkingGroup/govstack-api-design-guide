@@ -1,25 +1,28 @@
 ---
-description: "Run-time behaviour of a running product that the API design guide does not constrain, proposed for the GovStack cross-functional requirements."
+description: "Existing GovStack cross-functional requirements, proposed changes, and their relationship to the API guide."
 ---
 
-# Appendix. Proposed for the CFR
+# Appendix. Existing CFR requirements and proposals
 
-Each statement below constrains what a running product does. This guide constrains specifications, so these statements are not rules of the guide. They are set aside for the GovStack cross-functional requirements (CFR), which own product behaviour. A specification cannot show most of that behaviour, and the specification linter gives advice at most (on [No-store on error responses](#no-store-on-error-responses) and [UTF-8 text encoding](#utf-8-text-encoding)).
+The quotations below propose wording for the GovStack cross-functional requirements (CFR). Some repeat existing requirements or add detail to them. Existing CFR requirements apply independently at their own levels. The quotations add no obligations to this guide, even where they say **MUST** or refer to GovStack requirements.
 
-The table gives each statement's status in the CFR as read on 2026-12-11, at the `development` branch of `GovStackWorkingGroup/cfr-architecture`. Four of the statements restate, in whole or in part, a requirement the CFR already has. Section numbers inside the quoted statements may not match the guide's current rules.
+For example, [§14.1](../part-d/14-idempotency.md#141-idempotency-key-on-non-idempotent-posts) recommends returning the original result for a matching retry within the documented window. The proposal would make that behaviour mandatory and specify which headers to return.
+
+The table compares the proposals with the [CFR development branch](https://github.com/GovStackWorkingGroup/cfr-architecture/tree/development/spec/6-cross-functional-requirements) as reviewed on 11 December 2026. Section numbers in the quotations may differ from the current guide. See also the [guide and CFR cross-references](#guide-and-cfr-cross-references).
 
 | Statement | CFR status |
 | --- | --- |
-| [PUT replaces the entire resource](#put-replaces-the-entire-resource) | Idempotency is in `govstack-cfr-architecture#req-5`. Full replacement is HTTP semantics (RFC 9110). |
-| [No-store on error responses](#no-store-on-error-responses) | Not in the CFR. |
-| [UTF-8 text encoding](#utf-8-text-encoding) | Covered by `govstack-cfr-data#req-1`. |
-| [Stable HTTP problem fields across languages](#stable-http-problem-fields-across-languages) | Not in the CFR. |
-| [Protected transport](#protected-transport) | HTTPS and TLS 1.3 are in `govstack-cfr-security#req-1`. Other transports are raised in [cfr-architecture issue 8](https://github.com/GovStackWorkingGroup/cfr-architecture/issues/8). |
-| [Opaque client-generated keys](#opaque-client-generated-keys) | Rejection of invalid input is in `govstack-cfr-data#req-5`. The key syntax is in [§14.1](../part-d/14-idempotency.md#141-idempotency-key-on-non-idempotent-posts). |
-| [Replay returns original response](#replay-returns-original-response) | Not in the CFR. |
-| [Key reuse and fingerprint mismatch](#key-reuse-and-fingerprint-mismatch) | Not in the CFR. |
-| [Honour the request language](#honour-the-request-language) | Not in the CFR. `govstack-cfr-quality#req-8` is conditioned on a user-facing interface and does not mention APIs. |
-| [Never translate stable content](#never-translate-stable-content) | Not in the CFR. |
+| [PUT replaces the entire resource](#put-replaces-the-entire-resource) | `govstack-cfr-architecture#req-5` recommends idempotency. RFC 9110 defines replacement semantics. |
+| [No-store on error responses](#no-store-on-error-responses) | Proposed addition. |
+| [UTF-8 text encoding](#utf-8-text-encoding) | `govstack-cfr-data#req-1` requires UTF-8. The proposal spells out how to declare `charset`. |
+| [Stable HTTP problem fields across languages](#stable-http-problem-fields-across-languages) | Proposed addition. |
+| [Every field error in one response](#every-field-error-in-one-response) | `govstack-cfr-data#req-5` recommends identifying the failed field and explaining why it failed. Returning every field error together is proposed. |
+| [Protected transport](#protected-transport) | `govstack-cfr-security#req-1` requires HTTPS with TLS 1.3 or higher. Alternative transports remain a proposal in [cfr-architecture issue 8](https://github.com/GovStackWorkingGroup/cfr-architecture/issues/8). |
+| [Opaque client-generated keys](#opaque-client-generated-keys) | `govstack-cfr-data#req-5` recommends input validation. The specific `400` response is proposed. The key syntax is in [§14.1](../part-d/14-idempotency.md#141-idempotency-key-on-non-idempotent-posts). |
+| [Replay returns original response](#replay-returns-original-response) | Proposed addition. |
+| [Key reuse and fingerprint mismatch](#key-reuse-and-fingerprint-mismatch) | Proposed addition. |
+| [Honour the request language](#honour-the-request-language) | `govstack-cfr-quality#req-8` recommends localisation for user-facing interfaces. API language negotiation is proposed. |
+| [Never translate stable content](#never-translate-stable-content) | Proposed addition. |
 
 ## PUT replaces the entire resource <a href="#put-replaces-the-entire-resource" id="put-replaces-the-entire-resource"></a>
 
@@ -40,6 +43,10 @@ The table gives each statement's status in the CFR as read on 2026-12-11, at the
 > The `type` URI, `status`, `traceId`, `instance`, and field-error `pointer` **MUST NOT** be translated.
 
 > HTTP Problem `title`, `detail`, and field-error `message` **MAY** be localised.
+
+## Every field error in one response <a href="#every-field-error-in-one-response" id="every-field-error-in-one-response"></a>
+
+> A response that reports field-level errors under §11.4 **SHOULD** include every such error found in the request, not only the first, so a client can correct them in one round.
 
 ## Protected transport <a href="#protected-transport" id="protected-transport"></a>
 
@@ -72,3 +79,27 @@ The table gives each statement's status in the CFR as read on 2026-12-11, at the
 ## Never translate stable content <a href="#never-translate-stable-content" id="never-translate-stable-content"></a>
 
 > Stable content (HTTP Problem `type`, transport-neutral asynchronous error `code`, enum values, identifiers, timestamps, currency codes) **MUST NOT** be translated.
+
+## Guide and CFR cross-references <a href="#guide-and-cfr-cross-references" id="guide-and-cfr-cross-references"></a>
+
+These references show related requirements. They do not establish formal inheritance or change the status of any proposal. See [§1.3](../1-introduction.md#13-relationship-to-existing-govstack-documents) for the guide's status.
+
+| Related guide content | CFR requirement and relationship |
+|---|---|
+| §2.1, and the repository conventions [one canonical OpenAPI entrypoint](../part-e/20-conformance-and-validation.md#one-canonical-openapi-entrypoint) and [no divergent OpenAPI copies](../part-e/20-conformance-and-validation.md#no-divergent-openapi-copies) | `govstack-cfr-quality#req-4`. OpenAPI versions, discovery, and validation for applicable HTTP APIs. |
+| §16.2, and the draft profile [§3](../profile-events/3-asyncapi-document-standards.md) and [§17](../profile-events/17-asyncapi-channel-rules.md) | `govstack-cfr-architecture#req-19`. AsyncAPI and CloudEvents documentation for asynchronous interfaces. |
+| §5.1, §18.1, §18.4 | `govstack-cfr-architecture#req-3`. Explicit versioning and compatibility. |
+| §6.1, §14.1, and [§6 good practice](../part-b/6-http-methods.md#return-204-from-a-synchronous-hard-delete) on DELETE responses | `govstack-cfr-architecture#req-5`. HTTP and idempotency behaviour. |
+| §8.6, and the draft profile [§17.3](../profile-events/17-asyncapi-channel-rules.md#173-no-personal-data-in-channels) | `govstack-cfr-architecture#req-6`. Data-protection constraints for addresses and metadata. |
+| §8.4, §11.2, and the draft profile [§17.8](../profile-events/17-asyncapi-channel-rules.md#178-message-headers-and-idempotency-metadata) | `govstack-cfr-architecture#req-13`. Trace Context and correlation. |
+| §5.10 | `govstack-cfr-architecture#req-15`. Informative reference to CFR health requirements. |
+| §16.2, and [§15 good practice](../part-d/15-asynchronous-operations.md#completion-notification-by-webhook) on completion notification | `govstack-cfr-architecture#req-14`. Callbacks and completion notifications. |
+| §18.5, and the draft profile [§18.7](../profile-events/18-asyncapi-deprecation.md#187-asyncapi-deprecation-metadata) | `govstack-cfr-architecture#req-17`. Consumer-visible deprecation. |
+| §9.8, §18.4 | `govstack-cfr-architecture#req-18`. Tolerant-reader and additive-change behaviour. |
+| §19.4 | `govstack-cfr-quality#req-8`. Localisation of user-facing interfaces. |
+| §13.1 to §13.6, and the draft profile [§17.10](../profile-events/17-asyncapi-channel-rules.md#1710-security-schemes-cover-every-operation) | `govstack-cfr-security#req-3`. OIDC, OAuth, and service authentication declarations. |
+| §11.2, §11.4 | `govstack-cfr-security#req-16`. Structured validation errors without exposed internals. |
+| [UTF-8 text encoding](#utf-8-text-encoding) | `govstack-cfr-data#req-1`. Immutable UTF-8 requirement. |
+| §10.2 | `govstack-cfr-data#req-2`. Immutable UTC timestamp requirement. |
+| §9.1, §10.2, §10.4, §10.5, §10.7 | `govstack-cfr-data#req-3`. Interoperable data representations and code lists. |
+| [Protected transport](#protected-transport) | `govstack-cfr-security#req-1`. Immutable HTTPS and TLS requirement. |

@@ -4,28 +4,25 @@ description: "Design and review API contracts for GovStack Building Block specif
 
 # GovStack Cross-BB API Design Guide
 
-This guide helps the authors of a GovStack Building Block (BB) specification design its API contract: the operations, data, errors, and client-visible behaviour that the specification repository defines.
+Use this guide to describe the operations, data and behaviour that clients can rely on in a GovStack Building Block (BB) API.
 
 **Version `0.4.0-draft`.** Unofficial and not yet ratified. For ratified material, see the [official GovStack specifications](https://specs.govstack.global/).
 
 ## Start here
 
-1. **Design or revise an API.** [How to use this guide](how-to-use-this-guide.md) takes you from the specification's requirements to the contract files and the rules that apply.
-2. **Validate the files.** [Validating your spec](guides/validating-your-spec.md) gives the setup, the commands, and what a passing run does not prove.
-3. **Check before you submit.** The [spec editor checklist](guides/spec-editor-checklist.md) lists every core rule and repository convention as a tick box.
-
-In short: consistent API contracts reduce the differences integrators must handle across BBs. For your specification:
-
-- **You must satisfy** the core rules where their conditions hold, the [repository conventions](part-e/20-conformance-and-validation.md#repository-conventions), and the [draft profile](profile-events/README.md) only if you publish an AsyncAPI document or sign event deliveries. The [Introduction](1-introduction.md#what-this-guide-contains) explains each kind of content.
-- **You can treat as optional** the good practice sections (advice, which never fails a check) and the [run-time statements proposed for the CFR](appendix/proposed-for-cfr.md).
-- **To check**, follow [Validating your spec](guides/validating-your-spec.md), then read the Verification details of each rule that applies to see what a reviewer still checks.
+1. [Design or revise an API](how-to-use-this-guide.md). Choose the files and follow one requirement through to an operation.
+2. [Validate the files](guides/validating-your-spec.md). Choose the checks for your API and interpret the result.
+3. [Review the specification](guides/spec-editor-checklist.md). Check what a client can do with the contract before you submit it.
 
 ## Find a rule
 
-- [Rules at a glance](all-rules.md): look up a rule by number, title, or requirement level, and see whether it applies to HTTP reads, HTTP mutations, or events.
-- Common topics: [errors](part-c/11-errors.md), [pagination](part-c/12-pagination-filtering-sorting.md), [authentication](part-d/13-authentication-and-authorisation.md), [safe retries](part-d/14-idempotency.md), and [asynchronous operations](part-d/15-asynchronous-operations.md).
+[Rules at a glance](all-rules.md) lists the rules for reads, writes and events. Go directly to [errors](part-c/11-errors.md), [pagination](part-c/12-pagination-filtering-sorting.md), [authentication](part-d/13-authentication-and-authorisation.md), [safe retries](part-d/14-idempotency.md) or [asynchronous operations](part-d/15-asynchronous-operations.md).
 
 ## About this guide
+
+For conformance, follow the [applicable core rules](1-introduction.md#what-this-guide-contains) and [repository conventions](part-e/20-conformance-and-validation.md#repository-conventions). The [draft profile](profile-events/README.md) also applies if you publish an AsyncAPI document or sign event deliveries. For published APIs, follow the [transition rules](1-introduction.md#110-applicability-and-transition).
+
+Good practice is optional. Existing cross-functional requirements still apply. The [CFR appendix](appendix/proposed-for-cfr.md) distinguishes them from proposals.
 
 **Author and maintainer:** Jeremi Joslin.
 

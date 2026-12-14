@@ -55,6 +55,9 @@ function declaredCollectionIdentifierIndexes(pathItem, segments) {
  *                                                               (chapter 5 good practice)
  *     "standardEndpointsReadOnly" the guide 5.10 standard unversioned endpoints
  *                            declare no mutating method            (guide 5.10)
+ *     "noTrailingSlash"      no path key ends with "/", except the root
+ *                            path "/"; applies to every path, the 5.10
+ *                            set included                          (guide 5.11)
  *   casing      {string}   for "segmentCasing" (default "kebab").
  *   max         {number}   for "maxDepthAfterVersion" (default 2).
  *   exemptPaths {string[]} for "versionPrefix": additional path keys matched
@@ -106,6 +109,13 @@ export default function pathSegments(targetVal, options, context) {
           results.push({ message: `path "${key}" segment "${seg}" must be ${casing} case`, path: here });
         }
       }
+    } else if (check === 'noTrailingSlash') {
+      if (key !== '/' && key.endsWith('/')) {
+        results.push({
+          message: `path "${key}" must not end with a slash; write "${key.replace(/\/+$/, '') || '/'}" (guide 5.11)`,
+          path: here,
+        });
+      }
     } else if (check === 'standardEndpointsReadOnly') {
       if (!isStandardUnversionedPath(key)) continue;
       const item = targetVal[key];
@@ -113,7 +123,7 @@ export default function pathSegments(targetVal, options, context) {
       for (const method of MUTATING_METHODS) {
         if (method in item) {
           results.push({
-            message: `path "${key}" is a standard unversioned endpoint (guide 5.10) and must not declare "${method}"; a business resource belongs on the versioned surface`,
+            message: `path "${key}" is a standard endpoint of guide 5.10 and must not declare "${method}"; a business resource belongs on the versioned surface`,
             path: [...here, method],
           });
         }

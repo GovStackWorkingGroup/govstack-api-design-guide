@@ -8,7 +8,7 @@ Validate the API files from the root of your Building Block (BB) specification r
 
 ## Prerequisites
 
-1. Check out the [guide repository](https://github.com/jeremi/govstack-api-design-guide) under `api-design-guide/` in the BB repository. Choose a revision matching the guide and ruleset versions in the specification. Both are `0.4.0-draft` for this guide.
+1. Check out the [guide repository](https://github.com/GovStackWorkingGroup/govstack-api-design-guide) under `api-design-guide/` in the BB repository. Choose a revision matching the guide and ruleset versions in the specification. Both are `0.4.0-draft` for this guide.
 2. Install [Node.js](https://nodejs.org/) 20 or newer and [npm](https://docs.npmjs.com/). For OpenAPI, also install Python and [uv](https://docs.astral.sh/uv/).
 3. Install [openapi-spec-validator](https://github.com/python-openapi/openapi-spec-validator) for OpenAPI and the [AsyncAPI CLI](https://github.com/asyncapi/cli) for AsyncAPI as applicable. Make sure the uv tool and npm global executable directories you use are on `PATH`.
 

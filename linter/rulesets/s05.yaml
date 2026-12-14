@@ -22,7 +22,7 @@ rules:
   govstack-5.1:
     description: "GovStack resource paths should start with a major version prefix /v{N}/ (guide 5.1, [M])."
     message: "[5.1][M] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/5-url-structure-and-versioning.md#51-major-version-in-the-path
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-b/5-url-structure-and-versioning.md#51-major-version-in-the-path
     severity: warn
     formats: [oas3_1]
     given: $.paths
@@ -38,7 +38,7 @@ rules:
   govstack-5.3:
     description: "Literal path segments must be lower-case kebab-case; custom operations use action sub-resources, not colon custom methods (guide 5.3, 5.8, [M])."
     message: "[5.3][M] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/5-url-structure-and-versioning.md#53-kebab-case-path-segments
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-b/5-url-structure-and-versioning.md#53-kebab-case-path-segments
     severity: error
     formats: [oas3_1]
     given: $.paths
@@ -60,7 +60,7 @@ rules:
   govstack-5.4:
     description: "Good practice, not a rule: path hierarchy should have at most two levels of nesting after /v{N}/ (guide chapter 5 good practice)."
     message: "[advice] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/5-url-structure-and-versioning.md#good-practice
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-b/5-url-structure-and-versioning.md#good-practice
     severity: warn
     formats: [oas3_1]
     given: $.paths
@@ -80,7 +80,7 @@ rules:
   govstack-5.5:
     description: "GET/DELETE must not identify a resource via an id-shaped query parameter (guide 5.5, [M+R], proxy)."
     message: "[5.5][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/5-url-structure-and-versioning.md#55-identifiers-as-path-parameters
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-b/5-url-structure-and-versioning.md#55-identifiers-as-path-parameters
     severity: warn
     formats: [oas3_1]
     given: "$.paths[*][get,delete].parameters[?(@.in=='query')].name"
@@ -100,7 +100,7 @@ rules:
   govstack-5.6:
     description: "Query parameter names must be camelCase per §9 (guide 9.2, [M])."
     message: "[9.2][M] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/9-json-conventions-and-naming.md#92-camelcase-field-names
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-c/9-json-conventions-and-naming.md#92-camelcase-field-names
     severity: error
     formats: [oas3_1]
     given:
@@ -124,7 +124,7 @@ rules:
   govstack-5.10:
     description: "standard unversioned endpoints are read-only and must not declare a mutating method (guide 5.10, [M])."
     message: "[5.10][M] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/5-url-structure-and-versioning.md#510-standard-unversioned-endpoints
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-b/5-url-structure-and-versioning.md#510-standard-unversioned-endpoints
     severity: error
     formats: [oas3_1]
     given: $.paths
@@ -137,7 +137,7 @@ rules:
   govstack-5.11:
     description: "Path keys must not end with a slash, except the root path / (guide 5.11, [M])."
     message: "[5.11][M] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/5-url-structure-and-versioning.md#511-no-trailing-slash
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-b/5-url-structure-and-versioning.md#511-no-trailing-slash
     severity: error
     formats: [oas3_1]
     given: $.paths

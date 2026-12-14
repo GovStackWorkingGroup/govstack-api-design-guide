@@ -31,7 +31,7 @@ rules:
   govstack-7.2:
     description: "every 201 response must declare a Location header (guide 7.2, [M+R], partial coverage)."
     message: "[7.2][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/7-http-status-codes.md#72-201-created-with-location
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-b/7-http-status-codes.md#72-201-created-with-location
     severity: error
     formats: [oas3_1]
     given: $
@@ -47,7 +47,7 @@ rules:
   govstack-7.3:
     description: "every 202 response must declare a Location header (guide 15.1, [M+R])."
     message: "[15.1][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-d/15-asynchronous-operations.md#151-202-with-operation-location
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-d/15-asynchronous-operations.md#151-202-with-operation-location
     severity: error
     formats: [oas3_1]
     given: $
@@ -64,7 +64,7 @@ rules:
   govstack-7.6:
     description: "every 401 response must declare a WWW-Authenticate header (guide 7.14, [M])."
     message: "[7.14][M] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/7-http-status-codes.md#714-all-status-codes-declared
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-b/7-http-status-codes.md#714-all-status-codes-declared
     severity: error
     formats: [oas3_1]
     given: "$.paths[*][get,put,post,delete,patch].responses"
@@ -81,7 +81,7 @@ rules:
   govstack-7.13:
     description: "every operation must declare a 500 response (guide 7.14, [M])."
     message: "[7.14][M] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/7-http-status-codes.md#714-all-status-codes-declared
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-b/7-http-status-codes.md#714-all-status-codes-declared
     severity: error
     formats: [oas3_1]
     given: "$.paths[*][get,put,post,delete,patch,head,options,trace]"
@@ -100,7 +100,7 @@ rules:
   govstack-7.14:
     description: "every operation must declare more than one status code, including a non-2xx (guide 7.14, [M], proxy)."
     message: "[7.14][M] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/7-http-status-codes.md#714-all-status-codes-declared
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-b/7-http-status-codes.md#714-all-status-codes-declared
     severity: warn
     formats: [oas3_1]
     given: "$.paths[*][get,put,post,delete,patch,head,options,trace]"
@@ -116,7 +116,7 @@ rules:
   govstack-7.14-creation-status:
     description: "creation-like POST operations should declare 201 or 202 (guide 7.14, proxy)."
     message: "[7.14][M] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/7-http-status-codes.md#714-all-status-codes-declared
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-b/7-http-status-codes.md#714-all-status-codes-declared
     severity: warn
     formats: [oas3_1]
     given: $
@@ -129,7 +129,7 @@ rules:
   govstack-7.14-baseline-errors:
     description: "operations should declare mechanically applicable baseline errors (guide 7.14, proxy)."
     message: "[7.14][M] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/7-http-status-codes.md#714-all-status-codes-declared
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-b/7-http-status-codes.md#714-all-status-codes-declared
     severity: error
     formats: [oas3_1]
     given: $
@@ -150,7 +150,7 @@ rules:
   govstack-7.16:
     description: "Good practice, not a rule: single-resource GET operations should declare an ETag header on 200 and a 304 response (guide chapter 7 good practice, proxy)."
     message: "[advice] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/7-http-status-codes.md#good-practice
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-b/7-http-status-codes.md#good-practice
     severity: info
     formats: [oas3_1]
     given: "$.paths[?(@property != '/health' && @property != '/ready')].get"
@@ -167,7 +167,7 @@ rules:
   govstack-7.17:
     description: "Good practice, not a rule: PUT/PATCH operations should declare an If-Match header parameter and a 412 response (guide chapter 7 good practice, proxy)."
     message: "[advice] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/7-http-status-codes.md#good-practice
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-b/7-http-status-codes.md#good-practice
     severity: info
     formats: [oas3_1]
     given: "$.paths[*][put,patch]"
@@ -197,7 +197,7 @@ rules:
   govstack-7.18:
     description: "Good practice, not a rule: every 405 response should declare an Allow header (guide chapter 7 good practice)."
     message: "[advice] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/7-http-status-codes.md#good-practice
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-b/7-http-status-codes.md#good-practice
     severity: warn
     formats: [oas3_1]
     given: "$.paths[*][get,put,post,delete,patch].responses"
@@ -215,7 +215,7 @@ rules:
   govstack-7.19:
     description: "every PATCH operation must declare a 415 response (guide 6.4, [M+R])."
     message: "[6.4][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/6-http-methods.md#64-patch-uses-a-registered-patch-format
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-b/6-http-methods.md#64-patch-uses-a-registered-patch-format
     severity: error
     formats: [oas3_1]
     given: "$.paths[*].patch"
@@ -235,7 +235,7 @@ rules:
   govstack-7.20:
     description: "Good practice, not a rule: problem+json responses should declare a Cache-Control header (proposed for the GovStack CFR, not a guide rule)."
     message: "[advice] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/appendix/proposed-for-cfr.md#no-store-on-error-responses
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/appendix/proposed-for-cfr.md#no-store-on-error-responses
     severity: warn
     formats: [oas3_1]
     given: "$.paths[*][get,put,post,delete,patch].responses[*]"
@@ -248,7 +248,7 @@ rules:
   govstack-7.21:
     description: "successful response bodies must declare non-empty schemas (guide 7.14, [M])."
     message: "[7.14][M] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/7-http-status-codes.md#714-all-status-codes-declared
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-b/7-http-status-codes.md#714-all-status-codes-declared
     severity: error
     formats: [oas3_1]
     given: $

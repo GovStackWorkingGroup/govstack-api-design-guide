@@ -44,7 +44,7 @@ rules:
   govstack-9.1:
     description: "Response bodies should offer a JSON media type (guide 9.1, [M+R], proxy)."
     message: "[9.1][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/9-json-conventions-and-naming.md#91-json-as-default-media-type
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-c/9-json-conventions-and-naming.md#91-json-as-default-media-type
     severity: warn
     formats: [oas3_1]
     given: $.paths[*][get,put,post,delete,patch,head,options].responses[*].content
@@ -57,7 +57,7 @@ rules:
   govstack-9.2:
     description: "GovStack-owned JSON field names should be camelCase (guide 9.2, [M])."
     message: "[9.2][M] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/9-json-conventions-and-naming.md#92-camelcase-field-names
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-c/9-json-conventions-and-naming.md#92-camelcase-field-names
     severity: warn
     formats: [oas3_1, aas3]
     given: "#DataSchemas"
@@ -74,7 +74,7 @@ rules:
   govstack-9.3:
     description: "Good practice, not a rule: boolean fields should be real JSON booleans, not strings (guide chapter 9 good practice, proxy)."
     message: "[advice] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/9-json-conventions-and-naming.md#good-practice
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-c/9-json-conventions-and-naming.md#good-practice
     severity: warn
     formats: [oas3_1]
     given: $.components.schemas[*]
@@ -90,7 +90,7 @@ rules:
   govstack-9.4:
     description: "Good practice, not a rule: nullability should be explicit via type: [..., null], not 3.0 nullable (guide chapter 9 good practice, proxy)."
     message: "[advice] Do not use OpenAPI 3.0 'nullable'; express nullability as type: [..., \"null\"] (chapter 9 good practice)."
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/9-json-conventions-and-naming.md#good-practice
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-c/9-json-conventions-and-naming.md#good-practice
     severity: warn
     formats: [oas3_1]
     given: $..nullable
@@ -102,7 +102,7 @@ rules:
   govstack-9.5:
     description: "GovStack-owned field names should use ASCII without spaces (guide 9.2, [M])."
     message: "[9.2][M] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/9-json-conventions-and-naming.md#92-camelcase-field-names
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-c/9-json-conventions-and-naming.md#92-camelcase-field-names
     severity: warn
     formats: [oas3_1, aas3]
     given: "#DataSchemas"
@@ -121,7 +121,7 @@ rules:
   govstack-9.7:
     description: "BB-defined enum values should be SCREAMING_SNAKE_CASE (guide 9.2, [M], proxy)."
     message: "[9.2][M] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/9-json-conventions-and-naming.md#92-camelcase-field-names
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-c/9-json-conventions-and-naming.md#92-camelcase-field-names
     severity: info
     formats: [oas3_1]
     given: $.components.schemas[*]
@@ -135,7 +135,7 @@ rules:
   govstack-9.8:
     description: "Response resource schemas must not set additionalProperties: false at the top level (guide 9.8, [M])."
     message: "[9.8][M] Response resource schema must not set additionalProperties: false at the top level (§9.8: forward-compatibility)."
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/9-json-conventions-and-naming.md#98-forward-compatible-schemas
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-c/9-json-conventions-and-naming.md#98-forward-compatible-schemas
     severity: error
     formats: [oas3_1]
     given:
@@ -161,7 +161,7 @@ rules:
   govstack-9.9:
     description: "Growing-set fields should not be closed enums without an escape hatch (guide 9.8, [M], proxy)."
     message: "[9.8][M] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/9-json-conventions-and-naming.md#98-forward-compatible-schemas
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-c/9-json-conventions-and-naming.md#98-forward-compatible-schemas
     severity: info
     formats: [oas3_1]
     given: $.components.schemas[*]
@@ -176,7 +176,7 @@ rules:
   govstack-9.11:
     description: "BB codes must match the regex and be used identically in-document (guide 9.11, [M+R], proxy)."
     message: "[9.11][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/9-json-conventions-and-naming.md#911-single-registered-bb-code
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-c/9-json-conventions-and-naming.md#911-single-registered-bb-code
     severity: warn
     formats: [oas3_1, aas3]
     given: $

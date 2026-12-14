@@ -25,7 +25,7 @@ rules:
   govstack-5.2:
     description: "Collection path segments must be plural nouns (guide 5.2, [M+R], strict heuristic)."
     message: "[5.2][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/5-url-structure-and-versioning.md#52-plural-noun-resources
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-b/5-url-structure-and-versioning.md#52-plural-noun-resources
     severity: warn
     formats: [oas3_1]
     given: $.paths
@@ -42,7 +42,7 @@ rules:
   govstack-5.7:
     description: "Verbs must not appear in paths for CRUD operations (guide 5.2, [M+R], strict heuristic)."
     message: "[5.2][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/5-url-structure-and-versioning.md#52-plural-noun-resources
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-b/5-url-structure-and-versioning.md#52-plural-noun-resources
     severity: warn
     formats: [oas3_1]
     given: $.paths

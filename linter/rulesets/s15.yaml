@@ -25,7 +25,7 @@ rules:
   govstack-15.1:
     description: "every non-HEAD 202 response must declare content with a concrete schema (guide 15.1, [M+R])."
     message: "[15.1][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-d/15-asynchronous-operations.md#151-202-with-operation-location
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-d/15-asynchronous-operations.md#151-202-with-operation-location
     severity: error
     formats: [oas3_1]
     given: $
@@ -43,7 +43,7 @@ rules:
   govstack-15.4:
     description: "a canonical GET /v{N}/operations/{operationId} poll endpoint must exist when Operations are used (guide 15.1, [M+R], proxy)."
     message: "[15.1][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-d/15-asynchronous-operations.md#151-202-with-operation-location
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-d/15-asynchronous-operations.md#151-202-with-operation-location
     severity: warn
     formats: [oas3_1]
     given: $
@@ -59,7 +59,7 @@ rules:
   govstack-15.5:
     description: "Good practice, not a rule: operation cancellation should use POST /v{N}/operations/{operationId}/cancel (guide chapter 15 good practice)."
     message: "[advice] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-d/15-asynchronous-operations.md#good-practice
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-d/15-asynchronous-operations.md#good-practice
     severity: warn
     formats: [oas3_1]
     given: $.paths
@@ -74,7 +74,7 @@ rules:
   govstack-15.8:
     description: "callback URLs must not be carried in a header or query parameter (guide 15.8, [M+R], proxy)."
     message: "[15.8][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-d/15-asynchronous-operations.md#158-per-request-callback-url
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-d/15-asynchronous-operations.md#158-per-request-callback-url
     severity: warn
     formats: [oas3_1]
     given: $
@@ -92,7 +92,7 @@ rules:
   govstack-15.8-callbacks:
     description: "operations accepting a callbackUrl must declare an OpenAPI callbacks object (guide 15.8, [M+R])."
     message: "[15.8][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-d/15-asynchronous-operations.md#158-per-request-callback-url
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-d/15-asynchronous-operations.md#158-per-request-callback-url
     severity: error
     formats: [oas3_1]
     given: $
@@ -108,7 +108,7 @@ rules:
   govstack-15.8-format:
     description: "a request body callbackUrl should declare format: uri (guide 15.8, [M+R], proxy)."
     message: "[15.8][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-d/15-asynchronous-operations.md#158-per-request-callback-url
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-d/15-asynchronous-operations.md#158-per-request-callback-url
     severity: warn
     formats: [oas3_1]
     given: $

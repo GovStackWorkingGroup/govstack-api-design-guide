@@ -372,7 +372,7 @@ in a BB repo:
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: jeremi/govstack-api-design-guide/linter@<ref>
+- uses: GovStackWorkingGroup/govstack-api-design-guide/linter@<ref>
   with:
     fail-on: error
 ```

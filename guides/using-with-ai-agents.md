@@ -4,7 +4,7 @@ description: "How a coding agent uses rules.yaml and the guide's pages, and an i
 
 # Using this guide with AI agents
 
-Use the guide's machine-readable index to find rules for a Building Block (BB) API. The instructions below assume a checkout of [the guide](https://github.com/jeremi/govstack-api-design-guide) in the BB repository under `api-design-guide/`. Follow the [validation setup](validating-your-spec.md) first.
+Use the guide's machine-readable index to find rules for a Building Block (BB) API. The instructions below assume a checkout of [the guide](https://github.com/GovStackWorkingGroup/govstack-api-design-guide) in the BB repository under `api-design-guide/`. Follow the [validation setup](validating-your-spec.md) first.
 
 ## In the repository
 

@@ -21,7 +21,7 @@ rules:
   govstack-6.1:
     description: "GET operations must not declare a requestBody (guide 6.1, [M+R])."
     message: "[6.1][M+R] GET operations must not declare a requestBody; move any selection/filter criteria to query parameters."
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/6-http-methods.md#61-get-is-safe-and-idempotent
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-b/6-http-methods.md#61-get-is-safe-and-idempotent
     severity: error
     formats: [oas3_1]
     given: $.paths[*].get
@@ -38,7 +38,7 @@ rules:
   govstack-6.4:
     description: "PATCH request bodies should use application/merge-patch+json by default (guide 6.4, [M+R])."
     message: "[6.4][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/6-http-methods.md#64-patch-uses-a-registered-patch-format
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-b/6-http-methods.md#64-patch-uses-a-registered-patch-format
     severity: warn
     formats: [oas3_1]
     given: $.paths[*].patch.requestBody.content
@@ -59,7 +59,7 @@ rules:
   govstack-6.5:
     description: "Good practice, not a rule: DELETE responses should be 204(no body)/200/202 (guide chapter 6 good practice, proxy)."
     message: "[advice] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/6-http-methods.md#good-practice
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-b/6-http-methods.md#good-practice
     severity: warn
     formats: [oas3_1]
     given: $.paths[*].delete
@@ -77,7 +77,7 @@ rules:
   govstack-6.6:
     description: "POST search and exact lookup must return 200, not 201 (guide 6.6, [M+R], proxy)."
     message: "[6.6][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/6-http-methods.md#66-post-search-for-complex-queries
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-b/6-http-methods.md#66-post-search-for-complex-queries
     severity: warn
     formats: [oas3_1]
     given: '$.paths[?(@property.match(/\/(search|lookup)$/))].post'
@@ -97,7 +97,7 @@ rules:
   govstack-6.7:
     description: "Good practice, not a rule: collection-targeted PUT/PATCH/DELETE should declare an explicit selection parameter (guide chapter 6 good practice, proxy)."
     message: "[advice] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/6-http-methods.md#good-practice
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-b/6-http-methods.md#good-practice
     severity: warn
     formats: [oas3_1]
     given: "$.paths[?(!@property.includes('{'))]"

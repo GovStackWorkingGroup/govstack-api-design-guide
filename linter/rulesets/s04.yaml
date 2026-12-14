@@ -28,7 +28,7 @@ rules:
   govstack-4.1:
     description: "schemas should have useful descriptions where semantics are not obvious (guide 4.1, [M], proxy)."
     message: "[4.1][M] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-a/4-documentation-requirements.md#41-useful-schema-descriptions
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-a/4-documentation-requirements.md#41-useful-schema-descriptions
     severity: warn
     formats: [oas3_1, aas3]
     given:
@@ -51,7 +51,7 @@ rules:
   govstack-4.2:
     description: "request/response bodies need an example; enums need documented values (guide 4.1, [M], proxy)."
     message: "[4.1][M] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-a/4-documentation-requirements.md#41-useful-schema-descriptions
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-a/4-documentation-requirements.md#41-useful-schema-descriptions
     severity: warn
     formats: [oas3_1, aas3]
     given: $
@@ -68,7 +68,7 @@ rules:
   govstack-4.3:
     description: "Good practice, not a rule: the spec should not contain placeholder text (guide chapter 4 good practice, proxy)."
     message: "[advice] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-a/4-documentation-requirements.md#good-practice
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-a/4-documentation-requirements.md#good-practice
     severity: warn
     formats: [oas3_1, aas3]
     given: $
@@ -85,7 +85,7 @@ rules:
   govstack-4.7:
     description: "x-govstack-use-case must be a non-empty string or string array and x-govstack-pii a boolean (guide 4.7, [M+R])."
     message: "[4.7][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-a/4-documentation-requirements.md#47-operation-metadata-extensions
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-a/4-documentation-requirements.md#47-operation-metadata-extensions
     severity: error
     formats: [oas3_1, aas3]
     given:
@@ -107,7 +107,7 @@ rules:
   govstack-4.7-pii-apikey:
     description: "operations marked x-govstack-pii: true must not use an apiKey security scheme (guide 4.7, [M+R])."
     message: "[4.7][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-a/4-documentation-requirements.md#47-operation-metadata-extensions
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-a/4-documentation-requirements.md#47-operation-metadata-extensions
     severity: error
     formats: [oas3_1]
     given: $

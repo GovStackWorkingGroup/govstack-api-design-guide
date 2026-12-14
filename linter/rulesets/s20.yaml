@@ -25,7 +25,7 @@ rules:
   govstack-20.1-schema-types:
     description: "OpenAPI Schema Object type keywords must use valid JSON Schema primitive names (guide 2.1, [M])."
     message: "[2.1][M] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-a/2-openapi-document-standards.md#21-openapi-31-required
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-a/2-openapi-document-standards.md#21-openapi-31-required
     severity: error
     formats: [oas3_1]
     given: $
@@ -41,7 +41,7 @@ rules:
   govstack-20.3:
     description: "info.x-govstack-api-guide must declare SemVer version and rulesetVersion (guide chapter 20 repository convention, declared guide conformance version)."
     message: "[convention] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-e/20-conformance-and-validation.md#declared-guide-conformance-version
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-e/20-conformance-and-validation.md#declared-guide-conformance-version
     severity: error
     formats: [oas3, aas2, aas3]
     given: $.info
@@ -63,7 +63,7 @@ rules:
   govstack-20.3-exceptions:
     description: "x-govstack-api-guide.exceptions entries must be objects with the seven exception fields: an N.M rule id, a JSON Pointer scope, a rationale, an HTTPS record link, a reviewer, a review date and an expiry date (guide chapter 20 repository convention, declared guide conformance version)."
     message: "[convention] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-e/20-conformance-and-validation.md#declared-guide-conformance-version
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-e/20-conformance-and-validation.md#declared-guide-conformance-version
     severity: error
     formats: [oas3, aas2, aas3]
     given: $.info

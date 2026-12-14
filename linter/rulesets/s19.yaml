@@ -27,7 +27,7 @@ rules:
   govstack-19.4-openapi:
     description: "operations accepting Accept-Language must have a response declaring Content-Language (guide 19.4, [M+R], proxy)."
     message: "[19.4][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-e/19-localisation.md#194-declare-the-response-language
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-e/19-localisation.md#194-declare-the-response-language
     severity: warn
     formats: [oas3_1]
     given: "$.paths[*][get,put,post,delete,patch,options,head,trace]"
@@ -44,7 +44,7 @@ rules:
   govstack-19.4-asyncapi:
     description: "channels with an acceptLanguage message must have a message declaring contentLanguage (guide 19.4, [M+R], proxy)."
     message: "[19.4][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-e/19-localisation.md#194-declare-the-response-language
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-e/19-localisation.md#194-declare-the-response-language
     severity: warn
     formats: [aas3]
     given: $.channels[*]

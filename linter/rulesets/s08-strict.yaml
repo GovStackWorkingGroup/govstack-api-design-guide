@@ -23,7 +23,7 @@ rules:
   govstack-8.6:
     description: "path/query/header parameter names must not look like personal data (guide 8.6, [R], strict heuristic)."
     message: "[8.6][R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/8-headers.md#86-no-personal-data-in-addressable-locations
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-b/8-headers.md#86-no-personal-data-in-addressable-locations
     severity: warn
     formats: [oas3_1]
     given: $
@@ -43,7 +43,7 @@ rules:
   govstack-8.8:
     description: "custom headers should not carry business identifiers, tenant ids, callback URLs or personal data (guide 8.5, [M], strict heuristic)."
     message: "[8.5][M] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/8-headers.md#85-no-new-x--prefixed-headers
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-b/8-headers.md#85-no-new-x--prefixed-headers
     severity: warn
     formats: [oas3_1]
     given: $

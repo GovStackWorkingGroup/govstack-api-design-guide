@@ -20,7 +20,7 @@ rules:
   govstack-9.6:
     description: "Good practice, not a rule: abbreviations should not be used in field names (guide chapter 9 good practice, strict proxy)."
     message: "[advice] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/9-json-conventions-and-naming.md#good-practice
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-c/9-json-conventions-and-naming.md#good-practice
     severity: warn
     formats: [oas3_1]
     given: $.components.schemas[*]
@@ -35,7 +35,7 @@ rules:
   govstack-9.10:
     description: "Good practice, not a rule: GovStack-defined extensions should use the x-govstack- prefix (guide chapter 9 good practice, strict proxy)."
     message: "[advice] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/9-json-conventions-and-naming.md#good-practice
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-c/9-json-conventions-and-naming.md#good-practice
     severity: warn
     formats: [oas3_1, aas3]
     given: $

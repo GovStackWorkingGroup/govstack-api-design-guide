@@ -32,7 +32,7 @@ rules:
   govstack-8.1:
     description: "credentials must not travel in query/path parameters or an apiKey query/cookie scheme (guide 13.5, [M+R], proxy)."
     message: "[13.5][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-d/13-authentication-and-authorisation.md#135-authorization-is-the-credential-channel
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-d/13-authentication-and-authorisation.md#135-authorization-is-the-credential-channel
     severity: warn
     formats: [oas3_1]
     given: $
@@ -48,7 +48,7 @@ rules:
   govstack-8.2:
     description: "operations accepting Accept-Language must echo Content-Language on success responses (guide 19.4, [M+R], proxy)."
     message: "[19.4][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-e/19-localisation.md#194-declare-the-response-language
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-e/19-localisation.md#194-declare-the-response-language
     severity: warn
     formats: [oas3_1]
     given: "$.paths[*][get,put,post,delete,patch]"
@@ -64,7 +64,7 @@ rules:
   govstack-8.4:
     description: "secured cross-service operations should declare traceparent (guide 8.4, [M+R], proxy)."
     message: "[8.4][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/8-headers.md#84-w3c-trace-context-correlation
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-b/8-headers.md#84-w3c-trace-context-correlation
     severity: warn
     formats: [oas3_1]
     given: $
@@ -76,7 +76,7 @@ rules:
   govstack-8.5:
     description: "new custom headers must not use the X- prefix (guide 8.5, [M])."
     message: "[8.5][M] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/8-headers.md#85-no-new-x--prefixed-headers
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-b/8-headers.md#85-no-new-x--prefixed-headers
     severity: error
     formats: [oas3_1]
     given: $
@@ -93,7 +93,7 @@ rules:
   govstack-8.7:
     description: "Good practice, not a rule: 429 responses should declare Retry-After (guide chapter 8 good practice, proxy)."
     message: "[advice] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/8-headers.md#good-practice
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-b/8-headers.md#good-practice
     severity: info
     formats: [oas3_1]
     given: "$.paths[*][get,put,post,delete,patch].responses"
@@ -106,7 +106,7 @@ rules:
   govstack-8.7-no-legacy:
     description: "Good practice, not a rule: legacy RateLimit-Limit/Remaining/Reset headers are not the pinned structured-field draft (guide chapter 8 good practice)."
     message: "[advice] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-b/8-headers.md#good-practice
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-b/8-headers.md#good-practice
     severity: warn
     formats: [oas3_1]
     given: "$.paths[*][get,put,post,delete,patch].responses"

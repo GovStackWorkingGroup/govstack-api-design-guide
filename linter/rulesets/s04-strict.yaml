@@ -18,7 +18,7 @@ rules:
   govstack-4.4:
     description: "operation descriptions must not be copy-pasted verbatim across operations (guide 4.1, [M], strict proxy)."
     message: "[4.1][M] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-a/4-documentation-requirements.md#41-useful-schema-descriptions
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-a/4-documentation-requirements.md#41-useful-schema-descriptions
     severity: warn
     formats: [oas3_1, aas3]
     given: $

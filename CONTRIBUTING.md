@@ -4,7 +4,7 @@ This file is for people who maintain the guide: where to make a change, how to e
 
 ## Where the canonical copy lives
 
-The canonical copy of this guide is the `jeremi/govstack-api-design-guide` repository. A copy vendored into a BB repository goes stale, and a fix made to it does not flow back. Raise or apply fixes in the canonical repository.
+The canonical copy of this guide is the `GovStackWorkingGroup/govstack-api-design-guide` repository. A copy vendored into a BB repository goes stale, and a fix made to it does not flow back. Raise or apply fixes in the canonical repository.
 
 ## Editing a rule
 

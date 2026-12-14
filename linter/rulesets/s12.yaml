@@ -40,7 +40,7 @@ rules:
   govstack-12.1:
     description: "collection GET endpoints must declare a pagination parameter (guide 12.1, [M+R], proxy)."
     message: "[12.1][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/12-pagination-filtering-sorting.md#121-collections-must-paginate
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-c/12-pagination-filtering-sorting.md#121-collections-must-paginate
     severity: warn
     formats: [oas3_1]
     given: '$.paths[?(!@property.match(/\/\{[^}]+\}$/))][get]'
@@ -59,7 +59,7 @@ rules:
   govstack-12.2:
     description: "collection GET endpoints must declare pageSize + cursor query parameters by default (guide 12.2, [M+R], proxy)."
     message: "[12.2][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/12-pagination-filtering-sorting.md#122-cursor-pagination-by-default
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-c/12-pagination-filtering-sorting.md#122-cursor-pagination-by-default
     severity: warn
     formats: [oas3_1]
     given: '$.paths[?(!@property.match(/\/\{[^}]+\}$/))][get]'
@@ -79,7 +79,7 @@ rules:
   govstack-12.3:
     description: "collection GET 200 response must use {items, pageInfo{nextCursor}}, with nullable non-empty nextCursor and no hasMore (guide 12.2, [M+R])."
     message: "[12.2][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/12-pagination-filtering-sorting.md#122-cursor-pagination-by-default
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-c/12-pagination-filtering-sorting.md#122-cursor-pagination-by-default
     severity: error
     formats: [oas3_1]
     given: '$.paths[?(!@property.match(/\/\{[^}]+\}$/))][get]'
@@ -94,7 +94,7 @@ rules:
   govstack-12.4:
     description: "pageSize parameter must declare a default and a maximum (guide 12.2, [M+R])."
     message: "[12.2][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/12-pagination-filtering-sorting.md#122-cursor-pagination-by-default
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-c/12-pagination-filtering-sorting.md#122-cursor-pagination-by-default
     severity: error
     formats: [oas3_1]
     given: '$.paths[?(!@property.match(/\/\{[^}]+\}$/))][get]'
@@ -112,7 +112,7 @@ rules:
   govstack-12.6:
     description: "collection GET 200 response must use the flat envelope {items, offset, limit, total?} when offset pagination is used (guide 12.6, [M+R])."
     message: "[12.6][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/12-pagination-filtering-sorting.md#126-offset-pagination-envelope
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-c/12-pagination-filtering-sorting.md#126-offset-pagination-envelope
     severity: error
     formats: [oas3_1]
     given: '$.paths[?(!@property.match(/\/\{[^}]+\}$/))][get]'
@@ -128,7 +128,7 @@ rules:
   govstack-12.7-name:
     description: "sort parameter should use the GovStack default name 'sort' (guide 12.7, [M])."
     message: "[12.7][M] parameter name should use the GovStack default \"sort\" (guide 12.7)"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/12-pagination-filtering-sorting.md#127-sort-parameter-convention
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-c/12-pagination-filtering-sorting.md#127-sort-parameter-convention
     severity: warn
     formats: [oas3_1]
     given: "$.paths[*][get,put,post,delete,options,head,patch,trace]"
@@ -150,7 +150,7 @@ rules:
   govstack-12.7-grammar:
     description: "sort parameter should use the GovStack field/-field comma-separated grammar (guide 12.7, [M])."
     message: "[12.7][M] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/12-pagination-filtering-sorting.md#127-sort-parameter-convention
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-c/12-pagination-filtering-sorting.md#127-sort-parameter-convention
     severity: warn
     formats: [oas3_1]
     given: "$.paths[*][get,put,post,delete,options,head,patch,trace]"
@@ -167,7 +167,7 @@ rules:
   govstack-12.8:
     description: "filter parameters must be one-per-field equality, not operator-style or a generic filter param (guide 12.8, [M+R], proxy)."
     message: "[12.8][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/12-pagination-filtering-sorting.md#128-simple-equality-filtering
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-c/12-pagination-filtering-sorting.md#128-simple-equality-filtering
     severity: warn
     formats: [oas3_1]
     given: "$.paths[*][get,put,post,delete,options,head,patch,trace]"
@@ -200,7 +200,7 @@ rules:
   govstack-12.9-body:
     description: "POST search request body must carry pageSize and cursor, or offset and limit (guide 12.8, [M+R], proxy)."
     message: "[12.8][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/12-pagination-filtering-sorting.md#128-simple-equality-filtering
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-c/12-pagination-filtering-sorting.md#128-simple-equality-filtering
     severity: warn
     formats: [oas3_1]
     given: '$.paths[?(@property.match(/\/search$/))].post'
@@ -213,7 +213,7 @@ rules:
   govstack-12.9-response:
     description: "POST search response must use the §12.3 cursor envelope, or the §12.6 offset envelope for an offset/limit body (guide 12.8, [M+R], proxy)."
     message: "[12.8][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/12-pagination-filtering-sorting.md#128-simple-equality-filtering
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-c/12-pagination-filtering-sorting.md#128-simple-equality-filtering
     severity: warn
     formats: [oas3_1]
     given: '$.paths[?(@property.match(/\/search$/))].post'
@@ -238,7 +238,7 @@ rules:
   govstack-12.10:
     description: "a fields query parameter must be an optional comma-separated list (string, or string array with explode false) with a 400 response declared (guide 12.10, [M+R])."
     message: "[12.10][M+R] {{error}}"
-    documentationUrl: https://github.com/jeremi/govstack-api-design-guide/blob/main/part-c/12-pagination-filtering-sorting.md#1210-sparse-fieldsets-out-of-scope
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-c/12-pagination-filtering-sorting.md#1210-sparse-fieldsets-out-of-scope
     severity: error
     formats: [oas3_1]
     given: $.paths

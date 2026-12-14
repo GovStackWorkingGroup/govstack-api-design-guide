@@ -1,0 +1,15 @@
+---
+import { readPublication } from '../../scripts/publication.mjs';
+const { version } = readPublication();
+---
+<aside class="draft-banner" role="note" aria-label="Guide status" data-unofficial-banner data-pagefind-ignore>
+  <strong>Draft for review · {version}</strong>
+  <span>GovStack has not yet ratified this guide. It may change.</span>
+  <a href="https://specs.govstack.global/">Official GovStack specifications</a>
+</aside>
+
+<style>
+  .draft-banner { font-size: 0.875rem; }
+  .draft-banner strong { font-size: inherit; font-weight: 700; }
+  .draft-banner a { margin-inline-start: 0; }
+</style>

@@ -1,10 +1,10 @@
 # Publishes the guide as an unofficial preview site on GitHub Pages.
 #
 # The site is rendered by the shared GovStack specification renderer
-# (jeremi/govstack-specification-site), pinned to a commit below. Every page
-# carries a banner saying it is not an official GovStack site, and a
-# noindex, nofollow robots meta tag. Update RENDERER_REF deliberately; do not
-# point it at a branch.
+# (jeremi/govstack-specification-site), pinned to a commit below. The GovStack
+# guide supplies its draft notice. Forks retain the renderer's default warning.
+# Both use --unofficial for noindex, nofollow and the draft publication checks.
+# Pin RENDERER_REF to a commit so the component path and styles stay stable.
 name: Deploy preview site
 
 on:
@@ -50,6 +50,10 @@ jobs:
         run: npm ci
         working-directory: renderer
 
+      - name: Use the GovStack guide's draft notice
+        if: github.repository == 'GovStackWorkingGroup/govstack-api-design-guide'
+        run: cp guide/.github/pages/PublicationBanner.astro renderer/src/components/PublicationBanner.astro
+
       - name: Render and check the site
         working-directory: renderer
         run: >-
@@ -60,6 +64,12 @@ jobs:
           --base "/${{ github.event.repository.name }}/"
           --unofficial
           --source-url "https://github.com/${{ github.repository }}/blob/main"
+
+      - name: Verify the GovStack draft notice before deployment
+        if: github.repository == 'GovStackWorkingGroup/govstack-api-design-guide'
+        run: |
+          grep -Fq 'Draft for review' "$RUNNER_TEMP/site/index.html"
+          grep -Fq 'GovStack has not yet ratified this guide.' "$RUNNER_TEMP/site/index.html"
 
       - uses: actions/upload-pages-artifact@v5
         with:

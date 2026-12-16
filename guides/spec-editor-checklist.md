@@ -82,6 +82,6 @@ Use the [draft profile](../profile-events/README.md) for the full set of applica
 
 ## Good practice
 
-Consult optional advice on [placeholder text](../part-a/4-documentation-requirements.md#leave-no-placeholder-text), [bulk changes](../part-b/6-http-methods.md#require-an-explicit-selection-for-bulk-changes) and [optimistic concurrency](../part-b/7-http-status-codes.md#if-match-and-412-for-optimistic-concurrency) where useful.
+Consult optional advice on [placeholder text](../part-a/4-documentation-requirements.md#leave-no-placeholder-text), [plain-language operation descriptions](../part-a/4-documentation-requirements.md#explain-each-operation-in-plain-language), [bulk changes](../part-b/6-http-methods.md#require-an-explicit-selection-for-bulk-changes) and [optimistic concurrency](../part-b/7-http-status-codes.md#if-match-and-412-for-optimistic-concurrency) where useful.
 
 This review cannot establish deployed behaviour or Building Block certification. Use the [verification details](../1-introduction.md#19-rule-enforcement-classes) to identify checks that require a running implementation.

@@ -1,14 +1,23 @@
 import { isObject } from './lib/util.js';
 import { pathSegmentsOf, isPathParameter as isParam } from './lib/resourcePaths.js';
 import { isStandardUnversionedPath } from './lib/standardEndpoints.js';
+import { collectionShape } from './lib/collectionShape.js';
 
 const VERSION_SEG = /^v\d+$/;
+
+function looksLikeSingleton(item) {
+  const content = item?.get?.responses?.['200']?.content;
+  if (!isObject(content) || item.post) return false;
+  const media = Object.values(content);
+  return media.length > 0 && media.every(entry =>
+    entry?.schema?.type === 'object' && !collectionShape(entry.schema).isCollection);
+}
 
 /**
  * pluralSegment — STRICT-ONLY heuristic: every non-version, non-parameter
  * path segment should "look plural" (guide 5.2). A stand-alone resource
- * outside any collection is singular under 5.2; nothing in the document
- * tells it from a collection, so it is reported and a reviewer decides. Purely lexical: a segment
+ * outside any collection is singular under 5.2. Skip a likely singleton
+ * at the end of a path, then use a lexical check: a segment
  * looks plural if its last kebab-case word ends in "s", or the whole segment
  * is listed in `irregularPlurals`. `exceptions` allow-lists literal segment
  * names that other guide rules already sanction as singular (e.g.
@@ -61,7 +70,7 @@ export default function pluralSegment(targetVal, options, context) {
       if (isParam(seg) || VERSION_SEG.test(seg)) continue;
       const lower = seg.toLowerCase();
       if (exceptions.has(lower) || irregular.has(lower)) continue;
-      if (index === segs.length - 1 && actionLeaves.has(lower)) continue;
+      if (index === segs.length - 1 && (actionLeaves.has(lower) || looksLikeSingleton(targetVal[key]))) continue;
       const words = seg.split('-');
       const lastWord = words[words.length - 1];
       if (!lastWord.toLowerCase().endsWith('s')) {

@@ -22,6 +22,8 @@ paths:
               description: RFC 9745 deprecation timestamp.
               schema:
                 type: string
+            Link:
+              schema: { type: string }
             Sunset:
               description: RFC 8594 planned removal date.
               schema:

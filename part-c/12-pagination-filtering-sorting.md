@@ -136,6 +136,8 @@ If an API supports sorting, it **MUST** document the parameter, allowed fields, 
 
 The default parameter **SHOULD** be `sort`, with `field` for ascending order, `-field` for descending order, and commas between criteria.
 
+For a search or lookup with a JSON body, document the same ordering rules for the `sort` property. See the [request example](#1210-sparse-fieldsets-out-of-scope).
+
 <!-- verification:start -->
 **Verification:** Partial linter check.
 
@@ -169,7 +171,15 @@ The linter flags parameter names such as `field[gte]`, `filter` and `filters`. F
 
 The query parameter `fields` selects top-level response properties and **MUST NOT** serve any other purpose.
 
-An API that supports field selection **MUST** accept `fields` as a comma-separated list of top-level response property names. For a collection, the names refer to properties of each item. The API **MUST** return the selected properties and any properties it always includes, such as identifiers and pagination envelope members. For an unknown name, it **MUST** return `400` with a stable Problem `type`.
+An API that supports field selection in the query string **MUST** accept `fields` as a comma-separated list of top-level response property names. For a collection, the names refer to properties of each item. The API **MUST** return the selected properties and any properties it always includes, such as identifiers and pagination envelope members. For an unknown name, it **MUST** return `400` with a stable Problem `type`.
+
+**Example (informative).** A `POST /v1/items/search` or `POST /v1/items/lookup` operation can take selectors in the JSON body. Here `fields` is an array of names. The `sort` string orders the newest items first and uses `itemId` to break ties.
+
+```json
+{"fields": ["itemId", "createdAt"], "sort": "-createdAt,itemId"}
+```
+
+In this example, return `400` for an unknown field, a malformed sort expression or a `fields` value of the wrong type. A valid selection that violates a domain rule follows [§7.5](../part-b/7-http-status-codes.md#75-400-for-malformed-requests).
 
 Some representations separate identifiers and source metadata from a single payload member, for example `{ "recordId": ..., "data": { ... } }`. In this case, callers select top-level properties of that member (`data` in the example). The API **MUST** document which member callers can select from. It always returns the identifiers and other envelope members.
 

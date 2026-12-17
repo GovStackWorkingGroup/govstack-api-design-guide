@@ -114,6 +114,21 @@ test('schemaPropertyNames: casing + forbidPattern + cycle safety', () => {
   assert.equal(count(res), 1); // 'Bad'; 'self' is fine; walk terminates
 });
 
+test('schemaDescriptions: skip conditional tests and wrappers but check newly exposed fields', () => {
+  const schema = {
+    description: 'Selected items.',
+    if: { properties: { kind: { const: 'group' } } },
+    then: { required: ['members'], properties: { members: { type: 'array' } } },
+    else: { required: ['name'] },
+    contains: { const: 'marker' },
+    properties: { then: { type: 'string' } },
+  };
+  for (const mode of ['properties', 'all']) {
+    assert.deepEqual(schemaDescriptions(schema, { mode }).map(f => f.path.join('/')).sort(),
+      ['properties/then', 'then/properties/members']);
+  }
+});
+
 test('schemaDescriptions: properties vs all mode', () => {
   const schema = {
     type: 'object',
@@ -194,8 +209,8 @@ test('etagValidator: single-resource GETs declare ETag and 304; collections are 
   assert.deepEqual(
     bare.map((finding) => finding.path),
     [
-      ['paths', '/v1/things/{thingId}', 'get', 'responses', '200'],
-      ['paths', '/v1/things/{thingId}', 'get', 'responses'],
+      ctx.path,
+      ctx.path,
     ],
   );
   const conditional = {
@@ -980,4 +995,14 @@ test('custom GET pagination follows recursive allOf declarations without looping
   assert.equal(count(collectionPagination(operation, { mode: 'pageParam' }, context)), 1);
   items.allOf.push({ maxItems: 0 });
   assert.equal(count(collectionPagination(operation, { mode: 'pageParam' }, context)), 0);
+});
+
+test('enum descriptions distinguish conditional guards from new fields', () => {
+  const payload = {
+    properties: { action: { type: 'string', 'x-extensible-enum': ['retrieve'] } },
+    if: { properties: { action: { enum: ['retrieve'] } } },
+    then: { properties: { action: { enum: ['retrieve'] }, state: { enum: ['ACTIVE'] } } },
+  };
+  const doc = { components: { messages: { Updated: { payload, examples: [{}] } } } };
+  assert.deepEqual(bodyExamplesAndEnums(doc).map((f) => f.path.at(-1)), ['state']);
 });

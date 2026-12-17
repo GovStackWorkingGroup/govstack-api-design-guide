@@ -35,6 +35,8 @@ The linter checks each declared `201` response for a `Location` header. A review
 
 An operation that accepts input in the path, query, headers or body **MUST** declare `400 Bad Request` for malformed input, input the server cannot parse or input with an invalid structure.
 
+Count a header only when the operation rejects malformed values. An invalid `traceparent` starts a new trace under [§8.4](8-headers.md#84-w3c-trace-context-correlation), so that header alone does not require a `400` response.
+
 If a well-formed request violates a domain rule or another semantic constraint, the operation **SHOULD** return `422 Unprocessable Content` (RFC 9110, formerly "Unprocessable Entity").
 
 **Example (informative).** A registration application expects a date of birth as a string. Sending an array instead is a structural error (`400`). A correctly formatted date in the future violates the rule that applicants must already be born (`422`). For either response, see [how to identify the field](../part-c/11-errors.md#114-field-level-errors-array).
@@ -44,7 +46,7 @@ For the use of `422` when a client reuses an idempotency key with a different re
 <!-- verification:start -->
 **Verification:** Review required.
 
-The §7.14 check flags a missing `400` when an operation accepts a body, path parameter or query parameter. Header input alone does not trigger it. A reviewer checks that every applicable operation, including one with only header input, declares `400` for malformed requests. For well-formed requests that fail domain validation, the reviewer checks the recommendation to use `422`.
+The §7.14 check flags a missing `400` when an operation accepts a body, path parameter or query parameter. Header input alone does not trigger it. A reviewer checks that operations that reject malformed input declare `400`, including those that reject a header. An invalid `traceparent` triggers a new trace instead. For well-formed requests that fail domain validation, the reviewer checks the recommendation to use `422`.
 <!-- verification:end -->
 
 ## 7.14 Declare every status code the operation can return <a href="#714-all-status-codes-declared" id="714-all-status-codes-declared"></a>
@@ -77,7 +79,7 @@ A Building Block **MAY** return `404` instead of `403` if its documented securit
 <!-- verification:start -->
 **Verification:** Partial linter check.
 
-Under `paths`, the linter checks for at least two responses, a non-`2xx` response and an explicit `500`. It looks for `400` with body, path or query input, `401` with security requirements, `403` with scopes and `404` with a path placeholder. For `GET`, `PUT`, `POST`, `DELETE` and `PATCH` it checks `401` for `WWW-Authenticate`. It warns when a `POST` whose `operationId` suggests creation declares neither `201` nor `202`. Across paths, webhooks and callbacks it checks numeric `2xx` responses. Section 15.1 covers `202` bodies separately. The linter flags content on successful `HEAD`, `204` and `205` responses. Otherwise it skips absent `content` and checks declared media types for non-empty schemas. It accepts wildcards such as `*/*`. A reviewer checks completeness, concrete media types, `default`, challenge values and applicable gateway or dependency errors (`502`, `503`, `504`). Review also covers other operations that can reject callers and any documented use of `404` instead of `403`. An implementation test checks that an empty collection returns `200` with an empty `items` array.
+Under `paths`, the linter checks for at least two responses, a non-`2xx` response and an explicit `500`. It looks for `400` with body, path or query input, `401` with security requirements, `403` with scopes and `404` with a path placeholder. For all eight HTTP methods it checks `401` for `WWW-Authenticate`. It warns when a `POST` whose `operationId` suggests creation declares neither `201` nor `202`. Across paths, webhooks and callbacks it checks numeric `2xx` responses. Section 15.1 covers `202` bodies separately. The linter flags content on successful `HEAD`, `204` and `205` responses. Otherwise it skips absent `content` and checks declared media types for non-empty schemas. It accepts wildcards such as `*/*`. A reviewer checks completeness, concrete media types, `default`, challenge values and applicable gateway or dependency errors (`502`, `503`, `504`). Review also covers other operations that can reject callers and any documented use of `404` instead of `403`. An implementation test checks that an empty collection returns `200` with an empty `items` array.
 <!-- verification:end -->
 
 ## Good practice <a href="#good-practice" id="good-practice"></a>
@@ -106,7 +108,7 @@ Declare `429 Too Many Requests` on an operation that enforces a caller-visible r
 
 ### ETag and If-None-Match <a href="#etag-and-if-none-match" id="etag-and-if-none-match"></a>
 
-On an endpoint that returns a single resource, advertise an `ETag` response header derived from the selected representation. Collection responses, including paginated pages, can advertise one too. A `GET` client can then send `If-None-Match` and receive `304 Not Modified` when nothing has changed, which saves transfer for clients that poll.
+On an endpoint that returns a single resource that clients can cache, advertise an `ETag` response header derived from the selected representation. Collection responses, including paginated pages, can advertise one too. A `GET` client can then send `If-None-Match` and receive `304 Not Modified` when nothing has changed, which saves transfer for clients that poll.
 
 ### If-Match and 412 for optimistic concurrency <a href="#if-match-and-412-for-optimistic-concurrency" id="if-match-and-412-for-optimistic-concurrency"></a>
 

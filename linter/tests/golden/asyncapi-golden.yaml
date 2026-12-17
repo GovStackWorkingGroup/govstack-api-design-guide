@@ -1,7 +1,7 @@
 # GovStack API Design Guide — GOLDEN AsyncAPI reference spec
 # ==========================================================
 # A small, realistic AsyncAPI 3.0.0 spec for the same fictional GovStack Building
-# Block (bb-code: "registry"). It is written to satisfy EVERY check in the default
+# Block (bb-code: "enrolment"). It is written to satisfy EVERY check in the default
 # bundled ruleset simultaneously and to double as a copy-able reference for BB
 # spec editors.
 #
@@ -21,17 +21,17 @@
 # unversioned /health analogue, so none of the rule-scoping contradictions apply.
 asyncapi: 3.0.0
 info:
-  title: GovStack Registry Building Block Events
+  title: Fictional Enrolment Events
   version: 1.0.0
   description: >-
-    Event-driven surface of the fictional GovStack Registry Building Block:
+    Event-driven surface of the fictional GovStack Enrolment Building Block:
     publishes registrant lifecycle events and consumes registrant commands over
     Kafka. This document is a conformance reference for the GovStack Cross-BB API
     Design Guide.
   contact:
-    name: GovStack Registry BB Maintainers
-    url: https://example.gov/registry/support
-    email: registry-api@example.gov
+    name: GovStack Enrolment BB Maintainers
+    url: https://example.gov/enrolment/support
+    email: enrolment-api@example.gov
   license:
     name: CC-BY-4.0
     url: https://creativecommons.org/licenses/by/4.0/
@@ -42,14 +42,14 @@ servers:
   production:
     host: kafka.example.gov:9092
     protocol: kafka
-    description: Production Kafka broker for the Registry Building Block.
+    description: Production Kafka broker for the Enrolment Building Block.
     security:
-      - $ref: '#/components/securitySchemes/registryOAuth'
+      - $ref: '#/components/securitySchemes/enrolmentOAuth'
 defaultContentType: application/cloudevents+json
 channels:
-  global.govstack.registry.v1.registrant.registered:
-    address: registry.registrant.registered
-    description: Registrant lifecycle events published by the Registry BB.
+  global.govstack.enrolment.v1.registrant.registered:
+    address: enrolment.registrant.registered
+    description: Registrant lifecycle events published by the Enrolment BB.
     servers:
       - $ref: '#/servers/production'
     messages:
@@ -58,9 +58,9 @@ channels:
     bindings:
       kafka:
         bindingVersion: '0.5.0'
-  global.govstack.registry.v1.registrant.commands:
-    address: registry.registrant.{registrantId}.commands
-    description: Commands directed at a specific registrant, consumed by the Registry BB.
+  global.govstack.enrolment.v1.registrant.commands:
+    address: enrolment.registrant.{registrantId}.commands
+    description: Commands directed at a specific registrant, consumed by the Enrolment BB.
     parameters:
       registrantId:
         $ref: '#/components/parameters/registrantId'
@@ -72,8 +72,8 @@ channels:
     bindings:
       kafka:
         bindingVersion: '0.5.0'
-  global.govstack.registry.v1.registrant.command-replies:
-    address: registry.registrant.command-replies
+  global.govstack.enrolment.v1.registrant.command-replies:
+    address: enrolment.registrant.command-replies
     description: Replies and rejections for registrant commands.
     servers:
       - $ref: '#/servers/production'
@@ -90,58 +90,58 @@ operations:
     action: send
     summary: Publish a registrant-registered event
     description: >-
-      The Registry BB publishes a CloudEvents envelope whenever a registrant is
+      The Enrolment BB publishes a CloudEvents envelope whenever a registrant is
       registered. The broker may redeliver an event; consumers de-duplicate on
       the CloudEvents source and id pair. No ordering guarantee is promised.
     tags:
       - name: Registrants
     channel:
-      $ref: '#/channels/global.govstack.registry.v1.registrant.registered'
+      $ref: '#/channels/global.govstack.enrolment.v1.registrant.registered'
     messages:
-      - $ref: '#/channels/global.govstack.registry.v1.registrant.registered/messages/registered'
+      - $ref: '#/channels/global.govstack.enrolment.v1.registrant.registered/messages/registered'
   receiveDeregisterCommand:
     action: receive
     summary: Consume a deregister-registrant command
     description: >-
-      The Registry BB consumes a deregister command for a registrant and replies
+      The Enrolment BB consumes a deregister command for a registrant and replies
       on the command-replies channel. The broker may redeliver the command; the
       command is idempotent on its CloudEvents idempotencykey attribute. This is
       a request-reply operation correlated by correlationId.
     tags:
       - name: Registrants
     channel:
-      $ref: '#/channels/global.govstack.registry.v1.registrant.commands'
+      $ref: '#/channels/global.govstack.enrolment.v1.registrant.commands'
     messages:
-      - $ref: '#/channels/global.govstack.registry.v1.registrant.commands/messages/deregister'
+      - $ref: '#/channels/global.govstack.enrolment.v1.registrant.commands/messages/deregister'
     reply:
       channel:
-        $ref: '#/channels/global.govstack.registry.v1.registrant.command-replies'
+        $ref: '#/channels/global.govstack.enrolment.v1.registrant.command-replies'
       messages:
-        - $ref: '#/channels/global.govstack.registry.v1.registrant.command-replies/messages/result'
+        - $ref: '#/channels/global.govstack.enrolment.v1.registrant.command-replies/messages/result'
   sendDeregistrationRejected:
     action: send
     summary: Publish a deregistration-rejected error
     description: >-
-      The Registry BB publishes a rejection using the §11 error envelope when a
+      The Enrolment BB publishes a rejection using the §11 error envelope when a
       deregister command cannot be honoured. Correlated to the originating command
       by correlationId.
     tags:
       - name: Registrants
     channel:
-      $ref: '#/channels/global.govstack.registry.v1.registrant.command-replies'
+      $ref: '#/channels/global.govstack.enrolment.v1.registrant.command-replies'
     messages:
-      - $ref: '#/channels/global.govstack.registry.v1.registrant.command-replies/messages/rejected'
+      - $ref: '#/channels/global.govstack.enrolment.v1.registrant.command-replies/messages/rejected'
 components:
   securitySchemes:
-    registryOAuth:
+    enrolmentOAuth:
       type: oauth2
       description: OAuth 2.0 client-credentials for service-to-service event access.
       flows:
         clientCredentials:
           tokenUrl: https://id.example.gov/oauth2/token
           availableScopes:
-            bb:registry:events:subscribe: Consume registrant lifecycle events.
-            bb:registry:events:publish: Publish registrant lifecycle events.
+            bb:enrolment:events:subscribe: Consume registrant lifecycle events.
+            bb:enrolment:events:publish: Publish registrant lifecycle events.
   parameters:
     registrantId:
       description: Opaque, server-generated identifier of the registrant the channel routes on.
@@ -155,12 +155,12 @@ components:
         allOf:
           - $ref: '../common/govstack-asyncapi-common.yaml#/components/schemas/CloudEventEnvelope'
           - type: object
-            description: Registry-specific event type and domain payload.
+            description: Enrolment-specific event type and domain payload.
             required: [data]
             properties:
               type:
                 description: Stable semantic event type.
-                const: global.govstack.registry.registrant.registered
+                const: global.govstack.enrolment.registrant.registered
               data:
                 type: object
                 description: GovStack domain payload for the registrant-registered event.
@@ -173,8 +173,7 @@ components:
                   registrationStatus:
                     type: string
                     description: Registration status at the time of the event.
-                    enum: [ACTIVE, SUSPENDED, DEREGISTERED]
-                    x-extensible-enum: true
+                    x-extensible-enum: [ACTIVE, SUSPENDED, DEREGISTERED]
                   occurredAt:
                     type: string
                     format: date-time
@@ -185,8 +184,8 @@ components:
           payload:
             specversion: '1.0'
             id: 0b8c1d2e-3f4a-5b6c-7d8e-9f0a1b2c3d4e
-            source: /govstack/registry
-            type: global.govstack.registry.registrant.registered
+            source: /govstack/enrolment
+            type: global.govstack.enrolment.registrant.registered
             time: '2026-07-10T12:34:56Z'
             datacontenttype: application/json
             subject: 6f9619ff-8b86-d011-b42d-00cf4fc964ff
@@ -214,12 +213,12 @@ components:
         allOf:
           - $ref: '../common/govstack-asyncapi-common.yaml#/components/schemas/CloudEventEnvelope'
           - type: object
-            description: Registry-specific command type and domain payload.
+            description: Enrolment-specific command type and domain payload.
             required: [idempotencykey, data]
             properties:
               type:
                 description: Stable semantic command type.
-                const: global.govstack.registry.registrant.deregisterRequested
+                const: global.govstack.enrolment.registrant.deregisterRequested
               idempotencykey:
                 type: string
                 format: uuid
@@ -244,8 +243,8 @@ components:
           payload:
             specversion: '1.0'
             id: 2c3d4e5f-6a7b-8c9d-0e1f-2a3b4c5d6e7f
-            source: /govstack/registry
-            type: global.govstack.registry.registrant.deregisterRequested
+            source: /govstack/enrolment
+            type: global.govstack.enrolment.registrant.deregisterRequested
             time: '2026-07-10T12:40:00Z'
             datacontenttype: application/json
             idempotencykey: 2c3d4e5f-6a7b-8c9d-0e1f-2a3b4c5d6e7f
@@ -272,12 +271,12 @@ components:
         allOf:
           - $ref: '../common/govstack-asyncapi-common.yaml#/components/schemas/CloudEventEnvelope'
           - type: object
-            description: Registry-specific result type and domain payload.
+            description: Enrolment-specific result type and domain payload.
             required: [data]
             properties:
               type:
                 description: Stable semantic result type.
-                const: global.govstack.registry.registrant.deregistered
+                const: global.govstack.enrolment.registrant.deregistered
               data:
                 type: object
                 description: GovStack domain payload for the deregister result.
@@ -299,8 +298,8 @@ components:
           payload:
             specversion: '1.0'
             id: 3d4e5f6a-7b8c-9d0e-1f2a-3b4c5d6e7f80
-            source: /govstack/registry
-            type: global.govstack.registry.registrant.deregistered
+            source: /govstack/enrolment
+            type: global.govstack.enrolment.registrant.deregistered
             time: '2026-07-10T12:41:00Z'
             datacontenttype: application/json
             data:
@@ -330,9 +329,9 @@ components:
           headers:
             correlationId: 7a8b9c0d-1e2f-3a4b-5c6d-7e8f9a0b1c2d
           payload:
-            type: https://docs.example.gov/registry/problems/deregistration-rejected
+            type: https://docs.example.gov/enrolment/problems/deregistration-rejected
             title: Deregistration rejected
             detail: The registrant has an active obligation and cannot be deregistered.
-            code: global.govstack.registry.deregistrationRejected
+            code: global.govstack.enrolment.deregistrationRejected
             traceId: 9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c
             timestamp: '2026-07-10T12:41:05Z'

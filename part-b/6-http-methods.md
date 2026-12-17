@@ -47,7 +47,7 @@ An endpoint **MAY** use JSON Patch (RFC 6902) with `application/json-patch+json`
 <!-- verification:start -->
 **Verification:** Partial linter check and semantic review.
 
-The linter flags a `PATCH` body that omits `application/merge-patch+json` or offers plain `application/json`. It also flags a missing `415` response. Using only another registered patch format still triggers the first check. A reviewer checks the chosen format and documented patch semantics. An implementation test sends an unsupported patch media type and checks for `415`.
+The linter flags a `PATCH` body that declares neither `application/merge-patch+json` nor `application/json-patch+json`, or offers plain `application/json`. It also flags a missing `415` response. Using only another registered patch format still triggers the first check. A reviewer checks the chosen format and documented patch semantics. An implementation test sends an unsupported patch media type and checks for `415`.
 <!-- verification:end -->
 
 ## 6.6 Return 200 when a successful read returns a representation <a href="#66-post-search-for-complex-queries" id="66-post-search-for-complex-queries"></a>

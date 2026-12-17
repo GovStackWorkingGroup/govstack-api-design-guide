@@ -8,7 +8,7 @@ Use the guide's machine-readable index to find rules for a Building Block (BB) A
 
 ## In the repository
 
-`api-design-guide/rules.yaml` lists core rules under `rules` and [draft profile](../profile-events/README.md) rules under `profile_rules`. Each entry gives the ID, level, [API kinds](../1-introduction.md#111-which-rules-apply-to-your-api), surface, text and source location. The source page explains conditions, exceptions and verification. The [repository conventions](../part-e/20-conformance-and-validation.md#repository-conventions) and optional good practice sections are separate from the index.
+`api-design-guide/rules.yaml` lists core rules under `rules` and [draft profile](../profile-events/README.md) rules under `profile_rules`. Each rule gives the ID, level, [API kinds](../1-introduction.md#111-which-rules-apply-to-your-api), surface, text and source location. The `conventions` list links to the six [repository conventions](../part-e/20-conformance-and-validation.md#repository-conventions). Read the source pages for conditions, exceptions and verification. Good practice remains optional.
 
 ## Wiring a BB repository
 
@@ -29,7 +29,11 @@ Before editing an API:
   pinned to `0.4.0-draft`. Do not silently substitute another version.
 
 Validate from the BB repository root:
-- Run `node api-design-guide/linter/cli.mjs --repo-root .` by default.
+- Check the conventions for the existing layout. Run
+  `node api-design-guide/linter/cli.mjs --repo-root .` for the api/ layout.
+  For a single resources/api.yml and module functionality files, add
+  `--layout framework`. Follow api_operation_id links in both directions.
+  Do not create duplicate contract or coverage files.
 - For a qualifying surface declaring `profile: legacy`, add `--profile legacy`
   to assess the existing contract. The declaration alone does not select this
   profile. It applies to the whole run. In mixed repositories, use the default

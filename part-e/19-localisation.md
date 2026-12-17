@@ -20,6 +20,8 @@ The specification **MUST** declare the default response language. A request for 
 
 On HTTP, `Content-Language` **MUST** identify the language actually selected. This can differ from the client's first preference. A cacheable HTTP response selected using `Accept-Language` **MUST** declare `Vary: Accept-Language`.
 
+For example, a service may translate only the title and detail of an HTTP problem. Declare `Content-Language` on those error responses. A successful response that returns names and addresses exactly as recorded needs no language header if no content varies by language.
+
 | Surface | Request language | Response language |
 | --- | --- | --- |
 | HTTP (OpenAPI) | `Accept-Language` | `Content-Language` |
@@ -34,5 +36,5 @@ For proposed runtime behaviour, including which content is never translated, see
 <!-- verification:start -->
 **Verification:** Partial linter check and semantic review.
 
-When an OpenAPI operation declares `Accept-Language`, the linter looks for `Content-Language` on at least one response. For `GET`, `PUT`, `POST`, `DELETE` and `PATCH` it also checks each `2xx` response. It skips path-level parameters. In AsyncAPI it warns if a channel has a message with `acceptLanguage` but none with `contentLanguage`. A reviewer checks the documented default and headers for all localised responses and messages. Implementation tests check that `Content-Language` identifies the selected language and that cacheable responses selected using `Accept-Language` include `Vary: Accept-Language`.
+When an OpenAPI operation declares or inherits `Accept-Language`, the linter looks for `Content-Language` on at least one response, including error responses. In AsyncAPI it warns if a channel has a message with `acceptLanguage` but none with `contentLanguage`. A reviewer checks the documented default and headers for all localised responses and messages. Implementation tests check that `Content-Language` identifies the selected language and that cacheable responses selected using `Accept-Language` include `Vary: Accept-Language`.
 <!-- verification:end -->

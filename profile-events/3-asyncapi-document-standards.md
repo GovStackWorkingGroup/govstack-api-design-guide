@@ -51,7 +51,7 @@ A BB **MAY** retain clearly documented historical contracts under `api/legacy/` 
 <!-- verification:start -->
 **Verification:** Automated repository or validator checks.
 
-The linter flags AsyncAPI documents found outside the declared surfaces, ignoring `api/legacy/`, `api/common/` support libraries and example directories. It does not compare file contents. A reviewer checks that documentation snippets load from the canonical file.
+The linter flags AsyncAPI documents found outside the declared surfaces, ignoring `api/legacy/`, `api/common/` support libraries and `api/examples/`. It does not compare file contents. A reviewer checks that documentation snippets load from the canonical file.
 <!-- verification:end -->
 
 ## 3.4 Validate the file against its declared AsyncAPI version <a href="#34-passes-an-asyncapi-validator" id="34-passes-an-asyncapi-validator"></a>

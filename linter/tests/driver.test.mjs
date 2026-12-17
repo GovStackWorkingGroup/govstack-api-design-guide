@@ -340,7 +340,7 @@ test('undeclared parsed specs in api/ and spec assets are blocking duplicates', 
     'api/coverage.yaml': VALID_COVERAGE,
     'api/copy.yaml': cleanOpenapi(),
     'spec/.gitbook/assets/copy.json': '{"asyncapi":"3.0.0","info":{"title":"copy"}}',
-    'examples/ignored.yaml': cleanOpenapi(),
+    'examples/copy.yaml': cleanOpenapi(),
   });
   try {
     const r = runCliJson(['--repo-root', dir, '--ruleset', MINI_RULESET, ...ADVISORY]);
@@ -349,7 +349,7 @@ test('undeclared parsed specs in api/ and spec assets are blocking duplicates', 
       .filter((file) => file.findings.some((finding) => finding.code === 'file-undeclared-spec'))
       .map((file) => file.path)
       .sort();
-    assert.deepEqual(paths, ['api/copy.yaml', 'spec/.gitbook/assets/copy.json']);
+    assert.deepEqual(paths, ['api/copy.yaml', 'examples/copy.yaml', 'spec/.gitbook/assets/copy.json']);
   } finally {
     cleanup(dir);
   }
@@ -853,6 +853,8 @@ This requirement has body text.
     'spec/requirements.md': `### #1 Empty requirement (REQUIRED EXTENSIBLE OBSERVABLE)
 
 \`govstack-bb-test-fr#req-1\`
+
+\`KF: retrieve\`
 
 ### Notes
 `,
@@ -1940,13 +1942,14 @@ test('a missing base validator belongs to rule 2.1 for OpenAPI and profile rule 
   }
 });
 
-// Copies cli.mjs and coverage.yaml into a scratch linter directory next to an edited
+// Copies the driver modules and coverage.yaml into a scratch linter directory next to an edited
 // rules.yaml, so catalogue loading can be tested without touching the real files.
 function runWithCatalogue(editRules) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'govstack-catalogue-'));
   const linter = path.join(root, 'linter');
   fs.mkdirSync(linter);
   fs.copyFileSync(CLI, path.join(linter, 'cli.mjs'));
+  fs.copyFileSync(path.join(HERE, '..', 'framework.mjs'), path.join(linter, 'framework.mjs'));
   fs.copyFileSync(path.join(HERE, '..', 'coverage.yaml'), path.join(linter, 'coverage.yaml'));
   fs.symlinkSync(path.join(HERE, '..', 'node_modules'), path.join(linter, 'node_modules'), 'dir');
   const rules = fs.readFileSync(path.join(HERE, '..', '..', 'rules.yaml'), 'utf8');
@@ -2058,4 +2061,116 @@ test('an unowned govstack check in the ruleset stops the run even when it does n
   const r = runWithRuleset(quiet, { 'api/openapi.yaml': cleanOpenapi() });
   assert.equal(r.status, 2, r.stdout);
   assert.match(r.stderr, /govstack-99\.9 has no owner in coverage\.yaml/);
+});
+
+const frameworkFile = 'modules/core/functionalities/list.md';
+const frameworkDoc = (status = 'PUBLISHED', operation = 'listThings') =>
+  `---
+requirements:
+  - id: '1'
+    status: ${status}
+    interaction: SERVICE_API
+    api_operation_id: ${operation}
+---
+`;
+
+function lintFramework(t, files, flags = ADVISORY, opts) {
+  const dir = makeRepo(files);
+  t.after(() => cleanup(dir));
+  return runCliJson(['--repo-root', dir, '--layout', 'framework', '--ruleset', MINI_RULESET, ...flags], opts);
+}
+
+test('framework discovers the local contract and extension links without a coverage file', (t) => {
+  const result = lintFramework(t, {
+    'resources/api.yml': cleanOpenapi(),
+    'modules/extensions/search/functionalities/list.md': frameworkDoc(),
+    [frameworkFile]: frameworkDoc().replace("id: '1'", "id: '2'").replace('SERVICE_API', 'INTERNAL').replace('listThings', ''),
+  });
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.deepEqual(result.json.files.map(f => f.path), ['resources/api.yml']);
+  assert.deepEqual(codes(result.json), []);
+});
+
+test('framework rejects explicit overrides and unknown layouts', (t) => {
+  for (const flag of ['--openapi', '--asyncapi', '--layout']) {
+    const result = lintFramework(t, {}, [flag, 'other']);
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, flag === "--layout" ? /Invalid --layout/ : /cannot be combined/);
+  }
+});
+
+test('framework refuses missing contracts and missing functionality files', (t) => {
+  const result = lintFramework(t, { 'api/index.yaml': NO_API_INDEX });
+  assert.equal(result.status, 1, result.stderr);
+  assert.ok(codes(result.json).includes('declared-spec-missing'));
+  assert.ok(codes(result.json).includes('framework-files-missing'));
+});
+
+test('framework preserves version, Spectral, validator and divergent checks', (t) => {
+  const result = lintFramework(t, {
+    'resources/api.yml': openapiMissingContact('', '0.1.0'),
+    'other/examples/copy.yaml': cleanOpenapi(),
+    [frameworkFile]: frameworkDoc(),
+  }, [], { env: { ...process.env, PATH: '' } });
+  assert.equal(result.status, 1, result.stderr);
+  for (const code of ['guide-version', 'govstack-2.5', 'file-undeclared-spec', 'framework-no-operations']) {
+    assert.ok(codes(result.json).includes(code), result.stdout);
+  }
+  assert.match(result.stdout, /openapi-spec-validator/);
+});
+
+test('framework distinguishes provisional and published service links', (t) => {
+  const result = lintFramework(t, {
+    'resources/api.yml': cleanOpenapi(),
+    [frameworkFile]: frameworkDoc('DRAFT').replace("id: '1'", 'id:'),
+  });
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.deepEqual(codes(result.json), ['framework-provisional-operation']);
+  assert.equal(result.json.summary.warnings, 1);
+});
+
+test('framework reports both directions, malformed files and ambiguous operations', (t) => {
+  const result = lintFramework(t, {
+    'resources/api.yml': cleanOpenapi() + '    post: {operationId: same}\n    put: {operationId: same}\n    patch: {}\n',
+    [frameworkFile]: frameworkDoc('PUBLISHED', ''),
+    'modules/core/functionalities/unknown.md': frameworkDoc('PUBLISHED', 'absent').replace("id: '1'", "id: '2'"),
+    'modules/core/functionalities/bad.md': '---\nrequirements: [\n---\n',
+    'modules/core/functionalities/retired.md': frameworkDoc('DEPRECATED').replace("id: '1'", "id: '3'"),
+  });
+  assert.equal(result.status, 1, result.stderr);
+  for (const code of ['missing-link', 'unknown-operation', 'unlinked-operation', 'invalid-metadata',
+    'duplicate-operation-id', 'missing-operation-id']) {
+    assert.ok(codes(result.json).includes(`framework-${code}`), result.stdout);
+  }
+});
+
+test('framework resolves referenced path items and accepts links without optional interaction', (t) => {
+  const result = lintFramework(t, {
+    'resources/api.yml': cleanOpenapi().replace('    get:', "    $ref: './item.yml'").split('\n      operationId')[0],
+    'resources/item.yml': 'get: {operationId: listThings, responses: {"200": {description: ok}}}\n',
+    [frameworkFile]: frameworkDoc().replace('    interaction: SERVICE_API\n', ''),
+  });
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.deepEqual(codes(result.json), []);
+});
+
+test('framework cannot silently bypass a guide inventory', (t) => {
+  for (const declaration of ['noApi: true\nreason: No service', 'apis: [{type: standard, name: Demo, reference: "https://example.org/demo"}]']) {
+    const result = lintFramework(t, {
+      'resources/api.yml': cleanOpenapi(),
+      'api/index.yaml': 'version: 1\n' + declaration,
+      [frameworkFile]: frameworkDoc(),
+    });
+    assert.equal(result.status, 1, result.stdout);
+    assert.deepEqual(codes(result.json), ['framework-conflicting-inventory']);
+  }
+});
+
+test('framework does not infer a standard-only contract from the guide index', (t) => {
+  const result = lintFramework(t, {
+    'api/index.yaml': 'version: 1\napis: [{type: standard, name: Demo, reference: "https://example.org/demo"}]',
+    [frameworkFile]: frameworkDoc(),
+  });
+  assert.equal(result.status, 1, result.stderr);
+  assert.deepEqual(codes(result.json).sort(), ['declared-spec-missing', 'framework-conflicting-inventory']);
 });

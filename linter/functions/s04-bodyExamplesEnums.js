@@ -1,5 +1,5 @@
 import { isObject } from './lib/util.js';
-import { walkSchema } from './lib/schemaWalk.js';
+import { walkSchema, ENUM_WALK } from './lib/schemaWalk.js';
 
 const HTTP_METHODS = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace'];
 
@@ -42,7 +42,7 @@ function checkEnums(schema, path, results) {
         path: [...path, ...subPath],
       });
     }
-  }, { skipKeys: ['not'] });
+  }, ENUM_WALK);
 }
 
 /**

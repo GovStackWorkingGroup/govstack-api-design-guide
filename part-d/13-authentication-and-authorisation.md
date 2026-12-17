@@ -24,7 +24,7 @@ An unauthenticated standard endpoint under [§5.10](../part-b/5-url-structure-an
 <!-- verification:start -->
 **Verification:** Partial linter check.
 
-The linter looks for at least one OpenAPI scheme in `components.securitySchemes`. It accepts root-level `security` or an explicit entry on each operation under `paths`, including `security: []`. A reviewer checks that the specification applies security by default and documents each override. Section 17.10 covers AsyncAPI.
+The linter checks that every alternative in the non-empty root `security` array names a scheme. It checks scheme references at the root and on operations under `paths`. An operation can explicitly override the default with `security: []`. A reviewer checks that each override is justified. Section 17.10 covers AsyncAPI.
 <!-- verification:end -->
 
 ## 13.2 Declare OAuth and OpenID Connect for protected citizen operations <a href="#132-oauth-and-oidc-for-citizen-operations" id="132-oauth-and-oidc-for-citizen-operations"></a>
@@ -62,6 +62,16 @@ OAuth access tokens **MUST** restrict the audience to the intended BB and the sc
 
 Sender-constrained access tokens under RFC 8705 or RFC 9449 **SHOULD** be used across an inter-BB trust boundary.
 
+The resource-server exception in [§13.2](#132-oauth-and-oidc-for-citizen-operations) covers citizen access. A JWT alone does not describe how the calling BB authenticates. For a service using client credentials, describe that flow even when a separate authorisation server issues the token.
+
+**Example (informative).** An operation accepts either a citizen token or a service token. Define `citizenOAuth` with the authorisation code flow and `serviceOAuth` with client credentials. List the alternatives separately. Putting both schemes in one entry would require both credentials.
+
+```yaml
+security:
+  - citizenOAuth: [bb:example:item:read]
+  - serviceOAuth: [bb:example:item:read]
+```
+
 For calls through the Information Mediator, the GovStack shared component library has yet to define a service-to-service security scheme and a client-identification header. Until then, the BB defines the scheme locally.
 
 Once the library (`govstack-openapi-common.yaml` in the govstack-api-common repository) defines both, the BB specification **SHOULD** use `$ref` to reference the shared definition in a vendored copy instead of defining its own. See [§2 good practice](../part-a/2-openapi-document-standards.md#vendor-the-shared-common-schemas).
@@ -79,6 +89,8 @@ The linter warns if OpenAPI declares neither `mutualTLS` nor `oauth2` with a `cl
 For each operation that uses scopes for authorisation, the specification **MUST** document the OAuth scope strings and give them a namespace that prevents collisions between BBs.
 
 An API that uses verified token claims instead of scopes **MUST** document the required claims and accepted values for each operation. It **MUST NOT** declare scopes it does not enforce.
+
+For an HTTP bearer scheme, use `security: [{bearerAuth: []}]` when no roles are listed. In [OpenAPI 3.1](https://spec.openapis.org/oas/v3.1.2.html#security-requirement-object), entries in a bearer scheme’s array name roles. Only OAuth 2.0 and OpenID Connect arrays express scopes. Describe any enforced scopes or verified claims in the operation description.
 
 New GovStack scopes **SHOULD** use `bb:{bb-code}:{resource}:{action}`. The `{bb-code}` segment is the BB's single registered code per [§9.11](../part-c/9-json-conventions-and-naming.md#911-single-registered-bb-code).
 

@@ -1,12 +1,12 @@
 import { isObject } from './lib/util.js';
 
 const METHODS = ['get', 'put', 'post', 'delete', 'patch', 'options', 'head', 'trace'];
-const SUCCESS_STATUS = /^2\d{2}$/;
+const SUCCESS_STATUS = /^2(?:\d{2}|XX)$/;
 
 /**
  * s18-deprecatedHeaders — guide 18.5: operations marked `deprecated: true`
- * MUST return a Deprecation header (RFC 9745) and a Sunset header (RFC 8594)
- * on their 2xx responses.
+ * MUST return a Deprecation header (RFC 9745) and a migration Link
+ * on their 2xx responses. Sunset applies only if removal is planned.
  *
  * `given` should be `$.paths`. Walks operations directly (rather than
  * filtering via a `given` JSONPath filter chained after a bracketed method
@@ -39,17 +39,17 @@ export default function deprecatedHeaders(targetVal, options, context) {
           ? Object.keys(response.headers).map((h) => h.toLowerCase())
           : [];
         const here = [...base, pathKey, method, 'responses', status];
-        if (!headers.includes('deprecation')) {
-          results.push({
-            message: `${status} response of deprecated operation "${method.toUpperCase()} ${pathKey}" must declare a "Deprecation" header`,
-            path: here,
-          });
+        const subject = `${status} response of deprecated operation "${method.toUpperCase()} ${pathKey}"`;
+        if (options?.sunset) {
+          if (!headers.includes('sunset')) {
+            results.push({ message: `${subject} must declare a "Sunset" header if removal is planned`, path: here });
+          }
+          continue;
         }
-        if (!headers.includes('sunset')) {
-          results.push({
-            message: `${status} response of deprecated operation "${method.toUpperCase()} ${pathKey}" must declare a "Sunset" header`,
-            path: here,
-          });
+        for (const name of ['Deprecation', 'Link']) {
+          if (!headers.includes(name.toLowerCase())) {
+            results.push({ message: `${subject} must declare a "${name}" header`, path: here });
+          }
         }
       }
     }

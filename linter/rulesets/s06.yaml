@@ -29,14 +29,13 @@ rules:
       field: requestBody
       function: undefined
 
-  # 6.4 [M+R] — PATCH request bodies MUST use application/merge-patch+json;
-  # the RFC 6902 application/json-patch+json media type MAY additionally be
-  # present. Plain application/json (a common mistake, treating PATCH like
+  # 6.4 [M+R] — Accept both registered patch formats named in the guide.
+  # Plain application/json (a common mistake, treating PATCH like
   # PUT) is explicitly forbidden. Other/exotic media types are not
   # enumerated here (not decidable which ones are "wrong" in general), so
   # this forbid list is illustrative, not exhaustive.
   govstack-6.4:
-    description: "PATCH request bodies should use application/merge-patch+json by default (guide 6.4, [M+R])."
+    description: "PATCH request bodies should declare a registered patch format (guide 6.4, [M+R])."
     message: "[6.4][M+R] {{error}}"
     documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-b/6-http-methods.md#64-patch-uses-a-registered-patch-format
     severity: warn
@@ -45,7 +44,7 @@ rules:
     then:
       function: mediaTypeExpected
       functionOptions:
-        require: ['application/merge-patch\+json']
+        requireOneOf: ['^application/merge-patch\+json$', '^application/json-patch\+json$']
         forbid: ['^application/json$']
 
   # Advice, at most warn: 6.5 is a good-practice item on the chapter 6 page, not a rule.

@@ -42,7 +42,11 @@ SKIP_LINK_PREFIXES = ("http://", "https://", "mailto:")
 
 # Markdown files, relative to the book root, that belong to the repository and
 # are not published as site pages.
-REPOSITORY_ONLY_FILES = ("CONTRIBUTING.md",)
+REPOSITORY_ONLY_FILES = (
+    "CONTRIBUTING.md",
+    "examples/framework/README.md",
+    "examples/framework/modules/core/functionalities/read-item.md",
+)
 
 def iter_markdown_links(line):
     """Yield (target, column) for every `[text](target)` link on a line.

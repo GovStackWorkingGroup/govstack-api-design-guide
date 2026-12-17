@@ -80,13 +80,13 @@ rules:
         surface: asyncapi
 
   # 18.5 [M+R] — deprecated OpenAPI operations MUST return a Deprecation
-  # header (RFC 9745) and a Sunset header (RFC 8594). Checked on 2xx
+  # header (RFC 9745) and a migration Link. Checked on 2xx
   # responses (the primary success contract); the RFC 9745/8594 structured-
   # field VALUE syntax is not checkable from a static header declaration, only
   # the headers' presence is. Given is the whole paths object rather than a
   # filtered operation list — see the functions: comment above for why.
   govstack-18.5:
-    description: "deprecated operations must declare Deprecation and Sunset response headers (guide 18.5, [M+R])."
+    description: "deprecated operations must declare Deprecation and Link response headers (guide 18.5, [M+R])."
     message: "[18.5][M+R] {{error}}"
     documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-d/18-compatibility-and-lifecycle.md#185-deprecation-and-sunset-headers
     severity: error
@@ -94,6 +94,17 @@ rules:
     given: $.paths
     then:
       function: s18-deprecatedHeaders
+
+  govstack-18.5-sunset:
+    description: "Check Sunset when removal is planned (guide 18.5, [M+R])."
+    message: "[18.5][M+R] {{error}}"
+    documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-d/18-compatibility-and-lifecycle.md#185-deprecation-and-sunset-headers
+    severity: warn
+    formats: [oas3_1]
+    given: $.paths
+    then:
+      function: s18-deprecatedHeaders
+      functionOptions: { sunset: true }
 
   # Draft events profile: 18.7 lives in profile-events/, not in the core guide.
   # 18.7 [M+R] — AsyncAPI channels/operations/messages that declare

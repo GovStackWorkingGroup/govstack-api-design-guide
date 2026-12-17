@@ -15,6 +15,7 @@ its page's number in either set. A page may hold no numbered rules.
   * `rules.yaml`   - one structured entry per rule (id, class, level, kinds,
                      surface, page, anchor, and rule text): core rules under
                      `rules`, draft profile rules under `profile_rules`.
+                     Chapter 20 links are listed separately under `conventions`.
   * `all-rules.md` - a human-facing "rules at a glance" page with one linked
                      list per section, core first, then the draft profile.
                      Its introduction lists the core rules that apply only to
@@ -632,7 +633,24 @@ def yaml_rule_list(key, rules):
     return lines
 
 
-def render_rules_yaml(rules, profile_rules=()):
+def collect_conventions(book_root):
+    """Use the published Chapter 20 anchors as stable convention identifiers."""
+    page = "part-e/20-conformance-and-validation.md"
+    lines = (book_root / page).read_text(encoding="utf-8").splitlines()
+    conventions = []
+    for idx in indices_outside_fences(lines):
+        if not lines[idx].startswith("### "):
+            continue
+        heading = ANCHORED_HEADING_RE.fullmatch(lines[idx][1:])
+        if not heading or heading["href"] != heading["id"]:
+            raise BuildError(f"{page}:{idx + 1}: expected an anchored repository convention")
+        conventions.append({"id": heading["id"], "title": heading["text"], "page": page})
+    if not conventions or len({item["id"] for item in conventions}) != len(conventions):
+        raise BuildError(f"{page}: missing or duplicate repository conventions")
+    return conventions
+
+
+def render_rules_yaml(rules, profile_rules=(), conventions=()):
     lines = [
         "# GENERATED FILE. DO NOT HAND-EDIT.",
         "# Regenerate with: python3 tools/build_rules_index.py",
@@ -646,8 +664,19 @@ def render_rules_yaml(rules, profile_rules=()):
         f"rule_count: {len(rules)}",
         f"profile_rule_count: {len(profile_rules)}",
     ]
+    if conventions:
+        lines.append(f"convention_count: {len(conventions)}")
     lines += yaml_rule_list("rules", rules)
     lines += yaml_rule_list("profile_rules", profile_rules)
+    if conventions:
+        lines.append("conventions:")
+    for entry in conventions:
+        lines.extend([
+            f"- id: {js(entry['id'])}",
+            f"  title: {js(entry['title'])}",
+            f"  page: {entry['page']}",
+            f"  anchor: {entry['id']}",
+        ])
     return "\n".join(lines) + "\n"
 
 
@@ -689,7 +718,7 @@ def all_rules_intro(rules, profile_rules):
     return paragraphs
 
 
-def render_all_rules_md(page_infos, profile_page_infos=()):
+def render_all_rules_md(page_infos, profile_page_infos=(), conventions=()):
     rules = [rule for info in page_infos for rule in info["rules"]]
     profile_rules = [rule for info in profile_page_infos for rule in info["rules"]]
     lines = [
@@ -704,6 +733,12 @@ def render_all_rules_md(page_infos, profile_page_infos=()):
     ]
     for paragraph in all_rules_intro(rules, profile_rules):
         lines += [paragraph, ""]
+    if conventions:
+        lines.extend(["## Repository conventions", "",
+                      "Check these conventions for your repository layout as well as the numbered rules.", ""])
+        for entry in conventions:
+            lines.append(f"- [{entry['title']}]({entry['page']}#{entry['id']})")
+        lines.append("")
     lines += all_rules_lists(page_infos, "##")
     if profile_rules:
         lines.append(f"## {PROFILE_TITLE}")
@@ -719,9 +754,10 @@ def render_all_rules_md(page_infos, profile_page_infos=()):
 
 def render_targets(book_root, rules, page_infos, profile_rules, profile_page_infos):
     """The generated files and their content, in write order."""
+    conventions = collect_conventions(book_root)
     return [
-        (book_root / "rules.yaml", render_rules_yaml(rules, profile_rules)),
-        (book_root / "all-rules.md", render_all_rules_md(page_infos, profile_page_infos)),
+        (book_root / "rules.yaml", render_rules_yaml(rules, profile_rules, conventions)),
+        (book_root / "all-rules.md", render_all_rules_md(page_infos, profile_page_infos, conventions)),
     ]
 
 

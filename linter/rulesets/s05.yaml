@@ -54,9 +54,7 @@ rules:
   # POST /v1/operations/{operationId}/cancel and 16.11 mandates
   # .../subscriptions/{subscriptionId}/rotate-secret (three raw segments, two
   # non-param levels), so params must be skipped when counting depth.
-  # Fixed identifiers are also skipped when evidenced by matching Digital
-  # Registries collection metadata. Undeclared
-  # fixed IDs still need review. This partial check retains SHOULD-level warn.
+  # Literal identifiers count as levels and require reviewer judgment.
   govstack-5.4:
     description: "Good practice, not a rule: path hierarchy should have at most two levels of nesting after /v{N}/ (guide chapter 5 good practice)."
     message: "[advice] {{error}}"

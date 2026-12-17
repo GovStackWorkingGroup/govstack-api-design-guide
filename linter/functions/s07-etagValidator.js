@@ -2,6 +2,14 @@ import { isObject } from './lib/util.js';
 import { collectionShape } from './lib/collectionShape.js';
 import responseHeaderRequired from './responseHeaderRequired.js';
 
+function declaresNoStore(headers) {
+  const header = Object.entries(headers ?? {}).find(([name]) => name.toLowerCase() === 'cache-control')?.[1];
+  const schema = header?.schema;
+  const values = schema?.const !== undefined ? [schema.const] : schema?.enum;
+  return Array.isArray(values) && values.length > 0 && values.every(value =>
+    typeof value === 'string' && value.split(',').some(part => part.trim().toLowerCase() === 'no-store'));
+}
+
 /**
  * s07-etagValidator — proxy for the chapter 7 good practice on ETag and If-None-Match: a GET that returns a single
  * resource SHOULD declare an ETag header on its 200 response and a 304
@@ -22,15 +30,18 @@ import responseHeaderRequired from './responseHeaderRequired.js';
 export default function etagValidator(targetVal, options, context) {
   if (!isObject(targetVal) || !isObject(targetVal.responses)) return;
   const base = context && Array.isArray(context.path) ? context.path : [];
+  if (declaresNoStore(targetVal.responses['200']?.headers)) return;
   const content = targetVal.responses['200']?.content;
   const schemas = isObject(content)
     ? Object.values(content).filter(isObject).map((media) => media.schema)
     : [];
   if (schemas.some((schema) => collectionShape(schema).isCollection)) return;
 
-  return responseHeaderRequired(
+  // Keep advice on each operation even if several use the same response.
+  const findings = responseHeaderRequired(
     targetVal.responses,
     { status: '200', headers: ['ETag'], alsoRequireStatus: '304' },
     { path: [...base, 'responses'] },
   );
+  return findings?.map(finding => ({ ...finding, path: base }));
 }

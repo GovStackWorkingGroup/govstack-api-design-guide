@@ -1,0 +1,168 @@
+openapi: 3.1.0
+info:
+  title: Example Item API
+  version: 1.0.0-draft
+  description: >-
+    Illustrative read-only API for calls between Building Blocks. Items contain
+    no personal data. Keep personal data out of URLs, headers and errors.
+    The default response language is English (en). Only errors contain human-readable text.
+  contact:
+    name: Example maintainers
+    url: https://example.org/support
+  x-govstack-api-guide:
+    version: 0.4.0-draft
+    rulesetVersion: 0.4.0-draft
+servers:
+  - url: https://api.example.org
+    description: Non-production example gateway.
+security:
+  - service: [bb:example:item:read]
+paths:
+  /v1/items/{itemId}:
+    get:
+      operationId: retrieveItem
+      x-govstack-pii: false
+      summary: Read an item
+      description: Returns the identifier and creation time of one item.
+      tags: [Items]
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          description: Opaque server-generated item identifier.
+          schema: { type: string, format: uuid }
+        - name: traceparent
+          in: header
+          description: Propagate valid W3C Trace Context or create a new context if missing or invalid.
+          schema: { type: string, pattern: '^[0-9a-f]{2}-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$' }
+        - name: If-None-Match
+          in: header
+          description: Return 304 if the current entity tag matches.
+          schema: { type: string }
+      responses:
+        '200':
+          description: The requested item.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Item' }
+              example: { itemId: 123e4567-e89b-42d3-a456-426614174000, createdAt: '2026-01-01T00:00:00Z' }
+        '304':
+          description: The item is unchanged.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+        '400':
+          description: Malformed item identifier.
+          headers:
+            Content-Language: { $ref: '#/components/headers/ContentLanguage' }
+            Cache-Control: { $ref: '#/components/headers/CacheControl' }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              example:
+                type: https://govstack.global/problems/example/invalid-identifier
+                title: Malformed item identifier
+                status: 400
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '401':
+          description: Missing or invalid access token.
+          headers:
+            Content-Language: { $ref: '#/components/headers/ContentLanguage' }
+            Cache-Control: { $ref: '#/components/headers/CacheControl' }
+            WWW-Authenticate: { description: Bearer challenge., schema: { type: string, const: Bearer } }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              example:
+                type: https://govstack.global/problems/example/authentication-required
+                title: Missing or invalid access token
+                status: 401
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '403':
+          description: Insufficient read permission.
+          headers:
+            Content-Language: { $ref: '#/components/headers/ContentLanguage' }
+            Cache-Control: { $ref: '#/components/headers/CacheControl' }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              example:
+                type: https://govstack.global/problems/example/permission-denied
+                title: Insufficient read permission
+                status: 403
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '404':
+          description: Item not found.
+          headers:
+            Content-Language: { $ref: '#/components/headers/ContentLanguage' }
+            Cache-Control: { $ref: '#/components/headers/CacheControl' }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              example:
+                type: https://govstack.global/problems/example/item-not-found
+                title: Item not found
+                status: 404
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        '500':
+          description: Internal server error.
+          headers:
+            Content-Language: { $ref: '#/components/headers/ContentLanguage' }
+            Cache-Control: { $ref: '#/components/headers/CacheControl' }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              example:
+                type: https://govstack.global/problems/example/internal-error
+                title: Internal server error
+                status: 500
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+components:
+  securitySchemes:
+    service:
+      type: oauth2
+      description: >-
+        Confidential clients authenticate at the token endpoint. Accept only access
+        tokens issued by https://id.example.org for audience https://api.example.org.
+      flows:
+        clientCredentials:
+          tokenUrl: https://id.example.org/token
+          scopes:
+            bb:example:item:read: Read one item.
+  headers:
+    ETag:
+      description: Strong validator for the item representation.
+      schema: { type: string }
+    ContentLanguage:
+      description: Language of the problem title.
+      required: true
+      schema: { type: string, const: en }
+    CacheControl:
+      description: Prevent storage of errors.
+      required: true
+      schema: { type: string, const: no-store }
+  schemas:
+    Item:
+      type: object
+      description: Metadata for a single item.
+      required: [itemId, createdAt]
+      properties:
+        itemId: { type: string, format: uuid, description: Opaque server-generated identifier. }
+        createdAt: { type: string, format: date-time, description: Creation time in UTC. }
+    Problem:
+      type: object
+      description: RFC 9457 problem details without personal data or internal diagnostics.
+      required: [type, title, status, traceId]
+      properties:
+        type:
+          type: string
+          format: uri
+          description: Stable problem type.
+          pattern: '^https://govstack\.global/problems/example/[a-z][a-z0-9]*(?:-[a-z0-9]+)*$'
+        title: { type: string, description: Short summary in English. }
+        status: { type: integer, minimum: 400, maximum: 599, description: HTTP response status. }
+        traceId:
+          type: string
+          description: Trace ID from the effective traceparent.
+          pattern: '^(?!0{32}$)[0-9a-f]{32}$'

@@ -114,7 +114,7 @@ rules:
   # Reports against rule 9.2 [M]. The check keeps its 9.7 name: that content is part of rule 9.2.
   # 9.7 [M] — PROXY (bucket B), SHOULD -> info. Flags string enum members that are
   # not SCREAMING_SNAKE_CASE, minus the carve-outs the rule lists (BCP 47 tags,
-  # reverse-DNS error codes and event types, x-govstack-* vocabularies, health
+  # reverse-DNS error codes and event types, JOSE/COSE names, health
   # status, §12.7 sort keys and §12.10 field-selection names). Selector enums
   # are recognised only when reached from an actual request query parameter or
   # body. A few genuine violations that happen to look ISO-like are missed.
@@ -124,9 +124,10 @@ rules:
     documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-c/9-json-conventions-and-naming.md#92-camelcase-field-names
     severity: info
     formats: [oas3_1]
-    given: $.components.schemas[*]
+    given: "#DataSchemas"
     then:
       function: s09-enumCasing
+      functionOptions: { reusableAdviceOnly: true }
 
   # 9.8 [M] — response resource schemas MUST NOT set additionalProperties: false at
   # the top level (it blocks forward-compatible field additions). Checks the
@@ -152,21 +153,23 @@ rules:
 
   # Reports against rule 9.8 [M]. The check keeps its 9.9 name: that content is part of rule 9.8.
   # 9.9 [R] — PROXY (bucket B), SHOULD -> info. Flags closed string enums with
-  # no x-extensible-enum annotation and no UNKNOWN/OTHER fallback member.
+  # no UNKNOWN/OTHER fallback, non-array x-extensible-enum annotations,
+  # and enum declarations paired with x-extensible-enum.
   # Request-only `sort` and `fields` selectors are exempt because accepting a
   # new input is compatible; schemas emitted in responses, callbacks, webhooks,
   # or messages are not exempt.
   # CANNOT tell whether other sets are "expected to grow", so truly-fixed enums
-  # that §9.9 permits are also flagged; reviewer judgement required (hence info).
+  # that §9.8 permits are also flagged; reviewer judgement required (hence info).
   govstack-9.9:
     description: "Growing-set fields should not be closed enums without an escape hatch (guide 9.8, [M], proxy)."
     message: "[9.8][M] {{error}}"
     documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-c/9-json-conventions-and-naming.md#98-forward-compatible-schemas
     severity: info
-    formats: [oas3_1]
-    given: $.components.schemas[*]
+    formats: [oas3_1, aas3]
+    given: "#DataSchemas"
     then:
       function: s09-closedEnum
+      functionOptions: { reusableAdviceOnly: true }
 
   # 9.11 [M+R] — PROXY (bucket B), MUST -> warn. IN-DOCUMENT scope only: checks
   # that BB codes embedded in OAuth scopes / reverse-DNS identifiers match the

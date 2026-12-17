@@ -22,6 +22,22 @@ const enforce = process.env.COVERAGE_ENFORCE === '1';
 const opts = enforce ? {} : { skip: 'set COVERAGE_ENFORCE=1 to run coverage drift checks' };
 
 const CORE_RULE_COUNT = 56;
+test('the generated convention links match the driver catalogue', opts, () => {
+  const { conventions } = loadCatalogue();
+  assert.deepEqual(conventions?.map(c => c.id), loadCoverage().conventions.map(c => c.id));
+  for (const { id, title, page, anchor } of conventions) {
+    assert.equal(anchor, id);
+    assert.ok(readFileSync(resolve(LINTER_DIR, '..', page), 'utf8').includes(`### ${title} <a href="#${id}"`));
+  }
+});
+
+test('the composite action forwards an optional layout without changing default discovery', () => {
+  const action = YAML.parse(readFileSync(join(LINTER_DIR, 'action.yml'), 'utf8'));
+  assert.equal(action.inputs.layout?.default, '');
+  const step = action.runs.steps.at(-1);
+  assert.equal(step.env.LAYOUT, '${{ inputs.layout }}');
+  assert.match(step.run, /if \[\[ -n "\$LAYOUT" \]\]; then\s+args\+=\(--layout "\$LAYOUT"\)/);
+});
 const PROFILE_RULE_COUNT = 36;
 const CHECKED_STATUSES = new Set(['implemented', 'partial-proxy', 'strict-only']);
 

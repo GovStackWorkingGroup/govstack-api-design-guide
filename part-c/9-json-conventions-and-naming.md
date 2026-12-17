@@ -47,7 +47,7 @@ Enum values whose format is fixed elsewhere keep their defined casing. This appl
 <!-- verification:start -->
 **Verification:** Partial linter check.
 
-The linter reports an error for query parameter names outside lower camelCase on operations and path items. It warns when OpenAPI body or AsyncAPI payload property names break camelCase or contain whitespace or non-ASCII characters. For string enums in reusable schemas it reports departures from SCREAMING_SNAKE_CASE as information. It skips request-only field selection and sort key enums, language tags, reverse-DNS identifiers, media types and listed JOSE and COSE names. The linter cannot identify names from external standards. A reviewer confirms those names and checks other IANA-registered values. A conflicting query parameter name from an external standard needs a declared exception.
+The linter reports an error for query parameter names outside lower camelCase on operations and path items. It warns when OpenAPI body or AsyncAPI payload property names break camelCase or contain whitespace or non-ASCII characters. For string values in `enum` and `x-extensible-enum` in reusable schemas it reports departures from SCREAMING_SNAKE_CASE as information. It skips path-only enums, conditional tests, restrictions on an already open property, request-only field selection and sort key enums, language tags, reverse-DNS identifiers, media types and listed JOSE and COSE names. The linter cannot identify names from external standards. A reviewer confirms those names and checks other IANA-registered values. A conflicting query parameter name from an external standard needs a declared exception.
 <!-- verification:end -->
 
 ## 9.8 Allow clients to ignore unknown fields and enum values <a href="#98-forward-compatible-schemas" id="98-forward-compatible-schemas"></a>
@@ -79,7 +79,7 @@ The representation schema determines how objects and arrays nest. The shallow UR
 <!-- verification:start -->
 **Verification:** Partial linter check.
 
-The linter flags `additionalProperties: false` at the top level of OpenAPI response bodies. It allows closed request schemas and nested objects. It reports an informational finding for reusable string enums without `x-extensible-enum` or a fallback such as `UNKNOWN`. It skips request-only field selection and sort key enums. A reviewer checks emitted event schemas and which sets can stay closed. Client tests check that unknown fields and enum values are safe to ignore.
+The linter flags `additionalProperties: false` at the top level of OpenAPI response bodies. It allows closed request schemas and nested objects. It flags an `x-extensible-enum` that is not an array or appears alongside `enum`. It reports an informational finding for reusable string enums without a fallback such as `UNKNOWN`. A fallback does not make a closed schema accept new values. It skips path-only enums, conditional tests, restrictions on an already open property, request-only field selection and sort key enums. A reviewer checks emitted event schemas and which sets can stay closed. Client tests check that unknown fields and enum values are safe to ignore.
 <!-- verification:end -->
 
 ## 9.11 Use one registered code for each Building Block <a href="#911-single-registered-bb-code" id="911-single-registered-bb-code"></a>

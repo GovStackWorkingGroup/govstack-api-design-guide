@@ -135,6 +135,7 @@ rules:
   govstack-18.2-asyncapi: info
   govstack-18.2-openapi: info
   govstack-18.5: info
+  govstack-18.5-sunset: info
   govstack-18.7: info
   govstack-18.7-description: info
   govstack-19.4-asyncapi: info

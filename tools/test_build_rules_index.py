@@ -573,8 +573,20 @@ class RuleSetTests(unittest.TestCase):
         intro = self.intro_of(render_all_rules_md(page_infos))
         self.assertIn("1 core rule.", intro)
 
+    def test_both_indexes_link_the_six_conventions_outside_numbered_rules(self):
+        root = Path(__file__).resolve().parents[1]
+        (rules, pages), (profile, profile_pages) = collect(root)
+        (_, catalogue), (_, overview) = render_targets(root, rules, pages, profile, profile_pages)
+        self.assertIn("convention_count: 6\n", catalogue[:800])
+        conventions = catalogue.split("\nconventions:\n")[1]
+        ids = re.findall(r'^- id: "([^"]+)"', conventions, re.M)
+        self.assertEqual(len(set(ids)), 6)
+        self.assertIn("functional-requirement-traceability", ids)
+        for slug in ids:
+            self.assertIn(f"(part-e/20-conformance-and-validation.md#{slug})", overview)
+
     def test_generated_outputs_are_rules_yaml_and_all_rules_only(self):
-        root = Path("/book")
+        root = Path(__file__).resolve().parents[1]
         (rules, page_infos), (profile_rules, profile_infos) = self.collect_book()
         targets = render_targets(root, rules, page_infos, profile_rules, profile_infos)
         self.assertEqual([path.name for path, _content in targets],

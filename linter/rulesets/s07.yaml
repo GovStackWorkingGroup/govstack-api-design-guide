@@ -67,7 +67,7 @@ rules:
     documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-b/7-http-status-codes.md#714-all-status-codes-declared
     severity: error
     formats: [oas3_1]
-    given: "$.paths[*][get,put,post,delete,patch].responses"
+    given: "$.paths[*][get,put,post,delete,patch,head,options,trace].responses"
     then:
       function: responseHeaderRequired
       functionOptions:

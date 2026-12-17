@@ -8,17 +8,17 @@ info:
     url: https://example.org/contact
 paths:
   /messages:
+    parameters:
+      - name: Accept-Language
+        in: header
+        required: false
+        schema:
+          type: string
     get:
       operationId: listMessages
       summary: List messages
       description: List localised messages.
       tags: [messages]
-      parameters:
-        - name: Accept-Language
-          in: header
-          required: false
-          schema:
-            type: string
       responses:
         "200":
           description: OK

@@ -1,0 +1,12 @@
+openapi: 3.1.0
+info: { title: Migration, version: 1.0.0 }
+paths:
+  /v1/items:
+    get:
+      deprecated: true
+      responses:
+        '2XX':
+          description: OK
+          headers:
+            Deprecation: { schema: { type: string } }
+            Link: { schema: { type: string } }

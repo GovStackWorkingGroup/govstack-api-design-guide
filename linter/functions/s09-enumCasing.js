@@ -1,16 +1,16 @@
-import { walkSchema } from './lib/schemaWalk.js';
+import { walkSchema, ENUM_WALK, isReusableSchema } from './lib/schemaWalk.js';
 import { isObject, toRegExp } from './lib/util.js';
-import { isSelectorEnum } from './lib/requestOnlySelectors.js';
+import { isSelectorEnum, isPathOnlyEnum } from './lib/requestOnlySelectors.js';
 
 /**
  * s09-enumCasing — PROXY for §9.2 (SCREAMING_SNAKE_CASE enum values). Flags
- * string `enum` members that are not SCREAMING_SNAKE_CASE, minus the carve-outs
+ * string `enum` and `x-extensible-enum` members outside SCREAMING_SNAKE_CASE, minus the carve-outs
  * §9.2 lists for values whose form is fixed by another rule or an external
  * standard:
  *
  *   - BCP 47 language tags, reverse-DNS identifiers (error codes, event types),
  *     and media types, matched by `allowPattern`;
- *   - the GovStack x-govstack-* extension vocabularies and the JOSE/COSE
+ *   - the JOSE/COSE
  *     algorithm and curve names that are not already SCREAMING_SNAKE_CASE,
  *     listed in `allowValues`.
  *
@@ -31,7 +31,8 @@ import { isSelectorEnum } from './lib/requestOnlySelectors.js';
  * named `fields`.
  *
  * An enum under `not` lists excluded values, not a vocabulary, so `not`
- * subtrees are skipped.
+ * subtrees are skipped. Conditional predicates and proven narrowings of
+ * open fields do not introduce vocabularies. Path-only identifiers are skipped.
  *
  * `given` should select a schema (e.g. `$.components.schemas[*]`). Cycle-safe.
  *
@@ -39,7 +40,7 @@ import { isSelectorEnum } from './lib/requestOnlySelectors.js';
  *   pattern      {string} regex an enum value MUST match (default SCREAMING_SNAKE).
  *   allowPattern {string} regex of always-allowed values (default ISO-ish codes).
  *   allowValues  {string[]} literal always-allowed values (default: the
- *                           x-govstack-* and JOSE/COSE vocabularies below).
+ *                           JOSE/COSE values below).
  *
  * @param {unknown} targetVal - a JSON Schema.
  * @param {object} [options]
@@ -82,19 +83,22 @@ export default function s09EnumCasing(targetVal, options, context) {
   const results = [];
 
   walkSchema(targetVal, (node, path) => {
-    if (!Array.isArray(node.enum)) return;
+    const key = Array.isArray(node.enum) ? 'enum' : 'x-extensible-enum';
+    if (!Array.isArray(node[key])) return;
+    if (opts.reusableAdviceOnly && !isReusableSchema(context, [...base, ...path])) return;
+    if (isPathOnlyEnum(context, node)) return;
     if (isSelectorEnum(context, node)) return;
-    node.enum.forEach((value, i) => {
+    node[key].forEach((value, i) => {
       if (typeof value !== 'string' || value.length === 0) return;
       if (pattern.test(value)) return;
       if (allowValues.has(value)) return;
       if (allowRe && allowRe.test(value)) return;
       results.push({
         message: `enum value "${value}" should use SCREAMING_SNAKE_CASE (e.g. ACTIVE, PENDING_REVIEW)`,
-        path: [...base, ...path, 'enum', i],
+        path: [...base, ...path, key, i],
       });
     });
-  }, { skipKeys: ['not'] });
+  }, ENUM_WALK);
 
   return results.length ? results : undefined;
 }

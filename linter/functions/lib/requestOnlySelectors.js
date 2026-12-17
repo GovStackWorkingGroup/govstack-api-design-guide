@@ -9,7 +9,7 @@ const analysisCache = new WeakMap();
 function collectSelectorEnums(schema, selectorEnums, seen = new WeakSet()) {
   if (!isObject(schema) || seen.has(schema)) return;
   seen.add(schema);
-  if (Array.isArray(schema.enum)) selectorEnums.add(schema);
+  if (Array.isArray(schema.enum) || Array.isArray(schema['x-extensible-enum'])) selectorEnums.add(schema);
 
   for (const key of ['allOf', 'anyOf', 'oneOf', 'prefixItems']) {
     if (!Array.isArray(schema[key])) continue;
@@ -33,17 +33,24 @@ function collectParameterSelector(parameter, selectorEnums) {
   collectSelectorEnums(parameter.schema, selectorEnums);
 }
 
-function collectRequestSelectors(pathItem, selectorEnums) {
+function collectRequestSelectors(pathItem, selectorEnums, pathEnums, otherInputs) {
+  function collectParameter(parameter) {
+    if (!isObject(parameter)) return;
+    collectParameterSelector(parameter, selectorEnums);
+    if (parameter.in === 'path') collectSelectorEnums(parameter.schema, pathEnums);
+    else markEmittedSchema(parameter.schema, otherInputs);
+  }
   if (!isObject(pathItem)) return;
   for (const parameter of asArray(pathItem.parameters)) {
-    collectParameterSelector(parameter, selectorEnums);
+    collectParameter(parameter);
   }
   for (const method of METHODS) {
     const operation = pathItem[method];
     if (!isObject(operation)) continue;
     for (const parameter of asArray(operation.parameters)) {
-      collectParameterSelector(parameter, selectorEnums);
+      collectParameter(parameter);
     }
+    markRequestBody(operation.requestBody, otherInputs);
     if (!isObject(operation.requestBody?.content)) continue;
     for (const mediaType of Object.values(operation.requestBody.content)) {
       if (isObject(mediaType)) collectBodySelectors(mediaType.schema, selectorEnums);
@@ -53,7 +60,7 @@ function collectRequestSelectors(pathItem, selectorEnums) {
 
 function markEmittedSchema(schema, emittedEnums) {
   walkSchema(schema, (node) => {
-    if (Array.isArray(node.enum)) emittedEnums.add(node);
+    if (Array.isArray(node.enum) || Array.isArray(node['x-extensible-enum'])) emittedEnums.add(node);
   }, { skipKeys: ['not'] });
 }
 
@@ -106,20 +113,22 @@ function markPathEmissions(pathItem, emittedEnums, seenOutbound) {
 function analyze(context) {
   const inventory = context && context.documentInventory;
   if (!inventory || !isObject(inventory.resolved)) {
-    return { selectorEnums: new WeakSet(), emittedEnums: new WeakSet() };
+    return { selectorEnums: new WeakSet(), emittedEnums: new WeakSet(), pathEnums: new WeakSet(), otherInputs: new WeakSet() };
   }
   if (analysisCache.has(inventory)) return analysisCache.get(inventory);
 
   const document = inventory.resolved;
   const selectorEnums = new WeakSet();
   const emittedEnums = new WeakSet();
-  const result = { selectorEnums, emittedEnums };
+  const pathEnums = new WeakSet();
+  const otherInputs = new WeakSet();
+  const result = { selectorEnums, emittedEnums, pathEnums, otherInputs };
   analysisCache.set(inventory, result);
 
   if (isObject(document.paths)) {
     const seenOutbound = new WeakSet();
     for (const pathItem of Object.values(document.paths)) {
-      collectRequestSelectors(pathItem, selectorEnums);
+      collectRequestSelectors(pathItem, selectorEnums, pathEnums, otherInputs);
       markPathEmissions(pathItem, emittedEnums, seenOutbound);
     }
   }
@@ -150,4 +159,10 @@ export function isRequestOnlySelectorEnum(context, enumSchema) {
   if (!isObject(enumSchema)) return false;
   const { selectorEnums, emittedEnums } = analyze(context);
   return selectorEnums.has(enumSchema) && !emittedEnums.has(enumSchema);
+}
+
+/** A path value can also be used as a state or category elsewhere. */
+export function isPathOnlyEnum(context, node) {
+  const { pathEnums, otherInputs, emittedEnums } = analyze(context);
+  return pathEnums.has(node) && !otherInputs.has(node) && !emittedEnums.has(node);
 }

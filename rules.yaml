@@ -9,6 +9,7 @@ guide: GovStack Cross-BB API Design Guide
 version: 0.4.0-draft
 rule_count: 56
 profile_rule_count: 36
+convention_count: 6
 rules:
 - id: "2.1"
   title: "Use a supported OpenAPI 3.1 version"
@@ -171,7 +172,7 @@ rules:
   surface: OpenAPI
   page: part-b/7-http-status-codes.md
   anchor: 75-400-for-malformed-requests
-  text: "An operation that accepts input in the path, query, headers or body **MUST** declare `400 Bad Request` for malformed input, input the server cannot parse or input with an invalid structure.\nIf a well-formed request violates a domain rule or another semantic constraint, the operation **SHOULD** return `422 Unprocessable Content` (RFC 9110, formerly \"Unprocessable Entity\").\nFor the use of `422` when a client reuses an idempotency key with a different request, see the CFR proposal."
+  text: "An operation that accepts input in the path, query, headers or body **MUST** declare `400 Bad Request` for malformed input, input the server cannot parse or input with an invalid structure.\nCount a header only when the operation rejects malformed values. An invalid `traceparent` starts a new trace under §8.4, so that header alone does not require a `400` response.\nIf a well-formed request violates a domain rule or another semantic constraint, the operation **SHOULD** return `422 Unprocessable Content` (RFC 9110, formerly \"Unprocessable Entity\").\nFor the use of `422` when a client reuses an idempotency key with a different request, see the CFR proposal."
 - id: "7.14"
   title: "Declare every status code the operation can return"
   class: M
@@ -324,7 +325,7 @@ rules:
   surface: OpenAPI
   page: part-c/11-errors.md
   anchor: 114-field-level-errors-array
-  text: "If an HTTP request fails because of specific fields in its JSON body, the problem **MUST** report those field errors in an `errors` array. Each entry **MUST** include `pointer` (a JSON Pointer relative to the request body) and `message`. An entry **MUST NOT** include a field-level `code`. The enclosing problem's `type` identifies the problem class.\nFor failures unrelated to a field, the response omits `errors`. One example is an idempotency-key fingerprint mismatch, described in the CFR proposal.\nFor query, path, or header parameters, a BB **MAY** report field errors if its contract defines the JSON document the pointers refer to. Otherwise, it **MAY** describe the invalid parameter in `detail` and omit `errors`."
+  text: "If an HTTP request fails because of specific fields in its JSON body, the problem **MUST** report those field errors in an `errors` array. Each entry **MUST** include `pointer` (a JSON Pointer relative to the request body) and `message`. An entry **MUST NOT** include a field-level `code`. The enclosing problem's `type` identifies the problem class.\nUse `errors` for both structural errors (`400`) and domain violations (`422`) when you can identify the offending body fields. For malformed JSON that cannot be parsed, report the problem without field pointers.\nFor failures unrelated to a field, the response omits `errors`. One example is an idempotency-key fingerprint mismatch, described in the CFR proposal.\nFor query, path, or header parameters, a BB **MAY** report field errors if its contract defines the JSON document the pointers refer to. Otherwise, it **MAY** describe the invalid parameter in `detail` and omit `errors`."
 - id: "12.1"
   title: "Paginate collection responses"
   class: M+R
@@ -360,7 +361,7 @@ rules:
   surface: OpenAPI
   page: part-c/12-pagination-filtering-sorting.md
   anchor: 127-sort-parameter-convention
-  text: "If an API supports sorting, it **MUST** document the parameter, allowed fields, direction syntax, default order, and a stable tie-breaker.\nThe default parameter **SHOULD** be `sort`, with `field` for ascending order, `-field` for descending order, and commas between criteria."
+  text: "If an API supports sorting, it **MUST** document the parameter, allowed fields, direction syntax, default order, and a stable tie-breaker.\nThe default parameter **SHOULD** be `sort`, with `field` for ascending order, `-field` for descending order, and commas between criteria.\nFor a search or lookup with a JSON body, document the same ordering rules for the `sort` property. See the request example."
 - id: "12.8"
   title: "Filter with query parameters or a body-based search"
   class: M+R
@@ -378,7 +379,7 @@ rules:
   surface: OpenAPI
   page: part-c/12-pagination-filtering-sorting.md
   anchor: 1210-sparse-fieldsets-out-of-scope
-  text: "The query parameter `fields` selects top-level response properties and **MUST NOT** serve any other purpose.\nAn API that supports field selection **MUST** accept `fields` as a comma-separated list of top-level response property names. For a collection, the names refer to properties of each item. The API **MUST** return the selected properties and any properties it always includes, such as identifiers and pagination envelope members. For an unknown name, it **MUST** return `400` with a stable Problem `type`.\nSome representations separate identifiers and source metadata from a single payload member, for example `{ \"recordId\": ..., \"data\": { ... } }`. In this case, callers select top-level properties of that member (`data` in the example). The API **MUST** document which member callers can select from. It always returns the identifiers and other envelope members.\nField selection **MUST NOT** give callers access to data they are not authorised to see (§13). Field selection alone does not meet data-minimisation obligations.\nAn API **MAY** support `fields`. APIs that do so follow the TM Forum first-level `fields` convention. Nested projection and query languages such as JSONPath are outside the scope of this rule."
+  text: "The query parameter `fields` selects top-level response properties and **MUST NOT** serve any other purpose.\nAn API that supports field selection in the query string **MUST** accept `fields` as a comma-separated list of top-level response property names. For a collection, the names refer to properties of each item. The API **MUST** return the selected properties and any properties it always includes, such as identifiers and pagination envelope members. For an unknown name, it **MUST** return `400` with a stable Problem `type`.\nIn this example, return `400` for an unknown field, a malformed sort expression or a `fields` value of the wrong type. A valid selection that violates a domain rule follows §7.5.\nSome representations separate identifiers and source metadata from a single payload member, for example `{ \"recordId\": ..., \"data\": { ... } }`. In this case, callers select top-level properties of that member (`data` in the example). The API **MUST** document which member callers can select from. It always returns the identifiers and other envelope members.\nField selection **MUST NOT** give callers access to data they are not authorised to see (§13). Field selection alone does not meet data-minimisation obligations.\nAn API **MAY** support `fields`. APIs that do so follow the TM Forum first-level `fields` convention. Nested projection and query languages such as JSONPath are outside the scope of this rule."
 - id: "13.1"
   title: "Set default security for every operation"
   class: M
@@ -405,7 +406,7 @@ rules:
   surface: Universal
   page: part-d/13-authentication-and-authorisation.md
   anchor: 133-distinct-scheme-for-bb-to-bb-calls
-  text: "The specification **MUST** distinguish citizen-facing operations from calls between BBs. When a call between BBs crosses a service-to-service trust boundary, the operation **MUST** declare a distinct scheme for service-to-service authentication. This applies both to direct calls and to calls through an interoperability mediator.\n- In OpenAPI, the scheme **MUST** be `type: mutualTLS` or OAuth client credentials with confidential-client authentication. - In AsyncAPI, the scheme **MUST** be `type: X509`, OAuth client credentials, or a documented protocol-specific scheme such as SASL.\nOAuth access tokens **MUST** restrict the audience to the intended BB and the scope to the operation.\nSender-constrained access tokens under RFC 8705 or RFC 9449 **SHOULD** be used across an inter-BB trust boundary.\nFor calls through the Information Mediator, the GovStack shared component library has yet to define a service-to-service security scheme and a client-identification header. Until then, the BB defines the scheme locally.\nOnce the library (`govstack-openapi-common.yaml` in the govstack-api-common repository) defines both, the BB specification **SHOULD** use `$ref` to reference the shared definition in a vendored copy instead of defining its own. See §2 good practice."
+  text: "The specification **MUST** distinguish citizen-facing operations from calls between BBs. When a call between BBs crosses a service-to-service trust boundary, the operation **MUST** declare a distinct scheme for service-to-service authentication. This applies both to direct calls and to calls through an interoperability mediator.\n- In OpenAPI, the scheme **MUST** be `type: mutualTLS` or OAuth client credentials with confidential-client authentication. - In AsyncAPI, the scheme **MUST** be `type: X509`, OAuth client credentials, or a documented protocol-specific scheme such as SASL.\nOAuth access tokens **MUST** restrict the audience to the intended BB and the scope to the operation.\nSender-constrained access tokens under RFC 8705 or RFC 9449 **SHOULD** be used across an inter-BB trust boundary.\nThe resource-server exception in §13.2 covers citizen access. A JWT alone does not describe how the calling BB authenticates. For a service using client credentials, describe that flow even when a separate authorisation server issues the token.\nFor calls through the Information Mediator, the GovStack shared component library has yet to define a service-to-service security scheme and a client-identification header. Until then, the BB defines the scheme locally.\nOnce the library (`govstack-openapi-common.yaml` in the govstack-api-common repository) defines both, the BB specification **SHOULD** use `$ref` to reference the shared definition in a vendored copy instead of defining its own. See §2 good practice."
 - id: "13.4"
   title: "Document OAuth scopes or claims for each operation"
   class: M
@@ -414,7 +415,7 @@ rules:
   surface: Universal
   page: part-d/13-authentication-and-authorisation.md
   anchor: 134-namespaced-oauth-scopes
-  text: "For each operation that uses scopes for authorisation, the specification **MUST** document the OAuth scope strings and give them a namespace that prevents collisions between BBs.\nAn API that uses verified token claims instead of scopes **MUST** document the required claims and accepted values for each operation. It **MUST NOT** declare scopes it does not enforce.\nNew GovStack scopes **SHOULD** use `bb:{bb-code}:{resource}:{action}`. The `{bb-code}` segment is the BB's single registered code per §9.11."
+  text: "For each operation that uses scopes for authorisation, the specification **MUST** document the OAuth scope strings and give them a namespace that prevents collisions between BBs.\nAn API that uses verified token claims instead of scopes **MUST** document the required claims and accepted values for each operation. It **MUST NOT** declare scopes it does not enforce.\nFor an HTTP bearer scheme, use `security: [{bearerAuth: []}]` when no roles are listed. In OpenAPI 3.1, entries in a bearer scheme’s array name roles. Only OAuth 2.0 and OpenID Connect arrays express scopes. Describe any enforced scopes or verified claims in the operation description.\nNew GovStack scopes **SHOULD** use `bb:{bb-code}:{resource}:{action}`. The `{bb-code}` segment is the BB's single registered code per §9.11."
 - id: "13.5"
   title: "Send HTTP tokens in the Authorization header"
   class: M+R
@@ -513,7 +514,7 @@ rules:
   surface: Universal
   page: part-e/19-localisation.md
   anchor: 194-declare-the-response-language
-  text: "The specification **MUST** declare the default response language. A request for localised content **MUST** use the request language header for its surface. Each response or message with localised content **MUST** include the corresponding response language header.\nOn HTTP, `Content-Language` **MUST** identify the language actually selected. This can differ from the client's first preference. A cacheable HTTP response selected using `Accept-Language` **MUST** declare `Vary: Accept-Language`.\n| Surface | Request language | Response language | | --- | --- | --- | | HTTP (OpenAPI) | `Accept-Language` | `Content-Language` | | AsyncAPI messages | `acceptLanguage` | `contentLanguage` |\nFor cross-border exchanges, English **SHOULD** serve as the fallback unless deployment policy or law sets another default.\nLocalised content is human-readable text such as error `title` and `detail`, enum display labels and free-text status messages. A deployment offering one language declares that language as its default and identifies it in responses.\nFor proposed runtime behaviour, including which content is never translated, see the CFR proposal and its companion."
+  text: "The specification **MUST** declare the default response language. A request for localised content **MUST** use the request language header for its surface. Each response or message with localised content **MUST** include the corresponding response language header.\nOn HTTP, `Content-Language` **MUST** identify the language actually selected. This can differ from the client's first preference. A cacheable HTTP response selected using `Accept-Language` **MUST** declare `Vary: Accept-Language`.\nFor example, a service may translate only the title and detail of an HTTP problem. Declare `Content-Language` on those error responses. A successful response that returns names and addresses exactly as recorded needs no language header if no content varies by language.\n| Surface | Request language | Response language | | --- | --- | --- | | HTTP (OpenAPI) | `Accept-Language` | `Content-Language` | | AsyncAPI messages | `acceptLanguage` | `contentLanguage` |\nFor cross-border exchanges, English **SHOULD** serve as the fallback unless deployment policy or law sets another default.\nLocalised content is human-readable text such as error `title` and `detail`, enum display labels and free-text status messages. A deployment offering one language declares that language as its default and identifies it in responses.\nFor proposed runtime behaviour, including which content is never translated, see the CFR proposal and its companion."
 profile_rules:
 - id: "3.1"
   title: "Declare a qualified AsyncAPI 3 version"
@@ -839,3 +840,28 @@ profile_rules:
   page: profile-events/18-asyncapi-deprecation.md
   anchor: 187-asyncapi-deprecation-metadata
   text: "Deprecated AsyncAPI channels, operations, and messages **MUST** declare consumer-visible deprecation and replacement guidance in their `description`.\nThey **MAY** also use the experimental `x-govstack-deprecated` extension with `since`, `sunset`, `replacement`, and `reason` where supported by tooling."
+conventions:
+- id: "one-canonical-openapi-entrypoint"
+  title: "One canonical OpenAPI entrypoint"
+  page: part-e/20-conformance-and-validation.md
+  anchor: one-canonical-openapi-entrypoint
+- id: "no-divergent-openapi-copies"
+  title: "No divergent OpenAPI copies"
+  page: part-e/20-conformance-and-validation.md
+  anchor: no-divergent-openapi-copies
+- id: "api-surface-inventory"
+  title: "API surface inventory"
+  page: part-e/20-conformance-and-validation.md
+  anchor: api-surface-inventory
+- id: "functional-requirement-traceability"
+  title: "Functional-requirement traceability"
+  page: part-e/20-conformance-and-validation.md
+  anchor: functional-requirement-traceability
+- id: "passes-the-govstack-spectral-ruleset"
+  title: "Passes the GovStack Spectral ruleset"
+  page: part-e/20-conformance-and-validation.md
+  anchor: passes-the-govstack-spectral-ruleset
+- id: "declared-guide-conformance-version"
+  title: "Declared guide conformance version"
+  page: part-e/20-conformance-and-validation.md
+  anchor: declared-guide-conformance-version

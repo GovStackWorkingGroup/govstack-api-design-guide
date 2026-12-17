@@ -261,3 +261,80 @@ test('external selector schemas preserve request-only and emitted distinctions',
   assert.equal(findings[0].code, 'govstack-9.9');
   assert.deepEqual(findings[0].path.slice(0, 2), ['$defs', 'SharedSort']);
 });
+
+test('open vocabulary values receive casing advice, including a direct external body reference', async () => {
+  const Open = { type: 'string', 'x-extensible-enum': ['ACTIVE', 'notActive'] };
+  const doc = baseDocument({ Open }, {
+    responses: { 200: response({ $ref: './external.schema.json#/$defs/ExternalState' }) },
+  });
+  const findings = (await lintString(await makeSpectral(RULESET_PATH), JSON.stringify(doc),
+    join(HERE, 'selector-enum-fixtures', 'direct.openapi.yaml'))).filter(f => ENUM_RULES.has(f.code));
+  assert.deepEqual(findings.map(f => f.code).sort(), ['govstack-9.7', 'govstack-9.7', 'govstack-9.9']);
+  assert.ok(findings.some(f => f.path.join('/') === 'components/schemas/Open/x-extensible-enum/1'));
+  assert.equal(findings.filter(f => f.path.includes('ExternalState')).length, 2, JSON.stringify(findings));
+});
+
+test('an extension cannot open an enum and must itself be an array', () => {
+  for (const schema of [
+    { enum: ['KNOWN', 'UNKNOWN'], 'x-extensible-enum': ['KNOWN'] },
+    { 'x-extensible-enum': true },
+    { 'x-extensible-enum': null },
+  ]) {
+    assert.deepEqual(s09ClosedEnum(schema)?.map(({ path }) => path), [['x-extensible-enum']]);
+  }
+  assert.equal(s09ClosedEnum({ type: 'string', 'x-extensible-enum': ['KNOWN'] }), undefined);
+});
+
+test('guards on open fields are not vocabularies but new conditional fields are', async () => {
+  const schema = {
+    contains: { enum: ['hasMarker'] },
+    properties: { action: { type: 'string', 'x-extensible-enum': ['RETRIEVE'] } },
+    allOf: [{
+      if: { properties: { action: { enum: ['RETRIEVE'] } } },
+      then: { properties: { action: { enum: ['RETRIEVE'] }, state: { enum: ['badState'] } } },
+      else: { properties: { category: { enum: ['badCategory'] } } },
+    }],
+  };
+  const findings = await lintEnums(baseDocument({ Operation: schema }, { responses: { 200: response() } }));
+  for (const code of ENUM_RULES) {
+    assert.deepEqual(findings.filter((f) => f.code === code).map((f) => f.path.at(7)).sort(), ['category', 'state']);
+  }
+});
+
+test('path-only identifiers keep their spelling but reuse in data restores both checks', async () => {
+  const ref = { $ref: '#/components/schemas/Identifier' };
+  const operation = {
+    parameters: [{ name: 'id', in: 'path', required: true, schema: ref }],
+    responses: { 200: response() },
+  };
+  const doc = baseDocument({ Identifier: { type: 'string', enum: ['records'] } }, operation);
+  doc.paths = { '/v1/policies/{id}': { get: operation } };
+  assert.deepEqual(await lintEnums(doc), []);
+  operation.responses[200] = response({ properties: { state: ref } });
+  assert.deepEqual(new Set((await lintEnums(doc)).map((f) => f.code)), ENUM_RULES);
+  operation.responses[200] = response();
+  operation.requestBody = response({ properties: { state: ref } });
+  assert.deepEqual(new Set((await lintEnums(doc)).map((f) => f.code)), ENUM_RULES);
+});
+
+test('inline response and message schemas also reject malformed open vocabularies', async () => {
+  const schema = { type: 'string', enum: ['ACTIVE'], 'x-extensible-enum': true };
+  const http = baseDocument({}, { responses: { 200: response(schema) } });
+  const events = {
+    asyncapi: '3.0.0', info: http.info, channels: {},
+    components: { messages: { Updated: { payload: schema } } },
+  };
+  for (const doc of [http, events]) {
+    assert.deepEqual((await lintEnums(doc)).map((f) => f.code), ['govstack-9.9']);
+  }
+});
+
+test('a guard cannot suppress an enum reused by a real property', () => {
+  const shared = { enum: ['retrieve'] };
+  const schema = {
+    properties: { action: { type: 'string', 'x-extensible-enum': ['retrieve'] } },
+    then: { properties: { action: shared, state: shared } },
+    if: { required: ['action'] },
+  };
+  assert.deepEqual(s09ClosedEnum(schema)?.map((f) => f.path), [['then', 'properties', 'state', 'enum']]);
+});

@@ -1,7 +1,7 @@
 # GovStack API Design Guide — GOLDEN OpenAPI reference spec
 # =========================================================
 # A small, realistic OpenAPI 3.1.0 spec for a fictional GovStack Building Block
-# (bb-code: "registry", a civil-registration registry). It is written to satisfy
+# (bb-code: "enrolment", a fictional enrolment service). It is written to satisfy
 # EVERY check in the default bundled ruleset simultaneously and to double as a
 # copy-able reference for BB spec editors.
 #
@@ -26,18 +26,20 @@
 # (/v1/operations/{operationId}/cancel) stays within two levels.
 openapi: 3.1.0
 info:
-  title: GovStack Registry Building Block API
+  title: Fictional Enrolment API
   version: 1.0.0
   description: >-
-    Synchronous REST surface of the fictional GovStack Registry Building Block:
+    Synchronous REST surface of the fictional GovStack Enrolment Building Block:
     manage registrants, run long-running bulk imports as asynchronous
     Operations, and manage webhook subscriptions for registrant lifecycle
     events. This document is a conformance reference for the GovStack Cross-BB
-    API Design Guide.
+    API Design Guide. It describes an example service only.
+    The default response language is English (en). This example serves
+    problem text in English only, including errors embedded in Operations.
   contact:
-    name: GovStack Registry BB Maintainers
-    url: https://example.gov/registry/support
-    email: registry-api@example.gov
+    name: GovStack Enrolment BB Maintainers
+    url: https://example.gov/enrolment/support
+    email: enrolment-api@example.gov
   license:
     name: CC-BY-4.0
     url: https://creativecommons.org/licenses/by/4.0/
@@ -45,15 +47,15 @@ info:
     version: 0.4.0-draft
     rulesetVersion: 0.4.0-draft
 servers:
-  - url: https://{gatewayHost}/registry
-    description: Registry gateway. The default host is a non-production example.
+  - url: https://{gatewayHost}/enrolment
+    description: Enrolment gateway. The default host is a non-production example.
     variables:
       gatewayHost:
         default: api.example.org
-        description: Host name of the deployment's Registry gateway.
+        description: Host name of the deployment's Enrolment gateway.
 security:
-  - registryOAuth:
-      - bb:registry:registrant:read
+  - enrolmentOAuth:
+      - bb:enrolment:registrant:read
 tags:
   - name: Registrants
     description: Create, read, update and delete registrant records.
@@ -139,8 +141,8 @@ paths:
         create: clients must supply an Idempotency-Key so retries are safe.
       tags: [Registrants]
       security:
-        - registryOAuth:
-            - bb:registry:registrant:write
+        - enrolmentOAuth:
+            - bb:enrolment:registrant:write
       parameters:
         - $ref: '#/components/parameters/Traceparent'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -219,8 +221,8 @@ paths:
         caller must echo the current ETag via If-Match.
       tags: [Registrants]
       security:
-        - registryOAuth:
-            - bb:registry:registrant:write
+        - enrolmentOAuth:
+            - bb:enrolment:registrant:write
       parameters:
         - $ref: '#/components/parameters/Traceparent'
         - $ref: '#/components/parameters/IfMatch'
@@ -255,6 +257,8 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/DomainViolation'
         '500':
           $ref: '#/components/responses/ServerError'
     patch:
@@ -265,8 +269,8 @@ paths:
         optimistic concurrency via If-Match.
       tags: [Registrants]
       security:
-        - registryOAuth:
-            - bb:registry:registrant:write
+        - enrolmentOAuth:
+            - bb:enrolment:registrant:write
       parameters:
         - $ref: '#/components/parameters/Traceparent'
         - $ref: '#/components/parameters/IfMatch'
@@ -311,8 +315,8 @@ paths:
       description: Permanently removes a registrant record.
       tags: [Registrants]
       security:
-        - registryOAuth:
-            - bb:registry:registrant:write
+        - enrolmentOAuth:
+            - bb:enrolment:registrant:write
       parameters:
         - $ref: '#/components/parameters/Traceparent'
       responses:
@@ -377,8 +381,8 @@ paths:
         Location pointing at the Operation resource to poll.
       tags: [Operations]
       security:
-        - registryOAuth:
-            - bb:registry:registrant:write
+        - enrolmentOAuth:
+            - bb:enrolment:registrant:write
       parameters:
         - $ref: '#/components/parameters/Traceparent'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -393,6 +397,8 @@ paths:
         '202':
           description: The import was accepted; poll the Operation for progress.
           headers:
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
             traceparent:
               $ref: '#/components/headers/Traceparent'
             Location:
@@ -429,6 +435,8 @@ paths:
         '200':
           description: The current Operation state.
           headers:
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
             traceparent:
               $ref: '#/components/headers/Traceparent'
             ETag:
@@ -460,14 +468,16 @@ paths:
         the Operation with its updated status.
       tags: [Operations]
       security:
-        - registryOAuth:
-            - bb:registry:registrant:write
+        - enrolmentOAuth:
+            - bb:enrolment:registrant:write
       parameters:
         - $ref: '#/components/parameters/Traceparent'
       responses:
         '200':
           description: Cancellation was requested; the Operation state is returned.
           headers:
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
             traceparent:
               $ref: '#/components/headers/Traceparent'
           content:
@@ -495,8 +505,8 @@ paths:
         subscriptionId ascending.
       tags: [Subscriptions]
       security:
-        - registryOAuth:
-            - bb:registry:subscription:manage
+        - enrolmentOAuth:
+            - bb:enrolment:subscription:manage
       parameters:
         - $ref: '#/components/parameters/Traceparent'
         - $ref: '#/components/parameters/PageSize'
@@ -531,8 +541,8 @@ paths:
         returns the created subscription. Idempotent via Idempotency-Key.
       tags: [Subscriptions]
       security:
-        - registryOAuth:
-            - bb:registry:subscription:manage
+        - enrolmentOAuth:
+            - bb:enrolment:subscription:manage
       parameters:
         - $ref: '#/components/parameters/Traceparent'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -576,8 +586,8 @@ paths:
       description: Cancels and removes a webhook subscription.
       tags: [Subscriptions]
       security:
-        - registryOAuth:
-            - bb:registry:subscription:manage
+        - enrolmentOAuth:
+            - bb:enrolment:subscription:manage
       parameters:
         - $ref: '#/components/parameters/Traceparent'
       responses:
@@ -627,6 +637,8 @@ webhooks:
             The subscriber endpoint is permanently gone. The publisher may
             disable the subscription.
           headers:
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
             Cache-Control:
               $ref: '#/components/headers/CacheControl'
           content:
@@ -634,7 +646,7 @@ webhooks:
               schema:
                 $ref: '#/components/schemas/Problem'
               example:
-                type: https://govstack.global/problems/registry/subscriber-gone
+                type: https://govstack.global/problems/enrolment/subscriber-gone
                 title: Subscriber endpoint permanently removed
                 status: 410
                 traceId: 8f0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d
@@ -642,7 +654,7 @@ webhooks:
           $ref: '#/components/responses/ServerError'
 components:
   securitySchemes:
-    registryOAuth:
+    enrolmentOAuth:
       type: oauth2
       description: >-
         OAuth 2.0 for citizen-facing and inter-BB access. The authorizationCode
@@ -654,20 +666,20 @@ components:
           tokenUrl: https://id.example.gov/oauth2/token
           refreshUrl: https://id.example.gov/oauth2/token
           scopes:
-            bb:registry:registrant:read: Read registrant records.
-            bb:registry:registrant:write: Create, update and delete registrant records.
-            bb:registry:subscription:manage: Manage webhook subscriptions.
+            bb:enrolment:registrant:read: Read registrant records.
+            bb:enrolment:registrant:write: Create, update and delete registrant records.
+            bb:enrolment:subscription:manage: Manage webhook subscriptions.
         clientCredentials:
           tokenUrl: https://id.example.gov/oauth2/token
           scopes:
-            bb:registry:registrant:read: Read registrant records.
-            bb:registry:registrant:write: Create, update and delete registrant records.
-            bb:registry:subscription:manage: Manage webhook subscriptions.
-    registryOidc:
+            bb:enrolment:registrant:read: Read registrant records.
+            bb:enrolment:registrant:write: Create, update and delete registrant records.
+            bb:enrolment:subscription:manage: Manage webhook subscriptions.
+    enrolmentOidc:
       type: openIdConnect
       description: OpenID Connect discovery for citizen authentication.
       openIdConnectUrl: https://id.example.gov/.well-known/openid-configuration
-    registryMtls:
+    enrolmentMtls:
       type: mutualTLS
       description: Mutual TLS for high-assurance service-to-service calls.
   parameters:
@@ -748,7 +760,7 @@ components:
         Omit for the first page. Send the previous pageInfo.nextCursor with
         unchanged filters and sort order. Each opaque cursor expires 15 minutes
         after issue. A malformed, expired or mismatched cursor returns 400
-        with type https://govstack.global/problems/registry/bad-request.
+        with type https://govstack.global/problems/enrolment/bad-request.
       schema:
         type: string
     Sort:
@@ -780,6 +792,12 @@ components:
         type: string
         pattern: '^[A-Z]{2}$'
   headers:
+    ContentLanguage:
+      description: Language of the human-readable problem text.
+      required: true
+      schema:
+        type: string
+        const: en
     Traceparent:
       description: Optional W3C Trace Context returned for diagnostic convenience.
       schema:
@@ -809,16 +827,41 @@ components:
         ETag:
           $ref: '#/components/headers/ETag'
     BadRequest:
-      description: The request could not be parsed or its non-field parameters were invalid.
+      description: >-
+        Malformed requests and invalid parameters use bad-request without errors.
+        For JSON body fields that fail schema validation, invalid-field includes
+        one entry per field in errors.
       headers:
+        Content-Language:
+          $ref: '#/components/headers/ContentLanguage'
         Cache-Control:
           $ref: '#/components/headers/CacheControl'
       content:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
+            properties:
+              status:
+                const: 400
+            if:
+              properties:
+                type:
+                  const: https://govstack.global/problems/enrolment/invalid-field
+            then:
+              $ref: '#/components/schemas/ValidationProblem'
+            else:
+              not:
+                required: [errors]
+            examples:
+              - type: https://govstack.global/problems/enrolment/invalid-field
+                title: Invalid request field
+                status: 400
+                traceId: 8f0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d
+                errors:
+                  - pointer: /birthDate
+                    message: Expected a date string but received an array.
           example:
-            type: https://govstack.global/problems/registry/bad-request
+            type: https://govstack.global/problems/enrolment/bad-request
             title: Bad request
             status: 400
             detail: The request could not be parsed.
@@ -826,50 +869,83 @@ components:
     KeyMismatch:
       description: The client reused an Idempotency-Key with a different request.
       headers:
+        Content-Language:
+          $ref: '#/components/headers/ContentLanguage'
         Cache-Control:
           $ref: '#/components/headers/CacheControl'
       content:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
+            properties:
+              status:
+                const: 422
+              type:
+                const: https://govstack.global/problems/enrolment/key-mismatch
+            not:
+              required: [errors]
           example:
-            type: https://govstack.global/problems/registry/key-mismatch
+            type: https://govstack.global/problems/enrolment/key-mismatch
             title: Idempotency key already used for a different request
             status: 422
             traceId: 8f0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d
+    DomainViolation:
+      description: The request matches the schema but a body field violates a domain rule.
+      headers:
+        Content-Language:
+          $ref: '#/components/headers/ContentLanguage'
+        Cache-Control:
+          $ref: '#/components/headers/CacheControl'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ValidationProblem'
+            properties:
+              status:
+                const: 422
+              type:
+                const: https://govstack.global/problems/enrolment/domain-rule-violation
+          example: &domainViolation
+            type: https://govstack.global/problems/enrolment/domain-rule-violation
+            title: Validation failed
+            status: 422
+            detail: The registrant must already have been born.
+            traceId: 8f0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d
+            errors:
+              - pointer: /birthDate
+                message: Date of birth cannot be in the future.
     ValidationFailed:
       description: >-
-        Field validation failures include errors. A key-mismatch problem
+        For domain violations, errors identifies the invalid body fields. A key-mismatch problem
         indicates reuse of an Idempotency-Key with a different request and
         omits errors.
       headers:
+        Content-Language:
+          $ref: '#/components/headers/ContentLanguage'
         Cache-Control:
           $ref: '#/components/headers/CacheControl'
       content:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
+            properties:
+              status:
+                const: 422
             if:
               properties:
                 type:
-                  const: https://govstack.global/problems/registry/key-mismatch
+                  const: https://govstack.global/problems/enrolment/key-mismatch
             then:
               not:
                 required: [errors]
             else:
               $ref: '#/components/schemas/ValidationProblem'
-          example:
-            type: https://govstack.global/problems/registry/invalid-field
-            title: Validation failed
-            status: 422
-            detail: One or more fields are invalid.
-            traceId: 8f0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d
-            errors:
-              - pointer: /emailAddress
-                message: Must be a valid email address.
+          example: *domainViolation
     Unauthorized:
       description: Authentication is required or the supplied credentials are invalid.
       headers:
+        Content-Language:
+          $ref: '#/components/headers/ContentLanguage'
         WWW-Authenticate:
           $ref: '#/components/headers/WwwAuthenticate'
         Cache-Control:
@@ -879,13 +955,15 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: https://govstack.global/problems/registry/authentication-required
+            type: https://govstack.global/problems/enrolment/authentication-required
             title: Authentication required
             status: 401
             traceId: 8f0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d
     Forbidden:
       description: The authenticated principal lacks a required OAuth scope.
       headers:
+        Content-Language:
+          $ref: '#/components/headers/ContentLanguage'
         Cache-Control:
           $ref: '#/components/headers/CacheControl'
       content:
@@ -893,13 +971,15 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: https://govstack.global/problems/registry/permission-denied
+            type: https://govstack.global/problems/enrolment/permission-denied
             title: Permission denied
             status: 403
             traceId: 8f0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d
     NotFound:
       description: The requested resource does not exist.
       headers:
+        Content-Language:
+          $ref: '#/components/headers/ContentLanguage'
         Cache-Control:
           $ref: '#/components/headers/CacheControl'
       content:
@@ -907,13 +987,15 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: https://govstack.global/problems/registry/resource-not-found
+            type: https://govstack.global/problems/enrolment/resource-not-found
             title: Resource not found
             status: 404
             traceId: 8f0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d
     Conflict:
       description: The request conflicts with the current state of the resource.
       headers:
+        Content-Language:
+          $ref: '#/components/headers/ContentLanguage'
         Cache-Control:
           $ref: '#/components/headers/CacheControl'
       content:
@@ -921,13 +1003,15 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: https://govstack.global/problems/registry/state-conflict
+            type: https://govstack.global/problems/enrolment/state-conflict
             title: State conflict
             status: 409
             traceId: 8f0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d
     PreconditionFailed:
       description: The If-Match precondition did not hold; the resource was modified.
       headers:
+        Content-Language:
+          $ref: '#/components/headers/ContentLanguage'
         Cache-Control:
           $ref: '#/components/headers/CacheControl'
       content:
@@ -935,13 +1019,15 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: https://govstack.global/problems/registry/precondition-failed
+            type: https://govstack.global/problems/enrolment/precondition-failed
             title: Precondition failed
             status: 412
             traceId: 8f0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d
     UnsupportedMediaType:
       description: The request media type is not supported by this endpoint.
       headers:
+        Content-Language:
+          $ref: '#/components/headers/ContentLanguage'
         Cache-Control:
           $ref: '#/components/headers/CacheControl'
       content:
@@ -949,13 +1035,15 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: https://govstack.global/problems/registry/unsupported-media-type
+            type: https://govstack.global/problems/enrolment/unsupported-media-type
             title: Unsupported media type
             status: 415
             traceId: 8f0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d
     ServerError:
       description: An unexpected error occurred while processing the request.
       headers:
+        Content-Language:
+          $ref: '#/components/headers/ContentLanguage'
         Cache-Control:
           $ref: '#/components/headers/CacheControl'
       content:
@@ -963,13 +1051,15 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: https://govstack.global/problems/registry/internal-error
+            type: https://govstack.global/problems/enrolment/internal-error
             title: Internal error
             status: 500
             traceId: 8f0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d
     ServiceUnavailable:
       description: The service is temporarily unable to accept work.
       headers:
+        Content-Language:
+          $ref: '#/components/headers/ContentLanguage'
         Cache-Control:
           $ref: '#/components/headers/CacheControl'
       content:
@@ -977,7 +1067,7 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: https://govstack.global/problems/registry/service-unavailable
+            type: https://govstack.global/problems/enrolment/service-unavailable
             title: Service unavailable
             status: 503
             traceId: 8f0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d
@@ -999,7 +1089,7 @@ components:
           type: string
           description: Human-readable name of the service reporting health.
       examples:
-        - description: health of the registry BB
+        - description: health of the enrolment BB
     Money:
       type: object
       description: >-
@@ -1017,7 +1107,7 @@ components:
           pattern: '^[A-Z]{3}$'
     Registrant:
       type: object
-      description: A registrant record held by the Registry Building Block.
+      description: A registrant record held by the Enrolment Building Block.
       required:
         - registrantId
         - givenName
@@ -1061,8 +1151,7 @@ components:
           description: >-
             Lifecycle status of the registration: ACTIVE, SUSPENDED or
             DEREGISTERED.
-          enum: [ACTIVE, SUSPENDED, DEREGISTERED]
-          x-extensible-enum: true
+          x-extensible-enum: [ACTIVE, SUSPENDED, DEREGISTERED]
         registrationFee:
           $ref: '#/components/schemas/Money'
         signature:
@@ -1155,8 +1244,7 @@ components:
         registrationStatus:
           type: string
           description: New registration status.
-          enum: [ACTIVE, SUSPENDED, DEREGISTERED]
-          x-extensible-enum: true
+          pattern: '^(ACTIVE|SUSPENDED|DEREGISTERED)$'
       examples:
         - emailAddress: amina.new@example.com
           registrationStatus: SUSPENDED
@@ -1177,8 +1265,7 @@ components:
         registrationStatus:
           type: string
           description: Match registrants with this registration status.
-          enum: [ACTIVE, SUSPENDED, DEREGISTERED]
-          x-extensible-enum: true
+          pattern: '^(ACTIVE|SUSPENDED|DEREGISTERED)$'
         pageSize:
           type: integer
           description: Maximum number of items to return in one page.
@@ -1191,7 +1278,7 @@ components:
             Omit for the first page. Repeat the filters and send the previous
             pageInfo.nextCursor. Each opaque cursor expires 15 minutes after
             issue. A malformed, expired or mismatched cursor returns 400
-            with type https://govstack.global/problems/registry/bad-request.
+            with type https://govstack.global/problems/enrolment/bad-request.
       examples:
         - countryCode: SN
           registrationStatus: ACTIVE
@@ -1238,9 +1325,9 @@ components:
       examples:
         - items:
             - subscriptionId: 9d1f3b2a-6c4e-4a1b-8f0d-2e5c7a9b1d33
-              callbackUrl: https://partner.example.org/hooks/registry
+              callbackUrl: https://partner.example.org/hooks/enrolment
               eventTypes:
-                - global.govstack.registry.registrant.registered
+                - global.govstack.enrolment.registrant.registered
               status: ACTIVE
               createdAt: '2026-06-01T08:00:00Z'
               updatedAt: '2026-06-01T08:00:00Z'
@@ -1259,7 +1346,7 @@ components:
           type: boolean
           description: When true, validate the source without persisting records.
       examples:
-        - sourceUrl: https://data.example.gov/registry/import-2026-07.csv
+        - sourceUrl: https://data.example.gov/enrolment/import-2026-07.csv
           dryRun: false
     Operation:
       type: object
@@ -1277,8 +1364,7 @@ components:
           description: >-
             Lifecycle status of the Operation: PENDING, RUNNING, SUCCEEDED, FAILED
             or CANCELLED.
-          enum: [PENDING, RUNNING, SUCCEEDED, FAILED, CANCELLED]
-          x-extensible-enum: true
+          x-extensible-enum: [PENDING, RUNNING, SUCCEEDED, FAILED, CANCELLED]
         progress:
           type: integer
           description: Best-effort completion percentage from 0 to 100.
@@ -1331,8 +1417,7 @@ components:
         status:
           type: string
           description: Whether the subscription is ACTIVE or PAUSED.
-          enum: [ACTIVE, PAUSED]
-          x-extensible-enum: true
+          x-extensible-enum: [ACTIVE, PAUSED]
         createdAt:
           type: string
           format: date-time
@@ -1343,9 +1428,9 @@ components:
           description: RFC 3339 timestamp when the subscription was last modified.
       examples:
         - subscriptionId: 9d1f3b2a-6c4e-4a1b-8f0d-2e5c7a9b1d33
-          callbackUrl: https://partner.example.org/hooks/registry
+          callbackUrl: https://partner.example.org/hooks/enrolment
           eventTypes:
-            - global.govstack.registry.registrant.registered
+            - global.govstack.enrolment.registrant.registered
           status: ACTIVE
           createdAt: '2026-06-01T08:00:00Z'
           updatedAt: '2026-06-01T08:00:00Z'
@@ -1365,9 +1450,9 @@ components:
             type: string
             description: A single reverse-DNS event type.
       examples:
-        - callbackUrl: https://partner.example.org/hooks/registry
+        - callbackUrl: https://partner.example.org/hooks/enrolment
           eventTypes:
-            - global.govstack.registry.registrant.registered
+            - global.govstack.enrolment.registrant.registered
     RegistrantRegisteredEvent:
       type: object
       description: >-
@@ -1387,13 +1472,13 @@ components:
           description: >-
             Stable logical identifier of the publishing context; never a
             deployment host, pod, broker or environment (§16.2).
-          const: /govstack/registry
+          const: /govstack/enrolment
         type:
           type: string
           description: >-
             Reverse-DNS event type, global.govstack.{bb-code}.{resource}.{action},
             carrying no version segment (§16.2).
-          const: global.govstack.registry.registrant.registered
+          const: global.govstack.enrolment.registrant.registered
         time:
           type: string
           format: date-time
@@ -1410,8 +1495,8 @@ components:
       examples:
         - specversion: '1.0'
           id: 0b8c1d2e-3f4a-5b6c-7d8e-9f0a1b2c3d4e
-          source: /govstack/registry
-          type: global.govstack.registry.registrant.registered
+          source: /govstack/enrolment
+          type: global.govstack.enrolment.registrant.registered
           time: '2026-07-10T12:34:56Z'
           datacontenttype: application/json
           subject: 6f9619ff-8b86-d011-b42d-00cf4fc964ff
@@ -1431,8 +1516,7 @@ components:
         registrationStatus:
           type: string
           description: Registration status at the time of the event.
-          enum: [ACTIVE, SUSPENDED, DEREGISTERED]
-          x-extensible-enum: true
+          x-extensible-enum: [ACTIVE, SUSPENDED, DEREGISTERED]
         occurredAt:
           type: string
           format: date-time

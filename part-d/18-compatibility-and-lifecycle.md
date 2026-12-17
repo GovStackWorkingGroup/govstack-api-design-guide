@@ -78,7 +78,7 @@ Retirement calls for direct notification to affected operators and guidance on m
 <!-- verification:start -->
 **Verification:** Partial linter check and semantic review.
 
-For operations marked `deprecated`, the linter checks every `2xx` response for `Deprecation` and `Sunset`. It flags a missing `Sunset` even when no removal is planned. A reviewer checks removal plans and the migration `Link`. Implementation tests check which headers the server returns, their values and the order of the timestamps.
+For deprecated operations, the linter checks numeric `2xx` and `2XX` responses for `Deprecation` and `Link`. It warns if `Sunset` is missing. Check whether removal is planned and whether the `deprecation` link points to migration instructions. Test the actual header values and the order of the timestamps.
 <!-- verification:end -->
 
 ## Note on retrofitting <a href="#note-on-retrofitting" id="note-on-retrofitting"></a>

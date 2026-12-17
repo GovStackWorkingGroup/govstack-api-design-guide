@@ -64,6 +64,8 @@ The linter checks that the Problem schema requires `type`, `title`, `status` and
 
 If an HTTP request fails because of specific fields in its JSON body, the problem **MUST** report those field errors in an `errors` array. Each entry **MUST** include `pointer` (a JSON Pointer relative to the request body) and `message`. An entry **MUST NOT** include a field-level `code`. The enclosing problem's `type` identifies the problem class.
 
+Use `errors` for both structural errors (`400`) and domain violations (`422`) when you can identify the offending body fields. For malformed JSON that cannot be parsed, report the problem without field pointers.
+
 For failures unrelated to a field, the response omits `errors`. One example is an idempotency-key fingerprint mismatch, described in [the CFR proposal](../appendix/proposed-for-cfr.md#key-reuse-and-fingerprint-mismatch).
 
 For query, path, or header parameters, a BB **MAY** report field errors if its contract defines the JSON document the pointers refer to. Otherwise, it **MAY** describe the invalid parameter in `detail` and omit `errors`.

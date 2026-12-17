@@ -26,6 +26,7 @@ class PageSetTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             for rel, text in files.items():
+                (root / rel).parent.mkdir(parents=True, exist_ok=True)
                 (root / rel).write_text(text, encoding="utf-8")
             checker = Checker(root)
             with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
@@ -34,6 +35,10 @@ class PageSetTests(unittest.TestCase):
 
     def test_clean_book_passes(self):
         self.assertEqual(self.run_checker(), [])
+
+    def test_starter_is_not_a_page_but_its_links_are_checked(self):
+        failures = self.run_checker({"examples/framework/README.md": "[Missing](missing.yml)"})
+        self.assertEqual(failures, ["examples/framework/README.md:1: link target does not exist: missing.yml"])
 
     def test_unlisted_site_page_is_an_orphan(self):
         failures = self.run_checker({"extra.md": page("Extra")})

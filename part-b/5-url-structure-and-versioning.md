@@ -45,7 +45,7 @@ An API can expose several collections. Each has its own documented resource scop
 <!-- verification:start -->
 **Verification:** Heuristic check (strict profile) and semantic review.
 
-The optional strict profile warns when the last word of a literal path segment does not end in `s`. It skips standard endpoints under §5.10, version segments, path parameters, `health`, `ready` and final `search` and `lookup` segments. It can flag a single resource such as `/v1/profile`, other action names and names from external standards. A second check warns about words such as `create`, `update`, `delete` or `list` in the final segment. A reviewer checks plural collection names, stand-alone singular resources and whether an action expresses a domain operation or CRUD.
+The optional strict profile warns when the last word of a literal path segment does not end in `s`. It skips standard endpoints under §5.10, version segments, path parameters, `health`, `ready` and final `search` and `lookup` segments. It skips a final segment such as `profile` when a `GET` returns a single object and there is no `POST` at that path. It can flag other action names and names from external standards. A second check warns about words such as `create`, `update`, `delete` or `list` in the final segment. A reviewer checks plural collection names, stand-alone singular resources and whether an action expresses a domain operation or CRUD.
 <!-- verification:end -->
 
 ## 5.3 Use kebab-case for literal path segments <a href="#53-kebab-case-path-segments" id="53-kebab-case-path-segments"></a>
@@ -143,4 +143,4 @@ This advice is optional. Where the linter checks it, it reports at most a warnin
 
 ### Keep path nesting shallow <a href="#keep-path-nesting-shallow" id="keep-path-nesting-shallow"></a>
 
-Nest a child resource under its parent when the child cannot exist without it, for example `/v1/cases/{caseId}/attachments`. Keep the path hierarchy shallow all the same. Aim for at most two levels of nesting after `/v{N}/`. Deep nesting makes paths hard to read and discourages addressable sub-resources. Path parameters do not count toward the depth, and neither does a fixed identifier backed by matching Digital Registries collection metadata.
+Nest a child resource under its parent when the child cannot exist without it, for example `/v1/cases/{caseId}/attachments`. Keep the path hierarchy shallow all the same. Aim for at most two levels of nesting after `/v{N}/`. Deep nesting makes paths hard to read and discourages addressable sub-resources. The linter counts literal segments after the version and skips path parameters. When reviewing a warning, check whether a literal is a fixed identifier.

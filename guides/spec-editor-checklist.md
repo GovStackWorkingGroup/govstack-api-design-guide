@@ -67,7 +67,9 @@ After [validating the files](validating-your-spec.md), follow one client interac
 
 ## Repository conventions
 
-- Does the [inventory](../part-e/20-conformance-and-validation.md#api-surface-inventory) cover every exposed interface? With `noApi: true`, confirm there is no service interface and no `api/coverage.yaml`.
+- Which layout does the repository use? For the [framework layout](../part-e/20-conformance-and-validation.md#repository-conventions), follow `api_operation_id` from each published Service API requirement to `resources/api.yml` and back. Is any operation supported only by a draft? Check standard-defined operations against the cited version and subset.
+
+- In the guide layout, does the [inventory](../part-e/20-conformance-and-validation.md#api-surface-inventory) cover every exposed interface? With `noApi: true`, confirm there is no service interface and no `api/coverage.yaml`.
 - Can readers find the [canonical entrypoint](../part-e/20-conformance-and-validation.md#one-canonical-openapi-entrypoint) and distinguish [examples and archives](../part-e/20-conformance-and-validation.md#no-divergent-openapi-copies) from the current contract?
 - For each API, does the [coverage mapping](../part-e/20-conformance-and-validation.md#functional-requirement-traceability) point to evidence that fulfils the requirement? A `planned` entry in active `requirements` blocks full conformance. A planned entry in `draftRequirements` does not block validation of current artifacts.
 - Does [CI run the ruleset](../part-e/20-conformance-and-validation.md#passes-the-govstack-spectral-ruleset) pinned in each [declaration](../part-e/20-conformance-and-validation.md#declared-guide-conformance-version)? Does each legacy surface qualify, and do the approval records support the exceptions claimed?

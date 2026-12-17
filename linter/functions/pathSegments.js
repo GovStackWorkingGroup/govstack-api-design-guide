@@ -6,35 +6,7 @@ import { pathSegmentsOf, isPathParameter as isParam } from './lib/resourcePaths.
 const VERSION_SEG = /^v\d+$/;
 // A colon outside any `{param}`, as in `events:search` or `{eventId}:cancel`.
 const COLON_METHOD = /:[^{}]*$/;
-const HTTP_METHODS = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace'];
 const MUTATING_METHODS = ['post', 'put', 'patch', 'delete'];
-
-function declaredDigitalRegistryCollection(pathItem) {
-  if (!isObject(pathItem)) return undefined;
-  const declarations = new Set();
-
-  for (const method of HTTP_METHODS) {
-    const operation = pathItem[method];
-    if (!isObject(operation)) continue;
-    const metadata = operation['x-govstack-digital-registries'];
-    if (!isObject(metadata) || !Object.prototype.hasOwnProperty.call(metadata, 'collection')) continue;
-    if (typeof metadata.collection !== 'string' || metadata.collection.length === 0) return undefined;
-    declarations.add(metadata.collection);
-  }
-
-  return declarations.size === 1 ? declarations.values().next().value : undefined;
-}
-
-function declaredCollectionIdentifierIndexes(pathItem, segments) {
-  const collection = declaredDigitalRegistryCollection(pathItem);
-  if (collection === undefined) return new Set();
-
-  const matches = [];
-  for (let index = 1; index < segments.length; index += 1) {
-    if (segments[index - 1] === 'collections' && segments[index] === collection) matches.push(index);
-  }
-  return matches.length === 1 ? new Set(matches) : new Set();
-}
 
 /**
  * pathSegments — structural checks over the OpenAPI `paths` object. One check
@@ -50,8 +22,7 @@ function declaredCollectionIdentifierIndexes(pathItem, segments) {
  *                            a colon custom method is reported with a
  *                            pointer to action sub-resources (guide 5.3, 5.8)
  *     "maxDepthAfterVersion" at most `max` resource/action levels follow the
- *                            version prefix; parameterized and evidence-backed
- *                            fixed identifiers do NOT count (default max 2)
+ *                            version prefix; path parameters do NOT count (default max 2)
  *                                                               (chapter 5 good practice)
  *     "standardEndpointsReadOnly" the guide 5.10 standard unversioned endpoints
  *                            declare no mutating method            (guide 5.10)
@@ -131,21 +102,14 @@ export default function pathSegments(targetVal, options, context) {
     } else if (check === 'maxDepthAfterVersion') {
       const max = Number.isInteger(opts.max) ? opts.max : 2;
       const offset = VERSION_SEG.test(segs[0]) ? 1 : 0;
-      const identifierIndexes = declaredCollectionIdentifierIndexes(targetVal[key], segs);
-      // "Levels of nesting" counts resource/action segments only. Path
-      // parameters are identifiers rather than levels. A literal identifier is
-      // equivalent only when Digital Registries operation metadata consistently
-      // declares the matching value at /collections/{id}; arbitrary literal
-      // positions are deliberately not guessed. An action sub-resource remains
-      // a level.
       // Guide 5.8, 16.11 and the chapter 15 cancellation good practice support paths like
       // /v1/operations/{operationId}/cancel and
       // /v1/subscriptions/{subscriptionId}/rotate-secret — three raw segments,
       // but only two non-param levels — so params must not count toward depth.
-      const levels = segs.filter((seg, index) => index >= offset && !isParam(seg) && !identifierIndexes.has(index));
+      const levels = segs.filter((seg, index) => index >= offset && !isParam(seg));
       if (levels.length > max) {
         results.push({
-          message: `path "${key}" has ${levels.length} levels of nesting after the version prefix (max ${max}; identifiers do not count)`,
+          message: `path "${key}" has ${levels.length} levels of nesting after the version prefix (max ${max}; path parameters do not count)`,
           path: here,
         });
       }

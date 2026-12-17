@@ -23,14 +23,13 @@ functions:
 rules:
   # Reports against rule 13.5 [M+R]. The check keeps its 8.1 name: that content is part of rule 13.5.
   # 8.1 [M+R] — PROXY (bucket B), notched one step: MUST -> warn.
-  # Verifies: no apiKey security scheme is placed in query/cookie, and no
-  # path/query parameter has a credential-looking name (token, apiKey,
+  # Verifies: no path/query parameter has a credential-looking name (token, apiKey,
   # secret, password, credential, ...).
   # Does NOT verify: that credentials actually travel via the Authorization
   # header at runtime, arbitrary/synonym parameter names, URL fragments (not
   # representable in OpenAPI), or header VALUES that might embed a credential.
   govstack-8.1:
-    description: "credentials must not travel in query/path parameters or an apiKey query/cookie scheme (guide 13.5, [M+R], proxy)."
+    description: "credentials must not travel in query/path parameters (guide 13.5, [M+R], proxy)."
     message: "[13.5][M+R] {{error}}"
     documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-d/13-authentication-and-authorisation.md#135-authorization-is-the-credential-channel
     severity: warn
@@ -41,22 +40,16 @@ rules:
 
   # Reports against rule 19.4 [M+R]. The check keeps its 8.2 name: that content is part of rule 19.4.
   # 8.2 [M+R] — PROXY (bucket B), notched one step: MUST -> warn.
-  # Verifies: IF an operation declares an Accept-Language header parameter
-  # (a "localisation request"), its 2xx responses declare Content-Language.
-  # Does NOT verify: requests that omit Accept-Language, or that the echoed
-  # value actually reflects the negotiated language.
+  # Only inherited Accept-Language. Operation declarations belong to 19.4-openapi.
   govstack-8.2:
-    description: "operations accepting Accept-Language must echo Content-Language on success responses (guide 19.4, [M+R], proxy)."
+    description: "operations inheriting Accept-Language must declare Content-Language on a response (guide 19.4, [M+R], proxy)."
     message: "[19.4][M+R] {{error}}"
     documentationUrl: https://github.com/GovStackWorkingGroup/govstack-api-design-guide/blob/main/part-e/19-localisation.md#194-declare-the-response-language
     severity: warn
     formats: [oas3_1]
-    given: "$.paths[*][get,put,post,delete,patch]"
+    given: "$.paths[*]"
     then:
       function: s08-headerEcho
-      functionOptions:
-        requestHeader: Accept-Language
-        responseHeader: Content-Language
 
   # 8.4 [M+R] — cross-service proxy: operations with effective nonempty
   # security declare the W3C traceparent request header. Explicit security: []

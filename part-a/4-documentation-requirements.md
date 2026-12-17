@@ -23,7 +23,7 @@ Other schemas **SHOULD** have concise descriptions. Request and response bodies 
 <!-- verification:start -->
 **Verification:** Partial linter check.
 
-The linter warns about missing schema descriptions in components, request and response bodies, and message payloads. It skips wrappers containing only combinators, required-only assertions under `not` and branches that narrow a described property. It also warns about enums without descriptions and bodies or AsyncAPI messages without examples. The optional strict profile warns when operations share identical descriptions. A reviewer checks which schemas need descriptions, whether the text is useful and accurate, and whether each enum value is clear or explained.
+The linter warns about missing schema descriptions in components, request and response bodies, and message payloads. It skips wrappers containing only combinators, predicates under `not`, `if` or `contains`, the `then` and `else` wrappers, and branches that narrow a described property. New fields in either branch still need descriptions. It also warns about enums without descriptions and bodies or AsyncAPI messages without examples. The optional strict profile warns when operations share identical descriptions. A reviewer checks which schemas need descriptions, whether the text is useful and accurate, and whether each enum value is clear or explained.
 <!-- verification:end -->
 
 ## 4.7 Use standard names for optional operation metadata <a href="#47-operation-metadata-extensions" id="47-operation-metadata-extensions"></a>

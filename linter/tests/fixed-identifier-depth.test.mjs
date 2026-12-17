@@ -24,7 +24,7 @@ test('a bare sibling parameterized path does not prove a literal identifier', ()
   );
 });
 
-test('Digital Registries collection metadata is a bounded no-template fallback', () => {
+test('collection metadata does not alter literal depth', () => {
   const paths = {
     '/v1/collections/businesses/records/{recordId}': collectionOperation('businesses'),
     '/v1/collections/businesses/records': collectionOperation('businesses'),
@@ -32,7 +32,7 @@ test('Digital Registries collection metadata is a bounded no-template fallback',
     '/v1/collections/businesses/search': collectionOperation('businesses'),
   };
 
-  assert.deepEqual(depthFindings(paths), []);
+  assert.deepEqual(depthFindings(paths).map((finding) => finding.path.at(-1)), Object.keys(paths));
 });
 
 test('collection metadata must match and agree across operations', () => {
@@ -88,7 +88,7 @@ test('revision sub-resources remain genuinely deep with fixed collection identif
   assert.equal(depthFindings(paths).length, 2);
 });
 
-test('reviewed Digital Registries shapes remove seven false warnings and retain four revisions', () => {
+test('literal collection paths and nested revisions are all advisory', () => {
   const paths = {
     '/v1/collections/{collectionId}/records/{recordId}/revisions': {},
     '/v1/collections/{collectionId}/records/{recordId}/revisions/{revisionId}': {},
@@ -108,11 +108,6 @@ test('reviewed Digital Registries shapes remove seven false warnings and retain 
 
   assert.deepEqual(
     depthFindings(paths).map((finding) => finding.path.at(-1)),
-    [
-      '/v1/collections/{collectionId}/records/{recordId}/revisions',
-      '/v1/collections/{collectionId}/records/{recordId}/revisions/{revisionId}',
-      '/v1/collections/birth-registrations/records/{recordId}/revisions',
-      '/v1/collections/birth-registrations/records/{recordId}/revisions/{revisionId}',
-    ],
+    Object.keys(paths),
   );
 });

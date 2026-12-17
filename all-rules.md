@@ -12,6 +12,17 @@ Choose **read** for read-only HTTP APIs, **write** for APIs that change data and
 
 **Writes only** · [6.4](part-b/6-http-methods.md#64-patch-uses-a-registered-patch-format), [7.2](part-b/7-http-status-codes.md#72-201-created-with-location), [14.1](part-d/14-idempotency.md#141-idempotency-key-on-non-idempotent-posts), [15.1](part-d/15-asynchronous-operations.md#151-202-with-operation-location), [15.8](part-d/15-asynchronous-operations.md#158-per-request-callback-url)
 
+## Repository conventions
+
+Check these conventions for your repository layout as well as the numbered rules.
+
+- [One canonical OpenAPI entrypoint](part-e/20-conformance-and-validation.md#one-canonical-openapi-entrypoint)
+- [No divergent OpenAPI copies](part-e/20-conformance-and-validation.md#no-divergent-openapi-copies)
+- [API surface inventory](part-e/20-conformance-and-validation.md#api-surface-inventory)
+- [Functional-requirement traceability](part-e/20-conformance-and-validation.md#functional-requirement-traceability)
+- [Passes the GovStack Spectral ruleset](part-e/20-conformance-and-validation.md#passes-the-govstack-spectral-ruleset)
+- [Declared guide conformance version](part-e/20-conformance-and-validation.md#declared-guide-conformance-version)
+
 ## 2. OpenAPI document standards
 
 - [2.1 Use a supported OpenAPI 3.1 version](part-a/2-openapi-document-standards.md#21-openapi-31-required) · MUST · read, write · OpenAPI

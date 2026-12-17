@@ -13,6 +13,8 @@ version it implements, and the driver accepts exactly that pair.
 
 ## Reference examples
 
+The [read-only starter](../examples/framework/README.md) pairs one Service API operation with a draft requirement. Run it from the guide root with `node linter/cli.mjs --repo-root examples/framework --layout framework`.
+
 The [OpenAPI example](tests/golden/openapi-golden.yaml) and
 [AsyncAPI example](tests/golden/asyncapi-golden.yaml) pass the default ruleset.
 Start with `getRegistrant` for an HTTP read, `sendRegistrantRegistered` for
@@ -65,7 +67,14 @@ noApi: true
 reason: This BB publishes reusable components only.
 ```
 
-The driver runs everything the repository conventions ask for:
+For a framework repository with a local Service API, select `--layout framework`.
+This checks `resources/api.yml` against `api_operation_id` in the YAML front matter
+of core and extension functionality files. It replaces the guide inventory and
+coverage checks. It keeps base validation, Spectral, duplicate detection and
+version checks. An operation linked only to provisional requirements produces
+a warning. Check publication status separately. Do not pass file overrides.
+
+The default guide layout runs the following checks.
 
 1. **File-tree checks**: `api/index.yaml` or canonical entrypoints,
    declaration/type consistency, legacy `swagger.*` names, and undeclared or
@@ -104,7 +113,7 @@ are not API surfaces: they are excluded from divergent-copy discovery and do not
 satisfy requirement coverage. Operation-free component libraries there are
 skipped. With `--openapi` or `--asyncapi`, the driver lints only the named files.
 
-Flags: `--openapi <path>`, `--asyncapi <path>`,
+Flags: `--layout guide|framework` (default `guide`), `--openapi <path>`, `--asyncapi <path>`,
 `--profile standard|strict|legacy` (default `standard`; see
 [Profiles](#profiles)), `--strict` (alias of `--profile strict`; combining it
 with another `--profile` is an operational error), `--ruleset <file>`
@@ -376,6 +385,9 @@ in a BB repo:
   with:
     fail-on: error
 ```
+
+For a framework contract, add `layout: framework` under `with`. Pin the action
+to a revision that supports this input.
 
 This repository's own workflow (`.github/workflows/checks.yml`) runs the
 linter's test suite, the golden-file validation, and the guide's index and link

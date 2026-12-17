@@ -18,7 +18,9 @@ Choose each interface your BB exposes. Use [Rules at a glance](all-rules.md) to 
 
 ## What a BB publishes <a href="#what-a-bb-publishes" id="what-a-bb-publishes"></a>
 
-Keep one authoritative file for each API surface in the BB specification repository.
+Keep one authoritative file for each API surface. If your BB uses the [framework layout](part-e/20-conformance-and-validation.md#repository-conventions), keep the Service API in `resources/api.yml` and link requirements to operations in the functionality files. Run [validation](guides/validating-your-spec.md) with `--layout framework`.
+
+For the default guide layout, use these files.
 
 - Use [`api/openapi.yaml`](part-e/20-conformance-and-validation.md#one-canonical-openapi-entrypoint) for HTTP, including webhooks, and [`api/asyncapi.yaml`](profile-events/3-asyncapi-document-standards.md#32-one-canonical-asyncapi-entrypoint) for brokered events or streams.
 - For custom paths or several independently versioned surfaces, list every surface in [`api/index.yaml`](part-e/20-conformance-and-validation.md#api-surface-inventory).
@@ -29,7 +31,7 @@ Keep one authoritative file for each API surface in the BB specification reposit
 
 ## Work through one interaction <a href="#work-through-one-interaction" id="work-through-one-interaction"></a>
 
-**Example (informative).** A client needs to retrieve one registration application. Start with a draft requirement in `spec/requirements.md`. Keep the backticks around its identifier.
+**Example (informative).** This example uses the guide layout. A client needs to retrieve one registration application. Start with a draft requirement in `spec/requirements.md`. Keep the backticks around its identifier.
 
 ```markdown
 ### #2 Retrieve an application (DRAFT EXTENSIBLE OBSERVABLE)

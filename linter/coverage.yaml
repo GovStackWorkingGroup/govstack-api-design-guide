@@ -67,8 +67,8 @@ rules:
     status: partial-proxy
     spectral_rules: [govstack-4.1, govstack-4.2]
     strict_rules: [govstack-4.4]
-    note: "advisory: warns on every missing schema description, except combinator wrappers, required-only assertions under not, and branch properties narrowing a described property; warns on body/message example absence; enum \"values documented\" approximated by description presence; strict profile flags identical descriptions reused across operations. Whether a non-obvious schema has a useful description, and whether enum values are explained, is not mechanically decidable"
-    detail: "The linter warns about missing schema descriptions in components, request and response bodies, and message payloads. It skips wrappers containing only combinators, required-only assertions under `not` and branches that narrow a described property. It also warns about enums without descriptions and bodies or AsyncAPI messages without examples. The optional strict profile warns when operations share identical descriptions. A reviewer checks which schemas need descriptions, whether the text is useful and accurate, and whether each enum value is clear or explained."
+    note: "advisory: warns on every missing schema description, except combinator wrappers, validation predicates and conditional wrappers, and branch properties narrowing a described property; warns on body/message example absence; enum \"values documented\" approximated by description presence; strict profile flags identical descriptions reused across operations. Whether a non-obvious schema has a useful description, and whether enum values are explained, is not mechanically decidable"
+    detail: "The linter warns about missing schema descriptions in components, request and response bodies, and message payloads. It skips wrappers containing only combinators, predicates under `not`, `if` or `contains`, the `then` and `else` wrappers, and branches that narrow a described property. New fields in either branch still need descriptions. It also warns about enums without descriptions and bodies or AsyncAPI messages without examples. The optional strict profile warns when operations share identical descriptions. A reviewer checks which schemas need descriptions, whether the text is useful and accurate, and whether each enum value is clear or explained."
   - id: "4.7"
     class: "M+R"
     status: implemented
@@ -85,8 +85,8 @@ rules:
     class: "M+R"
     status: strict-only
     spectral_rules: [govstack-5.2, govstack-5.7]
-    note: "strict heuristics at warn: resource segment plural check (standard endpoints of 5.10 skipped) and CRUD-like final segments against a lexical verb list; a stand-alone singular resource outside any collection is indistinguishable from a singular collection, action sub-resources under 5.8 other than search/lookup are flagged by the plural check, and names fixed by an external standard are not recognised; plural nouns and actual CRUD semantics require review"
-    detail: "The optional strict profile warns when the last word of a literal path segment does not end in `s`. It skips standard endpoints under §5.10, version segments, path parameters, `health`, `ready` and final `search` and `lookup` segments. It can flag a single resource such as `/v1/profile`, other action names and names from external standards. A second check warns about words such as `create`, `update`, `delete` or `list` in the final segment. A reviewer checks plural collection names, stand-alone singular resources and whether an action expresses a domain operation or CRUD."
+    note: "strict heuristics at warn: resource segment plural check (standard endpoints of 5.10 skipped) and CRUD-like final segments against a lexical verb list; a GET returning a single object without a POST is treated as a likely singleton, action sub-resources under 5.8 other than search/lookup are flagged by the plural check, and names fixed by an external standard are not recognised; plural nouns and actual CRUD semantics require review"
+    detail: "The optional strict profile warns when the last word of a literal path segment does not end in `s`. It skips standard endpoints under §5.10, version segments, path parameters, `health`, `ready` and final `search` and `lookup` segments. It skips a final segment such as `profile` when a `GET` returns a single object and there is no `POST` at that path. It can flag other action names and names from external standards. A second check warns about words such as `create`, `update`, `delete` or `list` in the final segment. A reviewer checks plural collection names, stand-alone singular resources and whether an action expresses a domain operation or CRUD."
   - id: "5.3"
     class: "M"
     status: implemented
@@ -127,8 +127,8 @@ rules:
     class: "M+R"
     status: partial-proxy
     spectral_rules: [govstack-6.4, govstack-7.19]
-    note: "advisory: requires application/merge-patch+json on every PATCH body and rejects plain application/json, so a justified registered alternative is flagged too; PATCH operations declare a 415 response; documented semantics require review and actual 415 rejection is runtime"
-    detail: "The linter flags a `PATCH` body that omits `application/merge-patch+json` or offers plain `application/json`. It also flags a missing `415` response. Using only another registered patch format still triggers the first check. A reviewer checks the chosen format and documented patch semantics. An implementation test sends an unsupported patch media type and checks for `415`."
+    note: "advisory: accepts JSON Patch or JSON Merge Patch and flags plain application/json; PATCH operations declare a 415 response; documented semantics require review and actual 415 rejection is runtime"
+    detail: "The linter flags a `PATCH` body that declares neither `application/merge-patch+json` nor `application/json-patch+json`, or offers plain `application/json`. It also flags a missing `415` response. Using only another registered patch format still triggers the first check. A reviewer checks the chosen format and documented patch semantics. An implementation test sends an unsupported patch media type and checks for `415`."
   - id: "6.6"
     class: "M+R"
     status: partial-proxy
@@ -146,13 +146,13 @@ rules:
     status: human
     spectral_rules: []
     note: "no rule of its own; a missing 400 is flagged by the 7.14 baseline when a body or path/query parameters exist (header parameters do not trigger it); 400 versus 422 and use of 422 for domain validation need review"
-    detail: "The §7.14 check flags a missing `400` when an operation accepts a body, path parameter or query parameter. Header input alone does not trigger it. A reviewer checks that every applicable operation, including one with only header input, declares `400` for malformed requests. For well-formed requests that fail domain validation, the reviewer checks the recommendation to use `422`."
+    detail: "The §7.14 check flags a missing `400` when an operation accepts a body, path parameter or query parameter. Header input alone does not trigger it. A reviewer checks that operations that reject malformed input declare `400`, including those that reject a header. An invalid `traceparent` triggers a new trace instead. For well-formed requests that fail domain validation, the reviewer checks the recommendation to use `422`."
   - id: "7.14"
     class: "M"
     status: partial-proxy
     spectral_rules: [govstack-7.14, govstack-7.14-creation-status, govstack-7.14-baseline-errors, govstack-7.6, govstack-7.13, govstack-7.21]
     note: ">1 code and >=1 non-2xx; creation-like POSTs expose 201/202; visible security/scope/body/parameter/path shape deterministically requires baseline 401/403/400/404; every operation declares 500; every 401 declares WWW-Authenticate; declared 2xx media types carry non-empty schemas across paths, webhooks and nested callbacks and HEAD/204/205 have no content (202 content is owned by the 15.1 check so each defect is reported once). Not checked: a 2xx with no content is skipped and any media-type key, including */*, is accepted; 502/503/504, the challenge value, 403-versus-404 choice and empty-collection 200 are review"
-    detail: "Under `paths`, the linter checks for at least two responses, a non-`2xx` response and an explicit `500`. It looks for `400` with body, path or query input, `401` with security requirements, `403` with scopes and `404` with a path placeholder. For `GET`, `PUT`, `POST`, `DELETE` and `PATCH` it checks `401` for `WWW-Authenticate`. It warns when a `POST` whose `operationId` suggests creation declares neither `201` nor `202`. Across paths, webhooks and callbacks it checks numeric `2xx` responses. Section 15.1 covers `202` bodies separately. The linter flags content on successful `HEAD`, `204` and `205` responses. Otherwise it skips absent `content` and checks declared media types for non-empty schemas. It accepts wildcards such as `*/*`. A reviewer checks completeness, concrete media types, `default`, challenge values and applicable gateway or dependency errors (`502`, `503`, `504`). Review also covers other operations that can reject callers and any documented use of `404` instead of `403`. An implementation test checks that an empty collection returns `200` with an empty `items` array."
+    detail: "Under `paths`, the linter checks for at least two responses, a non-`2xx` response and an explicit `500`. It looks for `400` with body, path or query input, `401` with security requirements, `403` with scopes and `404` with a path placeholder. For all eight HTTP methods it checks `401` for `WWW-Authenticate`. It warns when a `POST` whose `operationId` suggests creation declares neither `201` nor `202`. Across paths, webhooks and callbacks it checks numeric `2xx` responses. Section 15.1 covers `202` bodies separately. The linter flags content on successful `HEAD`, `204` and `205` responses. Otherwise it skips absent `content` and checks declared media types for non-empty schemas. It accepts wildcards such as `*/*`. A reviewer checks completeness, concrete media types, `default`, challenge values and applicable gateway or dependency errors (`502`, `503`, `504`). Review also covers other operations that can reject callers and any documented use of `404` instead of `403`. An implementation test checks that an empty collection returns `200` with an empty `items` array."
   - id: "8.4"
     class: "M+R"
     status: partial-proxy
@@ -182,14 +182,14 @@ rules:
     class: "M"
     status: partial-proxy
     spectral_rules: [govstack-9.2, govstack-5.6, govstack-9.5, govstack-9.7]
-    note: "query-param names camelCase at error (the MUST clause), and a name adopted from an external standard needs a declared exception on 9.2; advisory: reusable and inline OpenAPI body fields plus AsyncAPI payload fields use camelCase and ASCII without spaces; enum string values SCREAMING_SNAKE_CASE at info minus the carve-outs (BCP 47 tags, reverse-DNS error codes and event types, media types, x-govstack-* vocabularies, JOSE/COSE names not already all-caps). Owned versus adopted fields and IANA registry membership are not visible in a document; selectors reached under other names remain a known false positive"
-    detail: "The linter reports an error for query parameter names outside lower camelCase on operations and path items. It warns when OpenAPI body or AsyncAPI payload property names break camelCase or contain whitespace or non-ASCII characters. For string enums in reusable schemas it reports departures from SCREAMING_SNAKE_CASE as information. It skips request-only field selection and sort key enums, language tags, reverse-DNS identifiers, media types and listed JOSE and COSE names. The linter cannot identify names from external standards. A reviewer confirms those names and checks other IANA-registered values. A conflicting query parameter name from an external standard needs a declared exception."
+    note: "query-param names camelCase at error (the MUST clause), and a name adopted from an external standard needs a declared exception on 9.2; advisory: reusable and inline OpenAPI body fields plus AsyncAPI payload fields use camelCase and ASCII without spaces; enum string values SCREAMING_SNAKE_CASE at info minus the carve-outs (BCP 47 tags, reverse-DNS error codes and event types, media types, JOSE/COSE names not already all-caps). Owned versus adopted fields and IANA registry membership are not visible in a document; selectors reached under other names remain a known false positive"
+    detail: "The linter reports an error for query parameter names outside lower camelCase on operations and path items. It warns when OpenAPI body or AsyncAPI payload property names break camelCase or contain whitespace or non-ASCII characters. For string values in `enum` and `x-extensible-enum` in reusable schemas it reports departures from SCREAMING_SNAKE_CASE as information. It skips path-only enums, conditional tests, restrictions on an already open property, request-only field selection and sort key enums, language tags, reverse-DNS identifiers, media types and listed JOSE and COSE names. The linter cannot identify names from external standards. A reviewer confirms those names and checks other IANA-registered values. A conflicting query parameter name from an external standard needs a declared exception."
   - id: "9.8"
     class: "M"
     status: partial-proxy
     spectral_rules: [govstack-9.8, govstack-9.9]
     note: "HTTP response resource roots do not set additionalProperties:false (closed request schemas and nested payloads permitted); closed string enums lacking x-extensible-enum/UNKNOWN fallback reported at info, request-only field-selection and sort-key enums exempt; emitted event resources, unknown-value tolerance and which value sets may grow require review; the absorbed note on additive changes is informative"
-    detail: "The linter flags `additionalProperties: false` at the top level of OpenAPI response bodies. It allows closed request schemas and nested objects. It reports an informational finding for reusable string enums without `x-extensible-enum` or a fallback such as `UNKNOWN`. It skips request-only field selection and sort key enums. A reviewer checks emitted event schemas and which sets can stay closed. Client tests check that unknown fields and enum values are safe to ignore."
+    detail: "The linter flags `additionalProperties: false` at the top level of OpenAPI response bodies. It allows closed request schemas and nested objects. It flags an `x-extensible-enum` that is not an array or appears alongside `enum`. It reports an informational finding for reusable string enums without a fallback such as `UNKNOWN`. A fallback does not make a closed schema accept new values. It skips path-only enums, conditional tests, restrictions on an already open property, request-only field selection and sort key enums. A reviewer checks emitted event schemas and which sets can stay closed. Client tests check that unknown fields and enum values are safe to ignore."
   - id: "9.11"
     class: "M+R"
     status: partial-proxy
@@ -290,8 +290,8 @@ rules:
     class: "M"
     status: partial-proxy
     spectral_rules: [govstack-13.1]
-    note: "every operation under paths is covered by a root security requirement or its own security entry (an explicit security: [] counts as the override) and securitySchemes is non-empty; the 5.10 standard unversioned endpoints satisfy it with an explicit `security: []`. Not checked: the rule body requires a root-level security requirement, but securityCoverage accepts per-operation security alone"
-    detail: "The linter looks for at least one OpenAPI scheme in `components.securitySchemes`. It accepts root-level `security` or an explicit entry on each operation under `paths`, including `security: []`. A reviewer checks that the specification applies security by default and documents each override. Section 17.10 covers AsyncAPI."
+    note: "Checks root security defaults and referenced schemes under paths, with explicit operation overrides."
+    detail: "The linter checks that every alternative in the non-empty root `security` array names a scheme. It checks scheme references at the root and on operations under `paths`. An operation can explicitly override the default with `security: []`. A reviewer checks that each override is justified. Section 17.10 covers AsyncAPI."
   - id: "13.2"
     class: "M+R"
     status: partial-proxy
@@ -367,15 +367,15 @@ rules:
   - id: "18.5"
     class: "M+R"
     status: partial-proxy
-    spectral_rules: [govstack-18.5]
-    note: "proxy: deprecated operations declare Deprecation and Sunset on 2xx responses (Sunset is required even where no removal is planned); the Link rel=deprecation header and Sunset-not-before-Deprecation order are not checked"
-    detail: "For operations marked `deprecated`, the linter checks every `2xx` response for `Deprecation` and `Sunset`. It flags a missing `Sunset` even when no removal is planned. A reviewer checks removal plans and the migration `Link`. Implementation tests check which headers the server returns, their values and the order of the timestamps."
+    spectral_rules: [govstack-18.5, govstack-18.5-sunset]
+    note: "Deprecated success responses declare Deprecation and Link. A missing Sunset needs review because the removal plan is external."
+    detail: "For deprecated operations, the linter checks numeric `2xx` and `2XX` responses for `Deprecation` and `Link`. It warns if `Sunset` is missing. Check whether removal is planned and whether the `deprecation` link points to migration instructions. Test the actual header values and the order of the timestamps."
   - id: "19.4"
     class: "M+R"
     status: partial-proxy
     spectral_rules: [govstack-19.4-openapi, govstack-19.4-asyncapi, govstack-8.2]
-    note: "operations taking an operation-level Accept-Language declare Content-Language on responses (any response, and each 2xx); AsyncAPI acceptLanguage/contentLanguage message pairing; path-item-level parameters are not read; selected-language truth, Vary, the declared default response language and other localised responses require review"
-    detail: "When an OpenAPI operation declares `Accept-Language`, the linter looks for `Content-Language` on at least one response. For `GET`, `PUT`, `POST`, `DELETE` and `PATCH` it also checks each `2xx` response. It skips path-level parameters. In AsyncAPI it warns if a channel has a message with `acceptLanguage` but none with `contentLanguage`. A reviewer checks the documented default and headers for all localised responses and messages. Implementation tests check that `Content-Language` identifies the selected language and that cacheable responses selected using `Accept-Language` include `Vary: Accept-Language`."
+    note: "Pair Accept-Language at operation or path level with Content-Language on any response. AsyncAPI checks channel message pairing. Default language, selected language and Vary need review."
+    detail: "When an OpenAPI operation declares or inherits `Accept-Language`, the linter looks for `Content-Language` on at least one response, including error responses. In AsyncAPI it warns if a channel has a message with `acceptLanguage` but none with `contentLanguage`. A reviewer checks the documented default and headers for all localised responses and messages. Implementation tests check that `Content-Language` identifies the selected language and that cacheable responses selected using `Accept-Language` include `Vary: Accept-Language`."
 profile_rules:
   - id: "3.1"
     class: "M"
@@ -394,7 +394,7 @@ profile_rules:
     status: driver
     spectral_rules: []
     note: "no undeclared current AsyncAPI copies; api/legacy archives excluded from discovery but explicit declarations and references still validate; historical documentation requires review"
-    detail: "The linter flags AsyncAPI documents found outside the declared surfaces, ignoring `api/legacy/`, `api/common/` support libraries and example directories. It does not compare file contents. A reviewer checks that documentation snippets load from the canonical file."
+    detail: "The linter flags AsyncAPI documents found outside the declared surfaces, ignoring `api/legacy/`, `api/common/` support libraries and `api/examples/`. It does not compare file contents. A reviewer checks that documentation snippets load from the canonical file."
   - id: "3.4"
     class: "M"
     status: driver
@@ -599,25 +599,25 @@ conventions:
     status: driver
     spectral_rules: []
     note: "canonical file at api/openapi.yaml, single entrypoint, all $refs resolve - repo file tree"
-    detail: "The linter checks that the canonical entrypoint sits at the default path or is listed in the surface inventory as a YAML file under `api/`, that the file exists, and that no `swagger.yaml` or `swagger.json` remains. The base validator catches unresolved `$ref` links."
+    detail: "The linter checks that the canonical entrypoint sits at the default path or is listed in the surface inventory as a YAML file under `api/`, or at `resources/api.yml` with `--layout framework`, that the file exists, and that no `swagger.yaml` or `swagger.json` remains. The base validator catches unresolved `$ref` links."
   - id: no-divergent-openapi-copies
     was: "2.3"
     status: driver
     spectral_rules: []
     note: "no undeclared current copies; api/legacy archives excluded from discovery but explicit declarations and references still validate; historical documentation and canonical snippet use require review"
-    detail: "The linter flags OpenAPI documents found outside the declared surfaces, ignoring `api/legacy/`, `api/common/` support libraries and example directories. It does not compare file contents. A reviewer checks that documentation snippets load from the canonical file and that historical contracts are labelled."
+    detail: "The linter flags OpenAPI documents found outside the declared surfaces, ignoring `api/legacy/`, `api/common/` support libraries and `api/examples/`. It does not compare file contents. A reviewer checks that documentation snippets load from the canonical file and that historical contracts are labelled."
   - id: api-surface-inventory
     was: "4.5"
     status: driver
     spectral_rules: []
     note: "driver validates canonical discovery, OpenAPI/AsyncAPI paths, explicit noApi reasons, and undeclared spec copies; protocol-standard entries block conformance until an approved registry/profile can validate them"
-    detail: "The linter checks `api/index.yaml` for `version: 1`, exactly one of `apis` or `noApi: true` with a reason, valid entries with unique YAML paths under `api/` that resolve to the declared type, and fails conformance for `standard` entries. It reports a missing declaration in conformance mode."
+    detail: "The linter checks `api/index.yaml` for `version: 1`, exactly one of `apis` or `noApi: true` with a reason, valid entries with unique YAML paths under `api/` that resolve to the declared type, and fails conformance for `standard` entries. It reports a missing declaration in conformance mode. The framework layout rejects a guide inventory to avoid skipping declared interfaces."
   - id: functional-requirement-traceability
     was: "4.6"
     status: driver
     spectral_rules: []
     note: "driver validates CFR requirement headings, bodies, canonical IDs and classifiers; exact active coverage ID sets including the empty set; optional separate DRAFT mappings; disposition evidence; operation/message references; uniqueness; and planned active gaps; draft maturity is explicit in notices"
-    detail: "The linter checks requirement headings and identifiers under `spec/`. It checks that `api/coverage.yaml` lists each active requirement once, checks dispositions and referenced IDs, and flags planned entries. It reads OpenAPI operation IDs directly under `paths` and `webhooks` and AsyncAPI operation and message keys. It can report missing IDs for OpenAPI callbacks or Path Items linked by `$ref`. A reviewer checks that each mapping reflects the requirement and that each `non-api` rationale explains where to verify it."
+    detail: "With `--layout framework`, the linter checks links between functionality metadata and Service API operations. By default it checks requirement headings and identifiers under `spec/`. It checks that `api/coverage.yaml` lists each active requirement once, checks dispositions and referenced IDs, and flags planned entries. It reads OpenAPI operation IDs directly under `paths` and `webhooks` and AsyncAPI operation and message keys. It can report missing IDs for OpenAPI callbacks or Path Items linked by `$ref`. A reviewer checks that each mapping reflects the requirement and that each `non-api` rationale explains where to verify it."
   - id: passes-the-govstack-spectral-ruleset
     was: "20.2"
     status: human
@@ -644,7 +644,7 @@ advisory_checks:
     page: part-b/5-url-structure-and-versioning.md
     anchor: good-practice
     strict: false
-    note: "counts resource/action levels after /v{N}/; parameters and fixed IDs evidenced by matching Digital Registries collection metadata add no level; undeclared literal IDs need review; warn severity"
+    note: "counts resource/action levels after /v{N}/; path parameters add no level and all literal segments count; fixed identifiers need review; warn severity"
   - check: govstack-6.5
     was: "6.5"
     topic: "DELETE response semantics"
@@ -665,7 +665,7 @@ advisory_checks:
     page: part-b/7-http-status-codes.md
     anchor: good-practice
     strict: false
-    note: "single-resource GETs declare an ETag header and a 304 response (info); skips root-array and items-array pages and the /health and /ready endpoints"
+    note: "single-resource GETs declare an ETag header and a 304 response (info); skips fixed no-store responses, root-array and items-array pages and the /health and /ready endpoints"
   - check: govstack-7.17
     was: "7.17"
     topic: "Optimistic concurrency with If-Match"

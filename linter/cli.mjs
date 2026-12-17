@@ -29,6 +29,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
+import { checkFramework, FRAMEWORK_API } from './framework.mjs';
 import YAML from 'yaml';
 import spectralCore from '@stoplight/spectral-core';
 import Parsers from '@stoplight/spectral-parsers';
@@ -62,6 +63,8 @@ Lints a Building Block repository against the GovStack Cross-BB API Design Guide
 
 Options:
   --repo-root <dir>          repository root (default: nearest ancestor with .git)
+  --layout <guide|framework> guide (default) or framework (resources/api.yml and
+                             functionality front matter, no file overrides)
   --openapi <path>           lint only this OpenAPI file (relative to the repo root)
   --asyncapi <path>          lint only this AsyncAPI file (relative to the repo root)
   --profile <standard|strict|legacy>
@@ -90,7 +93,6 @@ const DIVERGENT_EXCLUDE_DIRS = new Set([
   'node_modules',
   'api-design-guide',
   'test',
-  'examples',
 ]);
 
 // Operational failures (bad flags, unreadable/unparseable spec, ruleset load failure) -> exit 2.
@@ -107,6 +109,7 @@ function parseCliArgs(argv) {
       args: argv,
       options: {
         'repo-root': { type: 'string' },
+        layout: { type: 'string', default: 'guide' },
         openapi: { type: 'string' },
         asyncapi: { type: 'string' },
         ruleset: { type: 'string' },
@@ -125,6 +128,13 @@ function parseCliArgs(argv) {
     throw new OperationalError(`Invalid arguments: ${err.message}`);
   }
   if (values.help) return values;
+
+  if (!['guide', 'framework'].includes(values.layout)) {
+    throw new OperationalError('Invalid --layout (expected guide|framework).');
+  }
+  if (values.layout === 'framework' && (values.openapi !== undefined || values.asyncapi !== undefined)) {
+    throw new OperationalError('--layout framework cannot be combined with --openapi or --asyncapi.');
+  }
 
   if (values.profile !== undefined && !Object.prototype.hasOwnProperty.call(PROFILE_RULESETS, values.profile)) {
     throw new OperationalError(
@@ -193,6 +203,7 @@ function resolveConfig(values) {
 
   return {
     repoRoot,
+    layout: values.layout,
     openapiPath,
     asyncapiPath,
     rulesetPath,
@@ -383,6 +394,17 @@ function validateIndexDocument(index, indexRel, repoRoot, findings) {
 }
 
 async function discoverApiDeclarations(cfg, rel, findings, notices) {
+  if (cfg.layout === 'framework') {
+    const inventory = await readOptionalText(path.join(cfg.repoRoot, 'api', 'index.yaml'));
+    if (inventory.exists) {
+      findings.push(driverFinding('api/index.yaml', 'framework-conflicting-inventory',
+        'Use the default guide layout to validate an API inventory. The framework layout covers one local Service API only.'));
+    }
+    return {
+      declarations: [{ kind: 'openapi', abs: path.join(cfg.repoRoot, FRAMEWORK_API), declaredBy: 'framework' }],
+      standardSurfaces: [], noApi: false, indexPresent: false,
+    };
+  }
   const explicit = [];
   if (cfg.openapiPath) explicit.push({ kind: 'openapi', abs: cfg.openapiPath, declaredBy: 'CLI' });
   if (cfg.asyncapiPath) explicit.push({ kind: 'asyncapi', abs: cfg.asyncapiPath, declaredBy: 'CLI' });
@@ -628,6 +650,8 @@ async function scanDivergentCopies(repoRoot, skipAbs, rel, findings) {
         // Archived contracts are historical material, not undeclared current
         // surfaces. Explicit declarations are loaded and validated separately.
         if (path.resolve(full) === legacyRoot) continue;
+        // Only this exact examples tree has a separate validation pass.
+        if (full === path.join(repoRoot, "api", "examples")) continue;
         await walk(full);
       } else if (entry.isFile()) {
         if (!/\.(ya?ml|json)$/i.test(entry.name)) continue;
@@ -759,7 +783,7 @@ async function scanRequirementMarkers(repoRoot, rel, findings) {
           const referenceLocation = `${rel(full)}:${referenceLine + 1}`;
           let bodyLine = referenceLine + 1;
           while (bodyLine < lines.length && !lines[bodyLine].trim()) bodyLine += 1;
-          while (/^KF:\s+\S/.test(lines[bodyLine]?.trim() ?? '')) {
+          while (/^`?KF:\s+\S/.test(lines[bodyLine]?.trim() ?? '')) {
             bodyLine += 1;
             while (bodyLine < lines.length && !lines[bodyLine].trim()) bodyLine += 1;
           }
@@ -1306,6 +1330,7 @@ function ownerOfCheck(code) {
 // Owners of the driver finding codes whose owner does not depend on the surface kind.
 const DRIVER_CODE_CONVENTIONS = {
   'api-index-invalid': 'api-surface-inventory',
+  'framework-conflicting-inventory': 'api-surface-inventory',
   'api-declaration-required': 'api-surface-inventory',
   'standard-surface-unverified': 'api-surface-inventory',
   'file-undeclared-spec': 'api-surface-inventory',
@@ -1425,8 +1450,8 @@ function refFragmentPath(ref) {
   return decodeJsonPointer(fragment);
 }
 
-async function resolveReferenceGraph(resolver, spec) {
-  const resolved = await resolver.resolve(spec.data, {
+async function resolveSpec(resolver, spec) {
+  return resolver.resolve(spec.data, {
     baseUri: spec.abs,
     parseResolveResult: (options) => {
       const source = options.targetAuthority.href().replace(/\/$/, '');
@@ -1436,7 +1461,6 @@ async function resolveReferenceGraph(resolver, spec) {
       return Promise.resolve(options);
     },
   });
-  return resolved.graph;
 }
 
 function isPathPrefix(prefix, candidate) {
@@ -1861,7 +1885,16 @@ async function main(argv) {
     await scanDivergentCopies(cfg.repoRoot, skipAbs, rel, findings);
   }
   const exampleSpecs = explicitSpecs ? [] : await discoverExampleSpecs(cfg.repoRoot, skipAbs, rel);
-  await validateRequirementCoverage(cfg, specs, hasDeclaredSurface, discovery.noApi, rel, findings, notices);
+  const frameworkCoverage = (api) => checkFramework(cfg.repoRoot, api, HTTP_METHODS, (file, code, message, severity) => {
+    findings.push(driverFinding(file, `framework-${code}`, message, {
+      convention: 'functional-requirement-traceability', severity,
+    }));
+  });
+  if (cfg.layout === 'guide') {
+    await validateRequirementCoverage(cfg, specs, hasDeclaredSurface, discovery.noApi, rel, findings, notices);
+  } else if (!specs.length) {
+    await frameworkCoverage(null);
+  }
   if (discovery.noApi) notices.push('api/index.yaml explicitly declares that this BB exposes no API surface.');
   for (const surface of discovery.standardSurfaces) {
     const message =
@@ -1911,13 +1944,17 @@ async function main(argv) {
       spectral.setRuleset(ruleset);
     }
     const doc = new Document(spec.content, Parsers.Yaml, spec.abs);
-    let referenceGraph;
+    let resolved;
     try {
       // Use a fresh resolver so its graph retains the complete transitive
       // refMap. Reusing Spectral's cache would omit nested edges on later passes.
-      referenceGraph = await resolveReferenceGraph(createHttpAndFileResolver(), spec);
+      resolved = await resolveSpec(createHttpAndFileResolver(), spec);
     } catch (err) {
       throw new OperationalError(`Cannot map reference origins for ${relSpec}: ${err.message}`);
+    }
+    const referenceGraph = resolved.graph;
+    if (cfg.layout === 'framework' && spec === specs[0]) {
+      await frameworkCoverage(resolved.result);
     }
     let results;
     try {

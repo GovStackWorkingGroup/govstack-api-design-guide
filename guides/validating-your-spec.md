@@ -9,6 +9,7 @@ Validate the API files from the root of your Building Block (BB) specification r
 ## Prerequisites
 
 1. Check out the [guide repository](https://github.com/GovStackWorkingGroup/govstack-api-design-guide) under `api-design-guide/` in the BB repository. Choose a revision matching the guide and ruleset versions in the specification. Both are `0.4.0-draft` for this guide.
+   Use a pinned submodule if your team shares the checkout. For a local clone, add `/api-design-guide/` to `.git/info/exclude` or the BB’s `.gitignore` so you do not commit a second copy.
 2. Install [Node.js](https://nodejs.org/) 20 or newer and [npm](https://docs.npmjs.com/). For OpenAPI, also install Python and [uv](https://docs.astral.sh/uv/).
 3. Install [openapi-spec-validator](https://github.com/python-openapi/openapi-spec-validator) for OpenAPI and the [AsyncAPI CLI](https://github.com/asyncapi/cli) for AsyncAPI as applicable. Make sure the uv tool and npm global executable directories you use are on `PATH`.
 
@@ -27,13 +28,29 @@ npm --prefix api-design-guide/linter ci
 
 ### Choose the validation command
 
-**New APIs and new major versions.** Run the full driver with its default settings. Use this command too if the BB declares `noApi: true`.
+**Framework layout.** For a single Service API in `resources/api.yml` with requirements in module functionality files, use this command.
+
+```bash
+node api-design-guide/linter/cli.mjs --repo-root . --layout framework
+```
+
+Check the [links in both directions](../part-e/20-conformance-and-validation.md#functional-requirement-traceability). Fix unknown operation names and inspect warnings about provisional requirements. You can try the command with `--repo-root api-design-guide/examples/framework` to see one draft requirement linked to a read operation. This layout rejects `api/index.yaml` and explicit file flags.
+
+**Guide layout.** For `api/openapi.yaml`, `api/asyncapi.yaml` or an inventory, use the default command. This includes a BB declaring `noApi: true`.
 
 ```bash
 node api-design-guide/linter/cli.mjs --repo-root .
 ```
 
-**Published APIs.** Start with the default command. Use the [transition rules](../1-introduction.md#110-applicability-and-transition) to decide when to address each finding and the [exception process](../1-introduction.md#16-exception-process) for departures from a mandatory rule.
+**One adopter contract.** To investigate a single OpenAPI document in the guide layout, give its path relative to the BB root.
+
+```bash
+node api-design-guide/linter/cli.mjs --repo-root . --openapi api/examples/adopter.yaml
+```
+
+This skips discovery of other documents and divergent copies. The driver still checks repository coverage against the selected document. Use the structural validator below for a standalone file without a BB repository.
+
+**Published APIs.** Start with the command for your layout. Use the [transition rules](../1-introduction.md#110-applicability-and-transition) to decide when to address each finding and the [exception process](../1-introduction.md#16-exception-process) for departures from a mandatory rule.
 
 For a surface [eligible for `profile: legacy`](../part-e/20-conformance-and-validation.md#declared-guide-conformance-version), the declaration alone does not select the legacy ruleset. To report findings about the existing wire contract at informational severity, use this command.
 
@@ -53,8 +70,7 @@ An advisory pass cannot establish conformance to the guide or the external stand
 
 ### What the driver checks
 
-The driver discovers the canonical files from the default paths or
-`api/index.yaml`. It checks the repository layout and `api/coverage.yaml`, runs
+The driver checks the chosen layout and its requirement links, runs
 the applicable base validators, lints canonical and example contracts, and
 checks the guide declaration and exceptions described in the
 [declared guide conformance version](../part-e/20-conformance-and-validation.md#declared-guide-conformance-version)

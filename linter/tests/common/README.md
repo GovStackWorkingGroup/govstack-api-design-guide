@@ -1,5 +1,5 @@
 # Shared component fixtures
 
-These two files are test fixtures, not a source of truth. They are byte-for-byte copies of the shared GovStack components that a BB repository carries under `api/common/` (the `bb-template` scaffold), whose incubation home is [`jeremi/govstack-api-common`](https://github.com/jeremi/govstack-api-common). The golden specs and the linter tests resolve their `$ref`s against them so the test suite runs without a BB checkout.
+The golden specs and tests use these local fixtures to resolve `$ref` links without a BB checkout. They mirror `openapi/govstack-openapi-common.yaml` and `asyncapi/govstack-asyncapi-common.yaml` in `govstack-api-common`. The template does not need to ship them. See [how to vendor the optional components](../../../part-a/2-openapi-document-standards.md#vendor-the-shared-common-schemas).
 
 When the shared components change, copy the new versions here and rerun `npm test` in `linter/`.

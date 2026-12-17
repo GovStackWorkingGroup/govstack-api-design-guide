@@ -1,5 +1,12 @@
 import { isObject, asArray } from './lib/util.js';
 
+export function acceptsLanguage(parameters) {
+  return asArray(parameters).some(
+    (p) => isObject(p) && p.in === 'header' && typeof p.name === 'string' &&
+      p.name.toLowerCase() === 'accept-language',
+  );
+}
+
 /**
  * s19-localisationHeaders — guide 19.4 proxy: "Responses or messages with
  * localised content MUST include the response language header appropriate to
@@ -37,15 +44,7 @@ export default function localisationHeaders(targetVal, options) {
   const opts = options && typeof options === 'object' ? options : {};
 
   if (opts.surface === 'openapi') {
-    const params = asArray(targetVal.parameters);
-    const hasAcceptLanguage = params.some(
-      (p) =>
-        isObject(p) &&
-        p.in === 'header' &&
-        typeof p.name === 'string' &&
-        p.name.toLowerCase() === 'accept-language'
-    );
-    if (!hasAcceptLanguage) return;
+    if (!acceptsLanguage(targetVal.parameters)) return;
 
     const responses = targetVal.responses;
     if (!isObject(responses)) return;
@@ -56,7 +55,7 @@ export default function localisationHeaders(targetVal, options) {
     return [
       {
         message:
-          'operation declares an Accept-Language parameter but no response declares a Content-Language header',
+          'operation accepts an Accept-Language parameter but no response declares a Content-Language header',
       },
     ];
   }

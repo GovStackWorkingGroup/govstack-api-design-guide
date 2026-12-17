@@ -11,6 +11,10 @@ name: "GovStack API spec lint"
 description: "Lints a BB's OpenAPI/AsyncAPI spec against the GovStack Cross-BB API Design Guide ruleset."
 
 inputs:
+  layout:
+    description: "Set to framework for resources/api.yml and functionality metadata. Leave empty for existing api/ repositories."
+    required: false
+    default: ""
   openapi-path:
     description: "Optional explicit OpenAPI path; explicit paths also skip api/examples. Leave empty to use api/index.yaml or canonical discovery."
     required: false
@@ -76,22 +80,33 @@ runs:
 
     - name: Run GovStack API spec lint
       shell: bash
+      env:
+        LAYOUT: ${{ inputs.layout }}
+        MODE: ${{ inputs.mode }}
+        FAIL_ON: ${{ inputs.fail-on }}
+        OPENAPI_PATH: ${{ inputs.openapi-path }}
+        ASYNCAPI_PATH: ${{ inputs.asyncapi-path }}
+        STRICT: ${{ inputs.strict }}
+        INSTALL_VALIDATORS: ${{ inputs.install-validators }}
       run: |
         args=(
           --repo-root "$GITHUB_WORKSPACE"
-          --mode "${{ inputs.mode }}"
-          --fail-on "${{ inputs.fail-on }}"
+          --mode "$MODE"
+          --fail-on "$FAIL_ON"
         )
-        if [[ -n "${{ inputs.openapi-path }}" ]]; then
-          args+=(--openapi "${{ inputs.openapi-path }}")
+        if [[ -n "$LAYOUT" ]]; then
+          args+=(--layout "$LAYOUT")
         fi
-        if [[ -n "${{ inputs.asyncapi-path }}" ]]; then
-          args+=(--asyncapi "${{ inputs.asyncapi-path }}")
+        if [[ -n "$OPENAPI_PATH" ]]; then
+          args+=(--openapi "$OPENAPI_PATH")
         fi
-        if [[ "${{ inputs.strict }}" == "true" ]]; then
+        if [[ -n "$ASYNCAPI_PATH" ]]; then
+          args+=(--asyncapi "$ASYNCAPI_PATH")
+        fi
+        if [[ "$STRICT" == "true" ]]; then
           args+=(--strict)
         fi
-        if [[ "${{ inputs.install-validators }}" == "false" ]]; then
+        if [[ "$INSTALL_VALIDATORS" == "false" ]]; then
           args+=(--skip-validators)
         fi
         node "${{ github.action_path }}/cli.mjs" "${args[@]}"

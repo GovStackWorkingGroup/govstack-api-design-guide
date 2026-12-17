@@ -1,7 +1,7 @@
 # Publishes the guide as an unofficial preview site on GitHub Pages.
 #
 # The site is rendered by the shared GovStack specification renderer
-# (jeremi/govstack-specification-site), pinned to a commit below. The GovStack
+# (GovStackWorkingGroup/govstack-specification-site), pinned below. The GovStack
 # guide supplies its draft notice. Forks retain the renderer's default warning.
 # Both use --unofficial for noindex, nofollow and the draft publication checks.
 # Pin RENDERER_REF to a commit so the component path and styles stay stable.
@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  RENDERER_REPOSITORY: jeremi/govstack-specification-site
+  RENDERER_REPOSITORY: GovStackWorkingGroup/govstack-specification-site
   RENDERER_REF: 10dd20b42ff8ffd399e5b9f86ce092aff13f9b54
 
 jobs:
@@ -52,7 +52,10 @@ jobs:
 
       - name: Use the GovStack guide's draft notice
         if: github.repository == 'GovStackWorkingGroup/govstack-api-design-guide'
-        run: cp guide/.github/pages/PublicationBanner.astro renderer/src/components/PublicationBanner.astro
+        run: |
+          cp guide/.github/pages/PublicationBanner.astro renderer/src/components/PublicationBanner.astro
+          # Change only the visible footer label, preserving the renderer's unofficial mode.
+          perl -pi -e 's/\{publication\.previewLabel\}/Draft for review/' renderer/src/components/PublicationFooter.astro
 
       - name: Render and check the site
         working-directory: renderer
@@ -70,6 +73,7 @@ jobs:
         run: |
           grep -Fq 'Draft for review' "$RUNNER_TEMP/site/index.html"
           grep -Fq 'GovStack has not yet ratified this guide.' "$RUNNER_TEMP/site/index.html"
+          grep -Eq 'class="guide-provenance"[^>]*><p>Draft for review · ' "$RUNNER_TEMP/site/index.html"
 
       - uses: actions/upload-pages-artifact@v5
         with:

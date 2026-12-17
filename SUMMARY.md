@@ -6,6 +6,7 @@
 
 * [How to use this guide](how-to-use-this-guide.md)
 * [Rules at a glance](all-rules.md)
+* [Writing operation descriptions](guides/writing-operation-descriptions.md)
 * [Validating your spec](guides/validating-your-spec.md)
 * [Spec editor checklist](guides/spec-editor-checklist.md)
 

@@ -64,3 +64,7 @@ This advice is optional. Where the linter checks it, it reports at most a warnin
 ### Leave no placeholder text <a href="#leave-no-placeholder-text" id="leave-no-placeholder-text"></a>
 
 Remove placeholder text before publishing a specification. Typical examples are `TBD`, `Lorem ipsum`, the list `a, b, c`, content copied from another BB with that BB's name still in it, and test plans with literal placeholder steps. Placeholders tell an implementer that the contract is unfinished and leave them guessing. The linter warns about `TBD`, `Lorem ipsum` and `a, b, c`. A reviewer looks for copied content and placeholder test steps.
+
+### Explain each operation in plain language <a href="#explain-each-operation-in-plain-language" id="explain-each-operation-in-plain-language"></a>
+
+Write each operation `description` so that a reader who is not a developer can tell what the operation is for. Start with its purpose, when to use it, what the caller provides and what they get back. Add rules, related operations and technical notes where they help. The [operation description template](../guides/writing-operation-descriptions.md) gives the structure and an example. The linter does not check this structure. A reviewer reads the `summary` and the purpose and checks that they say what the operation is for.
